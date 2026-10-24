@@ -314,7 +314,7 @@ def main():
                         help="Suite output root containing the selected build artifacts")
     parser.add_argument("--cmdline", default=(
         "console=ttyS0,115200 rdinit=/init panic=-1 loglevel=7 "
-        "no5lvl intel_iommu=off amd_iommu=off vv.run=image-probe vv.tests=ML001"))
+        "no5lvl intel_iommu=off amd_iommu=off vv.run=image-probe vv.tests=ML0001"))
     parser.add_argument("--esp", type=Path, default=ESP)
     parser.add_argument("--firmware", type=Path,
                         help=f"Local firmware override (otherwise prefer {FIRMWARE})")
