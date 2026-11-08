@@ -119,3 +119,16 @@ test_result_t mshv_set_registers(int fd, uint32_t vp_index,
     };
     return mshv_expect_hvcall(fd, &args, "SET VP registers", VV_HVCALL_SUCCESS);
 }
+
+test_result_t mshv_query_cpuid(struct mshv_fixture *f, uint32_t function,
+                               struct mshv_get_vp_cpuid_values *args)
+{
+    *args = (struct mshv_get_vp_cpuid_values){
+        .function = function,
+        .eax = UINT32_C(0xa5a5a5a5),
+        .ebx = UINT32_C(0xa5a5a5a5),
+        .ecx = UINT32_C(0xa5a5a5a5),
+        .edx = UINT32_C(0xa5a5a5a5),
+    };
+    return mshv_expect_ioctl(f->vp, MSHV_GET_VP_CPUID_VALUES, args, "query child CPUID", 0);
+}

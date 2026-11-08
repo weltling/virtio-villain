@@ -20,6 +20,10 @@ enum vv_cpuid_leaf {
     HYPERV_CPUID_IMPLEMENTATION_LIMITS = 0x40000005,
 };
 
+#define VV_X86_CPUID_EXTENDED_MAX UINT32_C(0x80000000)
+#define VV_X86_CPUID_EXTENDED_FEATURES UINT32_C(0x80000001)
+#define VV_X86_CPUID_NX (UINT32_C(1) << 20)
+
 /* CPUID(1).ECX, named as in the selected kernel's hvgdk_mini.h. */
 #define HYPERV_HYPERVISOR_PRESENT_BIT UINT32_C(0x80000000)
 
@@ -211,6 +215,8 @@ test_result_t mshv_get_registers(int fd, uint32_t vp_index, const uint32_t *name
                                  union hv_register_value *values, unsigned count);
 test_result_t mshv_set_registers(int fd, uint32_t vp_index,
                                  const struct hv_register_assoc *regs, unsigned count);
+test_result_t mshv_query_cpuid(struct mshv_fixture *f, uint32_t function,
+                               struct mshv_get_vp_cpuid_values *args);
 test_result_t mshv_expect_hvcall(int fd, struct mshv_root_hvcall *args,
                                  const char *operation, enum vv_hvcall_expectation expected);
 test_result_t mshv_expect_ioctl(int fd, unsigned long request, void *arg,
