@@ -11,7 +11,8 @@ def test_sources(root):
 
 def build_sources(root):
     return [*(root / name for name in (
-        "bin/mshv.c", "lib/appliance.c", "lib/lifecycle.c", "lib/registers.c")),
+        "bin/mshv.c", "lib/appliance.c", "lib/lifecycle.c", "lib/registers.c",
+        "lib/translation.c")),
         *test_sources(root)]
 
 

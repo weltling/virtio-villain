@@ -44,7 +44,8 @@ def install_build_fixture(root, framework):
         "    context = build.context()\n"
         "    return Suite('fixture', 'fixture-v1', context.binary, context.initramfs,\n"
         "                 build_spec=build)\n")
-    for name in ("bin/mshv.c", "lib/appliance.c", "lib/lifecycle.c", "lib/registers.c"):
+    for name in ("bin/mshv.c", "lib/appliance.c", "lib/lifecycle.c", "lib/registers.c",
+                 "lib/translation.c"):
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("/* fixture source */\n")

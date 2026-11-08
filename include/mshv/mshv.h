@@ -115,6 +115,8 @@ enum hv_translate_gva_result_code {
     HV_TRANSLATE_GVA_SUCCESS = 0,
     HV_TRANSLATE_GVA_PAGE_NOT_PRESENT = 1,
     HV_TRANSLATE_GVA_PRIVILEGE_VIOLATION = 2,
+    HV_TRANSLATE_GVA_INVALID_PAGE_TABLE_FLAGS = 3,
+    HV_TRANSLATE_GVA_GPA_UNMAPPED = 4,
 };
 
 #include "lib/ioctls.h"
@@ -177,8 +179,31 @@ enum vv_hyperv_partition_property {
 
 #define HV_TRANSLATE_GVA_VALIDATE_READ UINT64_C(0x0001)
 #define HV_TRANSLATE_GVA_VALIDATE_WRITE UINT64_C(0x0002)
+#define HV_TRANSLATE_GVA_VALIDATE_EXECUTE UINT64_C(0x0004)
+#define HV_TRANSLATE_GVA_SET_PAGE_TABLE_BITS UINT64_C(0x0010)
 /* MSHV extends the TLFS 6.0b flags with explicit supervisor access context. */
 #define HV_TRANSLATE_GVA_SUPERVISOR_ACCESS UINT64_C(0x0040)
+
+#define VV_GVA_GUEST_BASE UINT64_C(0x10000)
+#define VV_GVA_VIRTUAL_BASE UINT64_C(0x200000)
+#define VV_GVA_PAGE_MASK UINT64_C(0xfff)
+#define VV_PTE_PRESENT UINT64_C(0x01)
+#define VV_PTE_WRITABLE UINT64_C(0x02)
+#define VV_PTE_ACCESSED UINT64_C(0x20)
+#define VV_PTE_DIRTY UINT64_C(0x40)
+#define VV_PTE_NX (UINT64_C(1) << 63)
+#define VV_X64_EFER_NXE UINT64_C(0x800)
+
+enum {
+    VV_GVA_LEVELS = 4,
+    VV_GVA_PAGES = 6,
+};
+
+enum vv_translation_path {
+    VV_TRANSLATE_HVCALL,
+    VV_TRANSLATE_IOCTL,
+    VV_TRANSLATE_PATH_COUNT,
+};
 
 enum vv_hvcall_expectation {
     VV_HVCALL_SUCCESS,
@@ -189,6 +214,13 @@ struct mshv_fixture {
     int device;
     int partition;
     int vp;
+};
+
+struct mshv_paging_fixture {
+    uint64_t *memory;
+    uint64_t *walk[VV_GVA_LEVELS];
+    struct mshv_user_mem_region region;
+    int mapped;
 };
 
 #define TLFS_SPEC_V6_0B "6.0b"
@@ -215,8 +247,23 @@ test_result_t mshv_get_registers(int fd, uint32_t vp_index, const uint32_t *name
                                  union hv_register_value *values, unsigned count);
 test_result_t mshv_set_registers(int fd, uint32_t vp_index,
                                  const struct hv_register_assoc *regs, unsigned count);
+test_result_t mshv_set_long_mode(struct mshv_fixture *f, uint64_t cr3);
+test_result_t mshv_reject_register_write(int fd, uint32_t vp_index,
+                                         const struct hv_register_assoc *reg);
 test_result_t mshv_query_cpuid(struct mshv_fixture *f, uint32_t function,
                                struct mshv_get_vp_cpuid_values *args);
+test_result_t mshv_create_paging_fixture(struct mshv_fixture *f,
+                                        struct mshv_paging_fixture *tables, uint8_t flags);
+test_result_t mshv_release_page_tables(struct mshv_fixture *f,
+                                       struct mshv_paging_fixture *tables);
+void mshv_reset_page_tables(struct mshv_paging_fixture *tables);
+test_result_t mshv_expect_translation(struct mshv_fixture *f, enum vv_translation_path path,
+                                      uint64_t gva, uint64_t flags,
+                                      enum hv_translate_gva_result_code expected,
+                                      uint64_t expected_gpa);
+test_result_t mshv_check_translation(struct mshv_fixture *f, uint64_t gva, uint64_t flags,
+                                     enum hv_translate_gva_result_code expected,
+                                     uint64_t expected_gpa);
 test_result_t mshv_expect_hvcall(int fd, struct mshv_root_hvcall *args,
                                  const char *operation, enum vv_hvcall_expectation expected);
 test_result_t mshv_expect_ioctl(int fd, unsigned long request, void *arg,

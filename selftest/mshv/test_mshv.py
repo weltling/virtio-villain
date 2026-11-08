@@ -68,6 +68,7 @@ class FixtureTests(unittest.TestCase):
                        "-I", str(FRAMEWORK), "-I", str(root), str(ROOT / "selftest/test_mshv.c"),
                        str(ROOT / "lib/appliance.c"),
                        str(ROOT / "lib/lifecycle.c"), str(ROOT / "lib/registers.c"),
+                       str(ROOT / "lib/translation.c"),
                        *(str(source) for source in sorted((ROOT / "tests").glob("*/*.c"))),
                        "-pthread", "-Wl,--wrap=open,--wrap=close,--wrap=fcntl,--wrap=ioctl",
                        "-Wl,--wrap=getrlimit,--wrap=setrlimit",

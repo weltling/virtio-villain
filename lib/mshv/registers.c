@@ -132,3 +132,45 @@ test_result_t mshv_query_cpuid(struct mshv_fixture *f, uint32_t function,
     };
     return mshv_expect_ioctl(f->vp, MSHV_GET_VP_CPUID_VALUES, args, "query child CPUID", 0);
 }
+
+test_result_t mshv_set_long_mode(struct mshv_fixture *f, uint64_t cr3)
+{
+    const struct hv_register_assoc mode[] = {
+        {.name = VV_CR3, .value.reg64 = cr3},
+        {.name = VV_CR4, .value.reg64 = UINT64_C(0x20)},
+        /* Register writes do not perform mode transition side effects. */
+        {.name = VV_EFER, .value.reg64 = UINT64_C(0x500)},
+        {.name = VV_CS, .value.segment = {
+            .limit = UINT32_MAX, .selector = 8, .attributes = 0xa09b,
+        }},
+        {.name = VV_CR0, .value.reg64 = UINT64_C(0x80010033)},
+    };
+    return mshv_set_registers(f->vp, 0, mode, sizeof(mode) / sizeof(mode[0]));
+}
+
+test_result_t mshv_reject_register_write(int fd, uint32_t vp_index,
+                                         const struct hv_register_assoc *reg)
+{
+    struct {
+        struct hv_vp_register_header header;
+        struct hv_register_assoc reg;
+    } input = {.header.vp_index = vp_index, .reg = *reg};
+    struct mshv_root_hvcall args = {
+        .code = HVCALL_SET_VP_REGISTERS,
+        .reps = 1,
+        .in_sz = sizeof(input),
+        .in_ptr = (uintptr_t)&input,
+    };
+    char operation[128];
+    snprintf(operation, sizeof(operation),
+             "reject register 0x%x high=0x%" PRIx64 " low=0x%" PRIx64,
+             reg->name, reg->value.words[1], reg->value.words[0]);
+    if (mshv_expect_hvcall(fd, &args, operation, VV_HVCALL_REJECTED) != TEST_PASS) {
+        union hv_register_value readback;
+        if (mshv_get_registers(fd, vp_index, &reg->name, &readback, 1) == TEST_PASS)
+            printf("mshv-register unexpected write readback name=0x%x high=0x%" PRIx64
+                   " low=0x%" PRIx64 "\n", reg->name, readback.words[1], readback.words[0]);
+        return TEST_FAIL;
+    }
+    return TEST_PASS;
+}

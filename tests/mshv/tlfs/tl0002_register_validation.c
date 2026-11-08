@@ -29,27 +29,8 @@ static test_result_t register_validation(struct mshv_fixture *f)
         {.name = VV_RFLAGS, .value.reg64 = original[1].reg64 | UINT64_C(8)},
     };
     for (unsigned i = 0; i < sizeof(invalid) / sizeof(invalid[0]); ++i) {
-        struct {
-            struct hv_vp_register_header header;
-            struct hv_register_assoc reg;
-        } input = {.reg = invalid[i]};
-        struct mshv_root_hvcall args = {
-            .code = HVCALL_SET_VP_REGISTERS,
-            .reps = 1,
-            .in_sz = sizeof(input),
-            .in_ptr = (uintptr_t)&input,
-        };
-        char operation[96];
-        snprintf(operation, sizeof(operation), "reject register 0x%x value=0x%" PRIx64,
-                 invalid[i].name, invalid[i].value.reg64);
-        if (mshv_expect_hvcall(f->vp, &args, operation, VV_HVCALL_REJECTED) != TEST_PASS) {
-            union hv_register_value readback;
-            if (mshv_get_registers(f->vp, 0, &invalid[i].name, &readback, 1) == TEST_PASS)
-                printf("mshv-register unexpected write readback name=0x%x high=0x%" PRIx64
-                       " low=0x%" PRIx64 "\n", invalid[i].name,
-                       readback.words[1], readback.words[0]);
+        if (mshv_reject_register_write(f->vp, 0, &invalid[i]) != TEST_PASS)
             return TEST_FAIL;
-        }
         union hv_register_value actual;
         unsigned original_index = i == 0 ? 0 : 1;
         if (mshv_get_registers(f->vp, 0, &names[original_index], &actual, 1) != TEST_PASS)
