@@ -801,9 +801,14 @@ int main(void)
 
     const struct vv_test_entry *lifecycle = NULL, *single = NULL, *negative = NULL;
     const struct vv_test_entry *isolation = NULL, *concurrent = NULL, *unwind = NULL;
-    const char *tlfs_names[] = {"TL0001", "TL0002", "TL0003", "TL0004", "TL0005", "TL0006"};
-    const struct vv_test_entry *tlfs[6] = {0};
-    int tlfs_calls[6], tlfs_opens[6], tlfs_closes[6], tlfs_fds[6];
+    const char *tlfs_names[] = {
+        "TL0001", "TL0002", "TL0003", "TL0004", "TL0005", "TL0006",
+        "TL0007",
+    };
+    enum { TLFS_CASE_COUNT = sizeof(tlfs_names) / sizeof(tlfs_names[0]) };
+    const struct vv_test_entry *tlfs[TLFS_CASE_COUNT] = {0};
+    int tlfs_calls[TLFS_CASE_COUNT], tlfs_opens[TLFS_CASE_COUNT];
+    int tlfs_closes[TLFS_CASE_COUNT], tlfs_fds[TLFS_CASE_COUNT];
     int isolation_calls = 0, isolation_opens = 0, isolation_closes = 0, isolation_fds = 0;
     int concurrent_opens = 0, concurrent_closes = 0, concurrent_fds = 0;
     int unwind_calls = 0, unwind_opens = 0, unwind_closes = 0, unwind_fds = 0;
