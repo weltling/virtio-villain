@@ -23,6 +23,25 @@ static int unexpected_creation;
 static int corrupt_high, corrupt_xmm, shared_vps, wrong_index;
 static int accept_bad_write, missing_hv_status, short_reps;
 static int corrupt_cpuid, corrupt_translation, corrupt_synic;
+enum mock_translation_fault {
+    MOCK_TRANSLATE_CORRECT,
+    MOCK_TRANSLATE_REQUIRE_PAGING,
+    MOCK_TRANSLATE_IGNORE_BIT_UPDATES,
+    MOCK_TRANSLATE_UPDATE_UNREQUESTED_BITS,
+    MOCK_TRANSLATE_DIRTY_READ,
+    MOCK_TRANSLATE_LEAF_ACCESSED_ONLY,
+    MOCK_TRANSLATE_NO_DIRTY,
+    MOCK_TRANSLATE_IGNORE_NX,
+    MOCK_TRANSLATE_NX_BLOCKS_READ,
+    MOCK_TRANSLATE_ACCEPT_RESERVED_NX,
+    MOCK_TRANSLATE_ALIAS_INVALID_GVA,
+    MOCK_TRANSLATE_MISSING_AS_NOT_PRESENT,
+    MOCK_TRANSLATE_WRONG_FAULT_GPA,
+};
+static enum mock_translation_fault translation_fault;
+static enum vv_translation_path translation_fault_path;
+static uint32_t child_cpuid_extended_max = VV_X86_CPUID_EXTENDED_FEATURES;
+static int child_nx = 1;
 static pthread_mutex_t mock_lock = PTHREAD_MUTEX_INITIALIZER;
 static int fd_flags = FD_CLOEXEC;
 static struct mock_partition {
@@ -274,29 +293,68 @@ static int access_register(struct mock_partition *partition, unsigned index,
 
 static enum hv_translate_gva_result_code translate_page(struct mock_partition *partition,
                                                         uint64_t gva_page, uint64_t flags,
-                                                        uint64_t *gpa_page)
+                                                        uint64_t *gpa_page,
+                                                        enum vv_translation_path path)
 {
-    assert(partition->memory.size && (partition->cr0[0] & UINT64_C(0x80000000)));
+    enum mock_translation_fault fault = path == translation_fault_path ?
+                                         translation_fault : MOCK_TRANSLATE_CORRECT;
+    if (!(partition->cr0[0] & UINT64_C(0x80000000))) {
+        if (fault == MOCK_TRANSLATE_REQUIRE_PAGING)
+            return HV_TRANSLATE_GVA_GPA_UNMAPPED;
+        *gpa_page = gva_page;
+        return HV_TRANSLATE_GVA_SUCCESS;
+    }
+    assert(partition->memory.size);
     assert(partition->cr4[0] & 0x20);
     assert((partition->efer[0] & 0x500) == 0x500);
     const unsigned shifts[] = {39, 30, 21, 12};
     uint64_t table = partition->cr3[0];
     uint64_t base = partition->memory.guest_pfn * MSHV_HV_PAGE_SIZE;
     uint64_t gva = gva_page * MSHV_HV_PAGE_SIZE;
-    int writable = 1;
+    uint64_t high = gva >> 48;
+    if (fault != MOCK_TRANSLATE_ALIAS_INVALID_GVA &&
+        high != (gva & (UINT64_C(1) << 47) ? UINT64_C(0xffff) : 0))
+        return HV_TRANSLATE_GVA_PAGE_NOT_PRESENT;
+    int writable = 1, nx = 0;
+    int update_bits = !!(flags & HV_TRANSLATE_GVA_SET_PAGE_TABLE_BITS);
+    if (fault == MOCK_TRANSLATE_IGNORE_BIT_UPDATES)
+        update_bits = 0;
+    if (fault == MOCK_TRANSLATE_UPDATE_UNREQUESTED_BITS)
+        update_bits = 1;
     for (unsigned level = 0; level < sizeof(shifts) / sizeof(shifts[0]); ++level) {
+        if (table < base || table - base >= partition->memory.size) {
+            *gpa_page = table / MSHV_HV_PAGE_SIZE + (fault == MOCK_TRANSLATE_WRONG_FAULT_GPA);
+            return fault == MOCK_TRANSLATE_MISSING_AS_NOT_PRESENT ?
+                   HV_TRANSLATE_GVA_PAGE_NOT_PRESENT : HV_TRANSLATE_GVA_GPA_UNMAPPED;
+        }
         uint64_t offset = table - base + ((gva >> shifts[level]) & 511) * sizeof(uint64_t);
-        assert(table >= base && offset < partition->memory.size);
-        const uint64_t *entry = (const uint64_t *)(uintptr_t)
+        assert(offset + sizeof(uint64_t) <= partition->memory.size);
+        uint64_t *entry = (uint64_t *)(uintptr_t)
             (partition->memory.userspace_addr + offset);
-        if (!(*entry & 1))
+        if (!(*entry & VV_PTE_PRESENT))
             return corrupt_translation == 3 ? HV_TRANSLATE_GVA_PRIVILEGE_VIOLATION :
                                              HV_TRANSLATE_GVA_PAGE_NOT_PRESENT;
-        writable &= !!(*entry & 2);
-        table = *entry & ~UINT64_C(0xfff);
+        if ((*entry & VV_PTE_NX) && !(partition->efer[0] & VV_X64_EFER_NXE) &&
+            fault != MOCK_TRANSLATE_ACCEPT_RESERVED_NX)
+            return HV_TRANSLATE_GVA_INVALID_PAGE_TABLE_FLAGS;
+        writable &= !!(*entry & VV_PTE_WRITABLE);
+        nx |= !!((*entry & VV_PTE_NX) && (partition->efer[0] & VV_X64_EFER_NXE));
+        if (update_bits) {
+            if (fault != MOCK_TRANSLATE_LEAF_ACCESSED_ONLY || level == VV_GVA_LEVELS - 1)
+                *entry |= VV_PTE_ACCESSED;
+            if (level == VV_GVA_LEVELS - 1 && fault != MOCK_TRANSLATE_NO_DIRTY &&
+                ((flags & HV_TRANSLATE_GVA_VALIDATE_WRITE) || fault == MOCK_TRANSLATE_DIRTY_READ))
+                *entry |= VV_PTE_DIRTY;
+        }
+        table = *entry & UINT64_C(0x000ffffffffff000);
     }
     if ((flags & HV_TRANSLATE_GVA_VALIDATE_WRITE) && !writable &&
         (partition->cr0[0] & UINT64_C(0x10000)))
+        return HV_TRANSLATE_GVA_PRIVILEGE_VIOLATION;
+    if (flags & HV_TRANSLATE_GVA_VALIDATE_EXECUTE)
+        assert(partition->memory.flags & (1U << MSHV_SET_MEM_BIT_EXECUTABLE));
+    if (nx && fault != MOCK_TRANSLATE_IGNORE_NX &&
+        ((flags & HV_TRANSLATE_GVA_VALIDATE_EXECUTE) || fault == MOCK_TRANSLATE_NX_BLOCKS_READ))
         return HV_TRANSLATE_GVA_PRIVILEGE_VIOLATION;
     *gpa_page = table / MSHV_HV_PAGE_SIZE + (corrupt_translation == 2);
     return HV_TRANSLATE_GVA_SUCCESS;
@@ -326,7 +384,8 @@ static int mock_hvcall(int owner, struct mshv_root_hvcall *args)
         const struct hv_input_translate_gva *input = (const void *)(uintptr_t)args->in_ptr;
         struct hv_output_translate_gva *output = (void *)(uintptr_t)args->out_ptr;
         assert(args->in_sz == sizeof(*input) && args->out_sz == sizeof(*output));
-        output->result = translate_page(partition, input->gva_page, input->flags, &output->gpa_page);
+        output->result = translate_page(partition, input->gva_page, input->flags,
+                                        &output->gpa_page, VV_TRANSLATE_HVCALL);
         return 0;
     }
     assert(args->code == HVCALL_GET_VP_REGISTERS || args->code == HVCALL_SET_VP_REGISTERS);
@@ -497,6 +556,12 @@ static int mock_ioctl(int fd, unsigned long request, void *arg)
         uint64_t features = partitions[owners[fd]].features;
         cpuid->eax = cpuid->ebx = cpuid->ecx = cpuid->edx = 0;
         switch (cpuid->function) {
+        case VV_X86_CPUID_EXTENDED_MAX:
+            cpuid->eax = child_cpuid_extended_max;
+            break;
+        case VV_X86_CPUID_EXTENDED_FEATURES:
+            cpuid->edx = child_nx ? VV_X86_CPUID_NX : 0;
+            break;
         case VV_X86_CPUID_FEATURES:
             if ((features & VV_HV_FEATURE_HYPERVISOR_PRESENT) && corrupt_cpuid != 3)
                 cpuid->ecx = HYPERV_HYPERVISOR_PRESENT_BIT;
@@ -526,9 +591,12 @@ static int mock_ioctl(int fd, unsigned long request, void *arg)
             return reject(EFAULT);
         struct mshv_translate_gva *translate = arg;
         uint64_t page = 0;
-        *translate->result = translate_page(&partitions[owners[fd]],
-                                            translate->gva / MSHV_HV_PAGE_SIZE,
-                                            translate->flags, &page);
+        enum hv_translate_gva_result_code result =
+            translate_page(&partitions[owners[fd]], translate->gva / MSHV_HV_PAGE_SIZE,
+                            translate->flags, &page, VV_TRANSLATE_IOCTL);
+        if (result == HV_TRANSLATE_GVA_GPA_UNMAPPED)
+            return reject(EFAULT);
+        *translate->result = result;
         *translate->gpa = page * MSHV_HV_PAGE_SIZE |
                           ((translate->gva & UINT64_C(0xfff)) ^ (corrupt_translation == 1));
         return 0;
