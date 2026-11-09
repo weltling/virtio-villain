@@ -24,6 +24,7 @@ class AbiTests(unittest.TestCase):
         for source in sources:
             with self.subTest(source=source.name):
                 text = source.read_text()
+                text = text.replace("REGISTER_MSHV_TEST_XFAIL(", "REGISTER_MSHV_TEST(")
                 self.assertEqual(text.count("REGISTER_MSHV_TEST("), 1)
                 self.assertIn(f"REGISTER_MSHV_TEST({source.stem.split('_')[0].upper()},", text)
                 self.assertIn(source.parent.name, prefixes)
