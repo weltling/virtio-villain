@@ -803,7 +803,7 @@ int main(void)
     const struct vv_test_entry *isolation = NULL, *concurrent = NULL, *unwind = NULL;
     const char *tlfs_names[] = {
         "TL0001", "TL0002", "TL0003", "TL0004", "TL0005", "TL0006",
-        "TL0007",
+        "TL0007", "TL0008",
     };
     enum { TLFS_CASE_COUNT = sizeof(tlfs_names) / sizeof(tlfs_names[0]) };
     const struct vv_test_entry *tlfs[TLFS_CASE_COUNT] = {0};
