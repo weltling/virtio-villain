@@ -39,7 +39,8 @@ class AbiTests(unittest.TestCase):
             "TL0005": "9.4",
             "TL0006": "11.9",
             "TL0007": "9.4",
-            "TL0008": "9.4"}
+            "TL0008": "9.4",
+            "TL0009": "9.4"}
         catalog = appliance.source_catalog(
             sources, "REGISTER_MSHV_TEST", metadata=True, definitions=[ROOT / "lib/mshv.h"])
         self.assertEqual(set(catalog), set(expected))
