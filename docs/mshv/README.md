@@ -1,4 +1,4 @@
-# MSHV UAPI suite
+# MSHV UAPI Test Suite
 
 Linux MSHV UAPI tests for partition lifecycle and virtual processor operations.
 The suite uses
