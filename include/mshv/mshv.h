@@ -16,6 +16,7 @@ enum vv_cpuid_leaf {
     VV_X86_CPUID_FEATURES = 0x00000001,
     HYPERV_CPUID_VENDOR_AND_MAX_FUNCTIONS = 0x40000000,
     HYPERV_CPUID_INTERFACE = 0x40000001,
+    HYPERV_CPUID_SYSTEM_IDENTITY = 0x40000002,
     HYPERV_CPUID_FEATURES = 0x40000003,
     HYPERV_CPUID_IMPLEMENTATION_LIMITS = 0x40000005,
 };
@@ -71,10 +72,22 @@ struct hv_x64_segment_register {
     uint16_t attributes;
 };
 
+struct hv_x64_table_register {
+    uint16_t padding[3];
+    uint16_t limit;
+    uint64_t base;
+};
+
+#define VV_SEGMENT_ATTRIBUTES_MASK UINT16_C(0xf0ff)
+#define VV_SEGMENT_RESERVED_ATTRIBUTES UINT16_C(0x0f00)
+#define VV_SEGMENT_LONG UINT16_C(0x2000)
+#define VV_SEGMENT_GRANULARITY UINT16_C(0x8000)
+
 union hv_register_value {
     uint64_t words[2];
     uint64_t reg64;
     struct hv_x64_segment_register segment;
+    struct hv_x64_table_register table;
 } __attribute__((aligned(16)));
 
 /* TLFS register association: MBZ fields and a 128-bit value slot. */
@@ -123,6 +136,10 @@ enum hv_translate_gva_result_code {
 
 _Static_assert(sizeof(union hv_register_value) == 16, "register value size ABI");
 _Static_assert(_Alignof(union hv_register_value) == 16, "register value alignment ABI");
+_Static_assert(sizeof(struct hv_x64_segment_register) == 16, "segment register ABI");
+_Static_assert(sizeof(struct hv_x64_table_register) == 16, "table register ABI");
+_Static_assert(offsetof(struct hv_x64_table_register, limit) == 6, "table limit ABI");
+_Static_assert(offsetof(struct hv_x64_table_register, base) == 8, "table base ABI");
 _Static_assert(sizeof(struct hv_register_assoc) == 32, "register association ABI");
 _Static_assert(offsetof(struct hv_register_assoc, value) == 16, "register value ABI");
 _Static_assert(sizeof(struct mshv_vp_registers) == 16, "register ioctl ABI");
@@ -144,14 +161,23 @@ enum vv_hyperv_register_name {
     VV_RCX = 0x00020001,
     VV_RDX = 0x00020002,
     VV_RBX = 0x00020003,
+    VV_RSP = 0x00020004,
     VV_RFLAGS = 0x00020011,
     VV_XMM0 = 0x00030000,
     VV_XMM1 = 0x00030001,
     VV_CR0 = 0x00040000,
     VV_CR3 = 0x00040002,
     VV_CR4 = 0x00040003,
+    VV_ES = 0x00060000,
     VV_CS = 0x00060001,
+    VV_SS = 0x00060002,
+    VV_DS = 0x00060003,
+    VV_FS = 0x00060004,
+    VV_GS = 0x00060005,
+    VV_IDTR = 0x00070000,
+    VV_GDTR = 0x00070001,
     VV_EFER = 0x00080001,
+    VV_GUEST_OS_ID = 0x00090002,
     VV_VP_INDEX = 0x00090003,
     VV_EXPLICIT_SUSPEND = 0,
     VV_INTERCEPT_SUSPEND = 1,
@@ -164,6 +190,8 @@ enum vv_hyperv_hypercall_code {
     HVCALL_TRANSLATE_VIRTUAL_ADDRESS = 0x0052,
 };
 
+#define HV_STATUS_INVALID_PARAMETER UINT16_C(0x0005)
+
 enum vv_hyperv_partition_property {
     HV_PARTITION_PROPERTY_PRIVILEGE_FLAGS = 0x00010000,
     HV_PARTITION_PROPERTY_SYNTHETIC_PROC_FEATURES = 0x00010001,
@@ -172,6 +200,7 @@ enum vv_hyperv_partition_property {
 #define VV_HV_FEATURE_HYPERVISOR_PRESENT (UINT64_C(1) << 0)
 #define VV_HV_FEATURE_HV1 (UINT64_C(1) << 1)
 #define VV_HV_FEATURE_SYNIC (UINT64_C(1) << 4)
+#define VV_HV_FEATURE_HYPERCALL_REGS (UINT64_C(1) << 7)
 #define VV_HV_FEATURE_VP_INDEX (UINT64_C(1) << 8)
 #define VV_TLFS_BASIC_FEATURES \
     (VV_HV_FEATURE_HYPERVISOR_PRESENT | VV_HV_FEATURE_HV1 | VV_HV_FEATURE_VP_INDEX)
@@ -250,6 +279,9 @@ test_result_t mshv_set_registers(int fd, uint32_t vp_index,
 test_result_t mshv_set_long_mode(struct mshv_fixture *f, uint64_t cr3);
 test_result_t mshv_reject_register_write(int fd, uint32_t vp_index,
                                          const struct hv_register_assoc *reg);
+test_result_t mshv_check_segment_value(uint32_t name,
+                                       const struct hv_x64_segment_register *expected,
+                                       const struct hv_x64_segment_register *actual);
 test_result_t mshv_query_cpuid(struct mshv_fixture *f, uint32_t function,
                                struct mshv_get_vp_cpuid_values *args);
 test_result_t mshv_create_paging_fixture(struct mshv_fixture *f,

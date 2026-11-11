@@ -174,3 +174,19 @@ test_result_t mshv_reject_register_write(int fd, uint32_t vp_index,
     }
     return TEST_PASS;
 }
+
+test_result_t mshv_check_segment_value(uint32_t name,
+                                       const struct hv_x64_segment_register *expected,
+                                       const struct hv_x64_segment_register *actual)
+{
+    uint16_t expected_attributes = expected->attributes & VV_SEGMENT_ATTRIBUTES_MASK;
+    uint16_t actual_attributes = actual->attributes & VV_SEGMENT_ATTRIBUTES_MASK;
+    if (actual->base != expected->base || actual->limit != expected->limit ||
+        actual->selector != expected->selector || actual_attributes != expected_attributes)
+        TFAIL("segment 0x%x: expected base=0x%" PRIx64 " limit=0x%x selector=0x%x attributes=0x%x, "
+              "actual base=0x%" PRIx64 " limit=0x%x selector=0x%x attributes=0x%x",
+              name, expected->base, expected->limit, (unsigned)expected->selector,
+              (unsigned)expected_attributes, actual->base, actual->limit,
+              (unsigned)actual->selector, (unsigned)actual_attributes);
+    return TEST_PASS;
+}
