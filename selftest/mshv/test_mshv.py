@@ -136,6 +136,8 @@ class FixtureTests(unittest.TestCase):
                 result.stdout)
             self.assertIn("mshv unwind mock checks passed", result.stdout)
             self.assertIn("mshv TLFS mock checks passed", result.stdout)
+            self.assertIn("requires child NX support", result.stdout)
+            self.assertIn("requires child extended CPUID features", result.stdout)
             self.assertIn(
                 "mshv-register unexpected write readback name=0x20011 high=0x0 low=0x0",
                 result.stdout)

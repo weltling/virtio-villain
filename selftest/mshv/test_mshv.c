@@ -1050,6 +1050,43 @@ int main(void)
         assert(execute(tlfs[5]) == TEST_FAIL);
     }
     corrupt_synic = 0;
+    const enum mock_translation_fault bit_faults[] = {
+        MOCK_TRANSLATE_IGNORE_BIT_UPDATES,
+        MOCK_TRANSLATE_UPDATE_UNREQUESTED_BITS,
+        MOCK_TRANSLATE_DIRTY_READ,
+        MOCK_TRANSLATE_LEAF_ACCESSED_ONLY,
+        MOCK_TRANSLATE_NO_DIRTY,
+    };
+    for (enum vv_translation_path path = VV_TRANSLATE_HVCALL; path < VV_TRANSLATE_PATH_COUNT; ++path) {
+        translation_fault_path = path;
+        translation_fault = MOCK_TRANSLATE_REQUIRE_PAGING;
+        assert(execute(tlfs[6]) == TEST_FAIL);
+        for (unsigned i = 0; i < sizeof(bit_faults) / sizeof(bit_faults[0]); ++i) {
+            translation_fault = bit_faults[i];
+            assert(execute(tlfs[7]) == TEST_FAIL);
+        }
+        translation_fault = MOCK_TRANSLATE_IGNORE_NX;
+        assert(execute(tlfs[8]) == TEST_FAIL);
+        translation_fault = MOCK_TRANSLATE_NX_BLOCKS_READ;
+        assert(execute(tlfs[8]) == TEST_FAIL);
+        translation_fault = MOCK_TRANSLATE_ACCEPT_RESERVED_NX;
+        assert(execute(tlfs[9]) == TEST_FAIL);
+        translation_fault = MOCK_TRANSLATE_ALIAS_INVALID_GVA;
+        assert(execute(tlfs[10]) == TEST_FAIL);
+    }
+    translation_fault_path = VV_TRANSLATE_HVCALL;
+    translation_fault = MOCK_TRANSLATE_MISSING_AS_NOT_PRESENT;
+    assert(execute(tlfs[11]) == TEST_FAIL);
+    translation_fault = MOCK_TRANSLATE_WRONG_FAULT_GPA;
+    assert(execute(tlfs[11]) == TEST_FAIL);
+    translation_fault = MOCK_TRANSLATE_CORRECT;
+    child_nx = 0;
+    assert(execute(tlfs[8]) == TEST_SKIP);
+    child_nx = 1;
+    child_cpuid_extended_max = VV_X86_CPUID_EXTENDED_MAX;
+    assert(execute(tlfs[8]) == TEST_SKIP);
+    child_cpuid_extended_max = VV_X86_CPUID_EXTENDED_FEATURES;
+    assert(execute(tlfs[8]) == TEST_PASS);
     puts("mshv TLFS mock checks passed");
     struct mshv_fixture f = {.device = -1, .partition = -1, .vp = -1};
     assert(mshv_roundtrip(&f, 0, 0) == TEST_FAIL);
