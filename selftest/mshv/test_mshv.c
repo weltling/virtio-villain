@@ -23,6 +23,17 @@ static int unexpected_creation;
 static int corrupt_high, corrupt_xmm, shared_vps, wrong_index;
 static int accept_bad_write, missing_hv_status, short_reps;
 static int corrupt_cpuid, corrupt_translation, corrupt_synic;
+enum mock_register_path {
+    MOCK_REGISTER_HVCALL,
+    MOCK_REGISTER_IOCTL,
+};
+static enum mock_register_path register_fault_path;
+static uint32_t register_fault_name;
+static unsigned register_corruption, corrupt_identity;
+static int nonzero_guest_os_id;
+static int alias_segments, alias_tables, poison_reserved_readback;
+static int accept_segment_reserved, accept_segment_limit, corrupt_rejected_segment;
+static int accept_unknown_register, wrong_register_status, corrupt_rejected_name;
 enum mock_translation_fault {
     MOCK_TRANSLATE_CORRECT,
     MOCK_TRANSLATE_REQUIRE_PAGING,
@@ -49,9 +60,10 @@ static struct mock_partition {
     int initialized;
     int broken;
     int vp_created[2];
-    uint64_t values[2][4];
-    union hv_register_value xmm[2][2], cs[2];
+    uint64_t values[2][5];
+    union hv_register_value xmm[2][2], segments[2][6], tables[2][2];
     uint64_t rflags[2], cr0[2], cr3[2], cr4[2], efer[2], features, flags;
+    uint64_t guest_os_id;
     struct mshv_user_mem_region memory;
 } partitions[2];
 static unsigned cpuid_ecx = HYPERV_HYPERVISOR_PRESENT_BIT;
@@ -231,15 +243,21 @@ static int is_partition_request(unsigned long req)
 }
 
 static int access_register(struct mock_partition *partition, unsigned index,
-                            struct hv_register_assoc *reg, int set)
+                            struct hv_register_assoc *reg, int set, enum mock_register_path path)
 {
     unsigned state_index = shared_vps ? 0 : index;
     uint64_t *scalar = NULL;
     union hv_register_value *wide = NULL;
-    if (reg->name >= VV_RAX && reg->name <= VV_RBX)
+    int segment = reg->name >= VV_ES && reg->name <= VV_GS;
+    int table = reg->name == VV_IDTR || reg->name == VV_GDTR;
+    if (reg->name >= VV_RAX && reg->name <= VV_RSP)
         scalar = &partition->values[state_index][reg->name - VV_RAX];
     else if (reg->name == VV_XMM0 || reg->name == VV_XMM1)
         wide = &partition->xmm[state_index][reg->name - VV_XMM0];
+    else if (segment)
+        wide = &partition->segments[state_index][alias_segments ? 0 : reg->name - VV_ES];
+    else if (table)
+        wide = &partition->tables[state_index][alias_tables ? 0 : reg->name - VV_IDTR];
     else {
         switch (reg->name) {
         case VV_VP_INDEX:
@@ -264,13 +282,33 @@ static int access_register(struct mock_partition *partition, unsigned index,
         case VV_EFER:
             scalar = &partition->efer[state_index];
             break;
-        case VV_CS:
-            wide = &partition->cs[state_index];
+        case VV_GUEST_OS_ID:
+            assert(partition->features & VV_HV_FEATURE_HYPERCALL_REGS);
+            scalar = &partition->guest_os_id;
             break;
         default:
+            if (accept_unknown_register == (set ? 2 : 1)) {
+                reg->value = (union hv_register_value){0};
+                return 0;
+            }
+            if (corrupt_rejected_name)
+                partition->values[state_index][VV_RSP - VV_RAX] ^= 1;
             return reject(EINVAL);
         }
     }
+    if (set && segment) {
+        const struct hv_x64_segment_register *value = &reg->value.segment;
+        if (((value->attributes & VV_SEGMENT_RESERVED_ATTRIBUTES) && !accept_segment_reserved) ||
+            (!(value->attributes & VV_SEGMENT_LONG) && (value->attributes & VV_SEGMENT_GRANULARITY) &&
+             (value->limit & VV_GVA_PAGE_MASK) != VV_GVA_PAGE_MASK && !accept_segment_limit)) {
+            if (corrupt_rejected_segment)
+                wide->segment.base ^= 1;
+            return reject(EINVAL);
+        }
+    }
+    int fault = reg->name == register_fault_name && path == register_fault_path;
+    if (set && fault && register_corruption == 5)
+        return 0;
     if (set) {
         if (scalar)
             *scalar = reg->value.reg64;
@@ -281,12 +319,50 @@ static int access_register(struct mock_partition *partition, unsigned index,
             reg->value = (union hv_register_value){.reg64 = *scalar};
         else
             reg->value = *wide;
-        if (reg->name >= VV_RAX && reg->name <= VV_RBX) {
+        if (reg->name >= VV_RAX && reg->name <= VV_RSP) {
             reg->value.reg64 ^= corrupt_read;
             reg->value.words[1] = corrupt_high;
         }
         if (corrupt_xmm && (reg->name == VV_XMM0 || reg->name == VV_XMM1))
             reg->value.words[1] = 0;
+        if (reg->name == VV_GUEST_OS_ID)
+            reg->value.reg64 ^= nonzero_guest_os_id;
+        if (segment) {
+            if (poison_reserved_readback)
+                reg->value.segment.attributes |= VV_SEGMENT_RESERVED_ATTRIBUTES;
+            if (fault) {
+                switch (register_corruption) {
+                case 1:
+                    reg->value.segment.base ^= 1;
+                    break;
+                case 2:
+                    reg->value.segment.limit ^= 1;
+                    break;
+                case 3:
+                    reg->value.segment.selector ^= 8;
+                    break;
+                case 4:
+                    reg->value.segment.attributes ^= 0x1000;
+                    break;
+                case 6:
+                    reg->value.segment.base &= UINT32_MAX;
+                    break;
+                }
+            }
+        } else if (table) {
+            if (poison_reserved_readback) {
+                for (unsigned i = 0; i < 3; ++i)
+                    reg->value.table.padding[i] = 0xa5a5;
+            }
+            if (fault) {
+                if (register_corruption == 1)
+                    reg->value.table.base ^= 1;
+                else if (register_corruption == 2)
+                    reg->value.table.limit ^= 1;
+                else if (register_corruption == 6)
+                    reg->value.table.base &= UINT32_MAX;
+            }
+        }
     }
     return 0;
 }
@@ -401,8 +477,9 @@ static int mock_hvcall(int owner, struct mshv_root_hvcall *args)
             reg = ((const struct hv_register_assoc *)elements)[i];
         else
             reg = (struct hv_register_assoc){.name = ((const uint32_t *)elements)[i]};
-        if (access_register(partition, header->vp_index, &reg, set)) {
-            args->status = missing_hv_status ? 0 : 0x50;
+        if (access_register(partition, header->vp_index, &reg, set, MOCK_REGISTER_HVCALL)) {
+            args->status = missing_hv_status ? 0 :
+                           wrong_register_status ? 0x50 : HV_STATUS_INVALID_PARAMETER;
             return -1;
         }
         if (!set)
@@ -556,6 +633,12 @@ static int mock_ioctl(int fd, unsigned long request, void *arg)
         uint64_t features = partitions[owners[fd]].features;
         cpuid->eax = cpuid->ebx = cpuid->ecx = cpuid->edx = 0;
         switch (cpuid->function) {
+        case HYPERV_CPUID_SYSTEM_IDENTITY:
+            cpuid->eax = !!(corrupt_identity & 1);
+            cpuid->ebx = !!(corrupt_identity & 2);
+            cpuid->ecx = !!(corrupt_identity & 4);
+            cpuid->edx = !!(corrupt_identity & 8);
+            break;
         case VV_X86_CPUID_EXTENDED_MAX:
             cpuid->eax = child_cpuid_extended_max;
             break;
@@ -615,7 +698,8 @@ static int mock_ioctl(int fd, unsigned long request, void *arg)
             if (request == MSHV_SET_VP_REGISTERS &&
                 (reg->name == VV_EXPLICIT_SUSPEND || reg->name == VV_INTERCEPT_SUSPEND))
                 return reject(EINVAL);
-            if (access_register(partition, indices[fd], reg, request == MSHV_SET_VP_REGISTERS))
+            if (access_register(partition, indices[fd], reg, request == MSHV_SET_VP_REGISTERS,
+                                 MOCK_REGISTER_IOCTL))
                 return -1;
         }
         return 0;
