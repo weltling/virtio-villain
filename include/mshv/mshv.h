@@ -257,6 +257,9 @@ struct mshv_paging_fixture {
 #define REGISTER_MSHV_TEST(name, func, description, specver, sect) \
     VV_REGISTER_TEST_SPEC(mshv_registry, name, func, description, specver, sect)
 
+#define REGISTER_MSHV_TEST_XFAIL(name, func, description, specver, sect) \
+    VV_REGISTER_TEST_SPEC_XFAIL(mshv_registry, name, func, description, specver, sect)
+
 extern const struct vv_test_entry __start_mshv_registry[];
 extern const struct vv_test_entry __stop_mshv_registry[];
 
