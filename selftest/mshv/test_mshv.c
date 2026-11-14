@@ -1172,6 +1172,77 @@ int main(void)
     assert(execute(tlfs[8]) == TEST_SKIP);
     child_cpuid_extended_max = VV_X86_CPUID_EXTENDED_FEATURES;
     assert(execute(tlfs[8]) == TEST_PASS);
+    const uint32_t segment_names[] = {VV_ES, VV_CS, VV_SS, VV_DS, VV_FS, VV_GS};
+    const uint32_t table_names[] = {VV_IDTR, VV_GDTR};
+    for (enum mock_register_path path = MOCK_REGISTER_HVCALL; path <= MOCK_REGISTER_IOCTL; ++path) {
+        register_fault_path = path;
+        for (unsigned i = 0; i < sizeof(segment_names) / sizeof(segment_names[0]); ++i) {
+            register_fault_name = segment_names[i];
+            for (unsigned field = 1; field <= 5; ++field) {
+                register_corruption = field;
+                assert(execute(tlfs[12]) == TEST_FAIL);
+            }
+            if (segment_names[i] == VV_FS || segment_names[i] == VV_GS) {
+                register_corruption = 6;
+                assert(execute(tlfs[12]) == TEST_FAIL);
+            }
+        }
+        for (unsigned i = 0; i < sizeof(table_names) / sizeof(table_names[0]); ++i) {
+            register_fault_name = table_names[i];
+            for (unsigned field = 1; field <= 2; ++field) {
+                register_corruption = field;
+                assert(execute(tlfs[13]) == TEST_FAIL);
+            }
+            register_corruption = 5;
+            assert(execute(tlfs[13]) == TEST_FAIL);
+            register_corruption = 6;
+            assert(execute(tlfs[13]) == TEST_FAIL);
+        }
+    }
+    register_corruption = 0;
+    alias_segments = 1;
+    assert(execute(tlfs[12]) == TEST_FAIL);
+    alias_segments = 0;
+    alias_tables = 1;
+    assert(execute(tlfs[13]) == TEST_FAIL);
+    alias_tables = 0;
+    poison_reserved_readback = 1;
+    assert(execute(tlfs[12]) == TEST_PASS);
+    assert(execute(tlfs[13]) == TEST_PASS);
+    assert(execute(tlfs[14]) == TEST_PASS);
+    assert(execute(tlfs[15]) == TEST_PASS);
+    poison_reserved_readback = 0;
+    accept_segment_reserved = 1;
+    assert(execute(tlfs[14]) == TEST_FAIL);
+    accept_segment_reserved = 0;
+    accept_segment_limit = 1;
+    assert(execute(tlfs[15]) == TEST_FAIL);
+    accept_segment_limit = 0;
+    corrupt_rejected_segment = 1;
+    assert(execute(tlfs[14]) == TEST_FAIL);
+    assert(execute(tlfs[15]) == TEST_FAIL);
+    corrupt_rejected_segment = 0;
+    for (int mode = 1; mode <= 2; ++mode) {
+        accept_unknown_register = mode;
+        assert(execute(tlfs[16]) == TEST_FAIL);
+    }
+    accept_unknown_register = 0;
+    wrong_register_status = 1;
+    assert(execute(tlfs[16]) == TEST_FAIL);
+    wrong_register_status = 0;
+    corrupt_rejected_name = 1;
+    assert(execute(tlfs[16]) == TEST_FAIL);
+    corrupt_rejected_name = 0;
+    for (unsigned bit = 0; bit < 4; ++bit) {
+        corrupt_identity = 1U << bit;
+        assert(execute(tlfs[17]) == TEST_FAIL);
+    }
+    corrupt_identity = 0;
+    nonzero_guest_os_id = 1;
+    assert(execute(tlfs[17]) == TEST_FAIL);
+    nonzero_guest_os_id = 0;
+    for (unsigned i = 12; i < TLFS_CASE_COUNT; ++i)
+        assert(execute(tlfs[i]) == TEST_PASS);
     puts("mshv TLFS mock checks passed");
     struct mshv_fixture f = {.device = -1, .partition = -1, .vp = -1};
     assert(mshv_roundtrip(&f, 0, 0) == TEST_FAIL);

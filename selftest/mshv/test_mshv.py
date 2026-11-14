@@ -142,6 +142,9 @@ class FixtureTests(unittest.TestCase):
                 result.stdout)
             self.assertIn("mshv unwind mock checks passed", result.stdout)
             self.assertIn("mshv TLFS mock checks passed", result.stdout)
+            self.assertIn("mshv-child guest_os_id=0x0", result.stdout)
+            self.assertIn(
+                "initial child guest OS identity: expected zero, actual=0x1", result.stdout)
             self.assertIn("requires child NX support", result.stdout)
             self.assertIn("requires child extended CPUID features", result.stdout)
             self.assertIn(
