@@ -41,6 +41,16 @@ struct mshv_create_vp {
     uint32_t vp_index;
 };
 
+struct mshv_run_vp {
+    uint8_t msg_buf[256];
+};
+
+struct mshv_install_intercept {
+    uint32_t access_type_mask;
+    uint32_t intercept_type;
+    uint64_t intercept_parameter;
+};
+
 struct mshv_vp_registers {
     uint32_t count;
     uint32_t padding;

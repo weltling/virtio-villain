@@ -124,6 +124,57 @@ struct hv_output_translate_gva {
     uint64_t gpa_page;
 };
 
+struct hv_message_header {
+    uint32_t message_type;
+    uint8_t payload_size;
+    uint8_t message_flags;
+    uint8_t reserved[2];
+    uint64_t sender;
+} __attribute__((packed));
+
+struct hv_message {
+    struct hv_message_header header;
+    uint8_t payload[240];
+} __attribute__((packed));
+
+struct hv_x64_intercept_message_header {
+    uint32_t vp_index;
+    uint8_t instruction_length_cr8;
+    uint8_t intercept_access_type;
+    uint16_t execution_state;
+    struct hv_x64_segment_register cs;
+    uint64_t rip;
+    uint64_t rflags;
+} __attribute__((packed));
+
+struct hv_x64_io_port_intercept_message {
+    struct hv_x64_intercept_message_header header;
+    uint16_t port_number;
+    uint8_t access_info;
+    uint8_t instruction_byte_count;
+    uint32_t reserved;
+    uint64_t rax;
+    uint8_t instruction_bytes[16];
+    struct hv_x64_segment_register ds;
+    struct hv_x64_segment_register es;
+    uint64_t rcx;
+    uint64_t rsi;
+    uint64_t rdi;
+} __attribute__((packed));
+
+struct hv_invalid_vp_register_message {
+    uint32_t vp_index;
+    uint32_t reserved;
+};
+
+#define HVMSG_INVALID_VP_REGISTER_VALUE UINT32_C(0x80000020)
+#define HVMSG_UNRECOVERABLE_EXCEPTION UINT32_C(0x80000021)
+#define HVMSG_X64_IO_PORT_INTERCEPT UINT32_C(0x80010000)
+#define HV_INTERCEPT_TYPE_X64_IO_PORT UINT32_C(0)
+#define HV_INTERCEPT_ACCESS_WRITE UINT8_C(1)
+#define HV_INTERCEPT_ACCESS_MASK_READ UINT32_C(1)
+#define HV_INTERCEPT_ACCESS_MASK_WRITE UINT32_C(2)
+
 enum hv_translate_gva_result_code {
     HV_TRANSLATE_GVA_SUCCESS = 0,
     HV_TRANSLATE_GVA_PAGE_NOT_PRESENT = 1,
@@ -145,6 +196,16 @@ _Static_assert(offsetof(struct hv_register_assoc, value) == 16, "register value 
 _Static_assert(sizeof(struct mshv_vp_registers) == 16, "register ioctl ABI");
 _Static_assert(sizeof(struct mshv_create_partition) == 16, "partition ioctl ABI");
 _Static_assert(sizeof(struct mshv_create_vp) == 4, "VP ioctl ABI");
+_Static_assert(sizeof(struct mshv_run_vp) == 256, "run VP ioctl ABI");
+_Static_assert(MSHV_RUN_VP == _IOR(MSHV_IOCTL, 0x00, struct mshv_run_vp), "run VP request ABI");
+_Static_assert(sizeof(struct mshv_install_intercept) == 16, "install intercept ioctl ABI");
+_Static_assert(MSHV_INSTALL_INTERCEPT == _IOW(MSHV_IOCTL, 0xf0, struct mshv_install_intercept),
+               "install intercept request ABI");
+_Static_assert(sizeof(struct hv_message_header) == 16, "message header ABI");
+_Static_assert(sizeof(struct hv_message) == 256, "message ABI");
+_Static_assert(sizeof(struct hv_x64_intercept_message_header) == 40, "intercept header ABI");
+_Static_assert(sizeof(struct hv_x64_io_port_intercept_message) == 128, "I/O intercept ABI");
+_Static_assert(sizeof(struct hv_invalid_vp_register_message) == 8, "invalid register intercept ABI");
 _Static_assert(sizeof(struct mshv_root_hvcall) == 32, "hypercall ioctl ABI");
 _Static_assert(offsetof(struct mshv_root_hvcall, in_ptr) == 16, "hypercall input pointer ABI");
 _Static_assert(MSHV_ROOT_HVCALL == 0xc020b807UL, "hypercall request ABI");
@@ -162,6 +223,7 @@ enum vv_hyperv_register_name {
     VV_RDX = 0x00020002,
     VV_RBX = 0x00020003,
     VV_RSP = 0x00020004,
+    VV_RIP = 0x00020010,
     VV_RFLAGS = 0x00020011,
     VV_XMM0 = 0x00030000,
     VV_XMM1 = 0x00030001,
@@ -174,6 +236,8 @@ enum vv_hyperv_register_name {
     VV_DS = 0x00060003,
     VV_FS = 0x00060004,
     VV_GS = 0x00060005,
+    VV_LDTR = 0x00060006,
+    VV_TR = 0x00060007,
     VV_IDTR = 0x00070000,
     VV_GDTR = 0x00070001,
     VV_EFER = 0x00080001,
