@@ -34,6 +34,25 @@ static int nonzero_guest_os_id;
 static int alias_segments, alias_tables, poison_reserved_readback;
 static int accept_segment_reserved, accept_segment_limit, corrupt_rejected_segment;
 static int accept_unknown_register, wrong_register_status, corrupt_rejected_name;
+enum mock_vp_run_fault {
+    MOCK_RUN_CORRECT,
+    MOCK_RUN_NO_MARKER,
+    MOCK_RUN_WRONG_FLAGS,
+    MOCK_RUN_WRONG_PORT,
+    MOCK_RUN_WRONG_VP,
+    MOCK_RUN_WRONG_RIP,
+    MOCK_RUN_SHORT_IO,
+    MOCK_RUN_WRONG_ACCESS,
+    MOCK_RUN_CONTROL_INVALID,
+    MOCK_RUN_ENTRY_ERRNO,
+    MOCK_RUN_INVALID_EXECUTES,
+    MOCK_RUN_INVALID_UNRECOVERABLE,
+    MOCK_RUN_SHORT_INVALID,
+    MOCK_RUN_INVALID_WRONG_VP,
+    MOCK_RUN_INVALID_WRITES_MARKER,
+};
+static enum mock_vp_run_fault run_fault;
+static int defer_rflags, run_calls, invalid_run_calls, rflags_repairs;
 enum mock_translation_fault {
     MOCK_TRANSLATE_CORRECT,
     MOCK_TRANSLATE_REQUIRE_PAGING,
@@ -61,9 +80,11 @@ static struct mock_partition {
     int broken;
     int vp_created[2];
     uint64_t values[2][5];
-    union hv_register_value xmm[2][2], segments[2][6], tables[2][2];
-    uint64_t rflags[2], cr0[2], cr3[2], cr4[2], efer[2], features, flags;
+    union hv_register_value xmm[2][2], segments[2][8], tables[2][2];
+    uint64_t rflags[2], rip[2], cr0[2], cr3[2], cr4[2], efer[2], features, flags;
     uint64_t guest_os_id;
+    int io_intercept;
+    uint16_t io_port;
     struct mshv_user_mem_region memory;
 } partitions[2];
 static unsigned cpuid_ecx = HYPERV_HYPERVISOR_PRESENT_BIT;
@@ -248,7 +269,7 @@ static int access_register(struct mock_partition *partition, unsigned index,
     unsigned state_index = shared_vps ? 0 : index;
     uint64_t *scalar = NULL;
     union hv_register_value *wide = NULL;
-    int segment = reg->name >= VV_ES && reg->name <= VV_GS;
+    int segment = reg->name >= VV_ES && reg->name <= VV_TR;
     int table = reg->name == VV_IDTR || reg->name == VV_GDTR;
     if (reg->name >= VV_RAX && reg->name <= VV_RSP)
         scalar = &partition->values[state_index][reg->name - VV_RAX];
@@ -266,9 +287,15 @@ static int access_register(struct mock_partition *partition, unsigned index,
             reg->value = (union hv_register_value){.reg64 = index + wrong_index};
             return 0;
         case VV_RFLAGS:
-            if (set && (!(reg->value.reg64 & 2) || (reg->value.reg64 & 8)) && !accept_bad_write)
+            if (set && reg->value.reg64 == 2 && partition->rflags[state_index] == 0)
+                ++rflags_repairs;
+            if (set && (!(reg->value.reg64 & 2) || (reg->value.reg64 & 8)) &&
+                !accept_bad_write && !defer_rflags)
                 return reject(EINVAL);
             scalar = &partition->rflags[state_index];
+            break;
+        case VV_RIP:
+            scalar = &partition->rip[state_index];
             break;
         case VV_CR0:
             scalar = &partition->cr0[state_index];
@@ -491,6 +518,95 @@ static int mock_hvcall(int owner, struct mshv_root_hvcall *args)
     return 0;
 }
 
+static void *guest_pointer(struct mock_partition *partition, uint64_t gva, size_t size)
+{
+    uint64_t page;
+    assert((gva & VV_GVA_PAGE_MASK) + size <= MSHV_HV_PAGE_SIZE);
+    assert(translate_page(partition, gva / MSHV_HV_PAGE_SIZE,
+                           HV_TRANSLATE_GVA_SUPERVISOR_ACCESS | HV_TRANSLATE_GVA_VALIDATE_READ,
+                           &page, VV_TRANSLATE_HVCALL) == HV_TRANSLATE_GVA_SUCCESS);
+    uint64_t offset = (page - partition->memory.guest_pfn) * MSHV_HV_PAGE_SIZE |
+                       (gva & VV_GVA_PAGE_MASK);
+    assert(offset + size <= partition->memory.size);
+    return (void *)(uintptr_t)(partition->memory.userspace_addr + offset);
+}
+
+static int mock_run_vp(int fd, struct mshv_run_vp *args)
+{
+    if (!args)
+        return reject(EFAULT);
+    struct mock_partition *partition = &partitions[owners[fd]];
+    unsigned index = indices[fd];
+    assert(index == 0 && partition->io_intercept && partition->io_port == 0x80);
+    assert(partition->memory.flags & (1U << MSHV_SET_MEM_BIT_EXECUTABLE));
+    assert(partition->rip[index] == VV_GVA_VIRTUAL_BASE);
+    assert(partition->segments[index][VV_CS - VV_ES].segment.attributes & VV_SEGMENT_LONG);
+    ++run_calls;
+    int invalid = !(partition->rflags[index] & 2);
+    invalid_run_calls += invalid;
+    if (invalid && run_fault == MOCK_RUN_ENTRY_ERRNO)
+        return reject(EIO);
+    struct hv_message message = {0};
+    if ((invalid && run_fault != MOCK_RUN_INVALID_EXECUTES) ||
+        run_fault == MOCK_RUN_CONTROL_INVALID) {
+        message.header.message_type = run_fault == MOCK_RUN_INVALID_UNRECOVERABLE ?
+                                      HVMSG_UNRECOVERABLE_EXCEPTION : HVMSG_INVALID_VP_REGISTER_VALUE;
+        message.header.payload_size = sizeof(struct hv_invalid_vp_register_message) -
+                                      (run_fault == MOCK_RUN_SHORT_INVALID);
+        struct hv_invalid_vp_register_message error = {
+            .vp_index = index + (run_fault == MOCK_RUN_INVALID_WRONG_VP),
+        };
+        memcpy(message.payload, &error, sizeof(error));
+        if (run_fault == MOCK_RUN_INVALID_WRITES_MARKER) {
+            uint64_t *marker = guest_pointer(partition, VV_GVA_VIRTUAL_BASE + MSHV_HV_PAGE_SIZE + 8, 8);
+            *marker = 1;
+        }
+    } else {
+        const uint8_t *code = guest_pointer(partition, partition->rip[index], 37);
+        assert(code[0] == 0x9c && code[1] == 0x58 &&
+               code[2] == 0x48 && code[3] == 0xa3 &&
+               code[12] == 0x48 && code[13] == 0xb8 &&
+               code[22] == 0x48 && code[23] == 0xa3 &&
+               code[32] == 0xb0 && code[34] == 0xe6 && code[35] == partition->io_port);
+        uint64_t flags_gva, marker_gva, marker;
+        memcpy(&flags_gva, code + 4, sizeof(flags_gva));
+        memcpy(&marker, code + 14, sizeof(marker));
+        memcpy(&marker_gva, code + 24, sizeof(marker_gva));
+        uint64_t rsp = partition->values[index][VV_RSP - VV_RAX];
+        assert(rsp == VV_GVA_VIRTUAL_BASE + 2 * MSHV_HV_PAGE_SIZE);
+        uint64_t *stack = guest_pointer(partition, rsp - 8, 8);
+        uint64_t *flags = guest_pointer(partition, flags_gva, 8);
+        uint64_t *completion = guest_pointer(partition, marker_gva, 8);
+        *stack = partition->rflags[index] | 2;
+        *flags = *stack ^ (run_fault == MOCK_RUN_WRONG_FLAGS);
+        if (run_fault != MOCK_RUN_NO_MARKER)
+            *completion = marker;
+        struct hv_x64_io_port_intercept_message io = {
+            .header = {
+                .vp_index = index + (run_fault == MOCK_RUN_WRONG_VP),
+                .instruction_length_cr8 = 2,
+                .intercept_access_type = HV_INTERCEPT_ACCESS_WRITE -
+                                         (run_fault == MOCK_RUN_WRONG_ACCESS),
+                .execution_state = 0x10,
+                .cs = partition->segments[index][VV_CS - VV_ES].segment,
+                .rip = partition->rip[index] + 34 + (run_fault == MOCK_RUN_WRONG_RIP),
+                .rflags = *stack,
+            },
+            .port_number = partition->io_port + (run_fault == MOCK_RUN_WRONG_PORT),
+            .access_info = 1,
+            .instruction_byte_count = 2,
+            .rax = (marker & ~UINT64_C(0xff)) | code[33],
+        };
+        partition->values[index][VV_RAX - VV_RAX] = io.rax;
+        partition->rip[index] = io.header.rip;
+        message.header.message_type = HVMSG_X64_IO_PORT_INTERCEPT;
+        message.header.payload_size = sizeof(io) - (run_fault == MOCK_RUN_SHORT_IO);
+        memcpy(message.payload, &io, sizeof(io));
+    }
+    memcpy(args->msg_buf, &message, sizeof(message));
+    return 0;
+}
+
 static int mock_ioctl(int fd, unsigned long request, void *arg)
 {
     if (fd < 0 || fd >= (int)(sizeof(types) / sizeof(types[0])) || !types[fd])
@@ -581,6 +697,18 @@ static int mock_ioctl(int fd, unsigned long request, void *arg)
                 partitions[owners[fd]].memory.size = 0;
             return 0;
         }
+        if (request == MSHV_INSTALL_INTERCEPT) {
+            if (!arg)
+                return reject(EFAULT);
+            struct mshv_install_intercept *intercept = arg;
+            assert(intercept->access_type_mask ==
+                   (HV_INTERCEPT_ACCESS_MASK_READ | HV_INTERCEPT_ACCESS_MASK_WRITE));
+            assert(intercept->intercept_type == HV_INTERCEPT_TYPE_X64_IO_PORT &&
+                   intercept->intercept_parameter <= UINT16_MAX);
+            partitions[owners[fd]].io_intercept = 1;
+            partitions[owners[fd]].io_port = intercept->intercept_parameter;
+            return 0;
+        }
         if (request == MSHV_IRQFD) {
             if (!arg)
                 return reject(EFAULT);
@@ -611,6 +739,8 @@ static int mock_ioctl(int fd, unsigned long request, void *arg)
     assert(types[fd] == 3);
     if (!is_vp_request(request))
         return reject(ENOTTY);
+    if (request == MSHV_RUN_VP)
+        return mock_run_vp(fd, arg);
     if (request == MSHV_GET_VP_STATE || request == MSHV_SET_VP_STATE) {
         if (!arg)
             return reject(EFAULT);
@@ -770,7 +900,8 @@ static test_result_t execute(const struct vv_test_entry *test)
     struct mshv_fixture f;
     assert(open_fds == 0 && references == 0);
     next_fd = 20;
-    calls = opens = closes = fd_checks = 0;
+    calls = opens = closes = fd_checks = run_calls = 0;
+    invalid_run_calls = rflags_repairs = 0;
     get_limits = set_limits = partition_rejections = vp_rejections = 0;
     mshv_init_context(&f);
     test_result_t result = test->fn(&f);
