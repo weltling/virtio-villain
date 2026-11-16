@@ -1080,7 +1080,7 @@ int main(void)
         "TL0001", "TL0002", "TL0003", "TL0004", "TL0005", "TL0006",
         "TL0007", "TL0008", "TL0009", "TL0010", "TL0011", "TL0012",
         "TL0013", "TL0014", "TL0015", "TL0016", "TL0017", "TL0018",
-        "TL0019",
+        "TL0019", "TL0020",
     };
     enum { TLFS_CASE_COUNT = sizeof(tlfs_names) / sizeof(tlfs_names[0]) };
     const struct vv_test_entry *tlfs[TLFS_CASE_COUNT] = {0};
@@ -1410,6 +1410,20 @@ int main(void)
     accept_segment_limit = 1;
     assert(execute(tlfs[15]) == TEST_FAIL);
     accept_segment_limit = 0;
+    for (int fault = MOCK_RUN_NO_MARKER; fault <= MOCK_RUN_CONTROL_INVALID; ++fault) {
+        run_fault = fault;
+        assert(execute(tlfs[19]) == TEST_FAIL);
+        assert(invalid_run_calls == 0);
+    }
+    accept_segment_limit = 1;
+    for (int fault = MOCK_RUN_CORRECT; fault <= MOCK_RUN_INVALID_WRITES_MARKER; ++fault) {
+        run_fault = fault;
+        assert(execute(tlfs[19]) == TEST_FAIL);
+        assert(invalid_run_calls == (fault == MOCK_RUN_CORRECT || fault >= MOCK_RUN_ENTRY_ERRNO));
+    }
+    accept_segment_limit = 0;
+    run_fault = MOCK_RUN_CORRECT;
+    assert(execute(tlfs[19]) == TEST_PASS);
     corrupt_rejected_segment = 1;
     assert(execute(tlfs[14]) == TEST_FAIL);
     assert(execute(tlfs[15]) == TEST_FAIL);
