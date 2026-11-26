@@ -276,9 +276,13 @@ class CloudHypervisor(VmmBackend):
         cmd = self.build_launch_cmd(
             LaunchConfig(cpus=cpus, memory=mem, kernel=kernel,
                          initramfs=initramfs, cmdline=cmdline),
-            serial="tty", console="null", memory_shared=bool(fs_socket and want("fs")),
+            serial="tty", console="null",
+            memory_shared=bool(opts.get("vdpa_hotplug") or (fs_socket and want("fs"))),
             memory_hotplug_size="256M", memory_hotplug_method="virtio-mem",
             seccomp=False, debug=bool(os.environ.get("VV_CH_DEBUG")))
+        if opts.get("vdpa_hotplug"):
+            # PCI segment 1 sits behind the virtual IOMMU for hotplug.
+            cmd += ["--platform", "num_pci_segments=2,iommu_segments=1"]
         if want("blk"):
             cmd += ["--disk", self._ch_disk_arg(
                 disk_path, disk_fmt, blk_queues, opts)]
@@ -426,6 +430,9 @@ class Qemu(VmmBackend):
             cmd += [
                 "-chardev", f"socket,id=fs0,path={fs_socket}",
                 "-device", f"vhost-user-fs-pci,chardev=fs0,tag=vvfs,packed={packed_flag}",
+            ]
+        if (fs_socket and want("fs")) or opts.get("vdpa_hotplug"):
+            cmd += [
                 "-object", f"memory-backend-file,id=mem-fs,size={mem},mem-path=/dev/shm,share=on",
                 "-numa", "node,memdev=mem-fs",
             ]
