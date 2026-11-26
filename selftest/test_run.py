@@ -3049,6 +3049,8 @@ def test_unit_sidecar_outcomes():
         supported = getattr(sidecar, "SUPPORTED_BACKENDS", None)
         if supported is None or not hasattr(sidecar, "run"):
             continue
+        if hasattr(sidecar, "find_vdpa_block"):
+            sidecar.find_vdpa_block = lambda: "/dev/vhost-vdpa-0"
         for backend_name in supported:
             cases.append((path, sidecar, supported, backend_name))
     for path, sidecar, supported, backend_name in cases:
