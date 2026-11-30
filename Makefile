@@ -152,6 +152,8 @@ selftest: deps selftest/test_lib selftest/test_irq
 	@python3 -m unittest discover -s selftest -p 'test_kernel.py'
 	@python3 -m unittest discover -s selftest -p 'test_artifacts.py'
 	@python3 -m unittest discover -s selftest -p 'test_runner_modules.py'
+	@python3 -m unittest discover -s selftest -p 'test_layout.py'
+	@python3 -m unittest discover -s selftest -p 'test_bootstrap.py'
 	@echo ""
 	@echo "selftest/run:"
 	@python3 selftest/test_run.py
