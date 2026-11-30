@@ -2,7 +2,7 @@
 
 Linux MSHV UAPI tests for partition lifecycle and virtual processor operations.
 The suite uses
-[Virtio Villain](https://github.com/weltling/virtio-villain)
+[Rig](https://github.com/weltling/rig)
 to run a selected Linux kernel beneath nested Hyper-V through
 [Cloud Hypervisor](https://github.com/cloud-hypervisor/cloud-hypervisor)
 or [OpenVMM](https://github.com/microsoft/openvmm).
@@ -19,8 +19,8 @@ two vCPUs and 2 GiB RAM.
 
 Have the following inputs available before starting.
 
-- A current [Virtio Villain](https://github.com/weltling/virtio-villain)
-  checkout.
+- Python 3.11 or newer and Git. The first build fetches the
+  [Rig](https://github.com/weltling/rig) revision pinned in `suite.toml`.
 - A compatible VMM executable and its UEFI firmware. Choose either
   [Cloud Hypervisor with MSHV](#cloud-hypervisor-with-mshv) or
   [OpenVMM with KVM](#openvmm-with-kvm) as described below.
@@ -42,18 +42,28 @@ sudo tdnf install gcc glibc-devel glibc-static make binutils python3 \
   util-linux dosfstools mtools tar gzip libarchive
 ```
 
-### 2. Select the framework checkout
+### 2. Prepare Rig
 
 Run the remaining commands from this repository's root. Replace the example
 paths with your checkouts.
 
 ```sh
-cd /path/to/virtio-villain-mshv
+cd /path/to/mshv-villain
+make deps
 ```
 
-Select the VMM and its firmware in step 4.
+`make deps` fetches the Rig revision pinned in `suite.toml` into
+`.deps/rig`. Builds run it first and announce a fetch. With `OFFLINE=1` it
+only validates an already fetched revision. `./run` never fetches or builds.
+`make clean` keeps `.deps` and `make clean-deps` removes it.
+`make release` packs the committed suite with the pinned Rig embedded, so
+the unpacked tarball needs no Git or network access.
 
-Keep the framework in a sibling `virtio-villain` directory.
+To develop against another Rig checkout, export `RIG_DIR` so builds and
+`./run` use the same checkout. A relative `RIG_DIR` is resolved from this
+repository's root. Nothing is fetched into that checkout or changed there.
+
+Select the VMM and its firmware in step 4.
 
 ### 3. Build the appliance and kernel
 
@@ -239,7 +249,7 @@ The first run builds one 130 MiB boot disk under `target/boot/INPUT_HASH/`. Ever
 
 Changed boot inputs create a new cache entry without replacing images used by other runs. `--build-dir` changes the cache root. Per test results retain logs and small launch metadata files that reference the shared image, not copies of the disk or firmware.
 
-Build the initramfs with the current sibling framework checkout. The shared image requires its SMBIOS startup support and `CONFIG_DMI=y` and `CONFIG_DMIID=y` in the kernel.
+Build the initramfs with the selected Rig checkout. The shared image requires its SMBIOS startup support and `CONFIG_DMI=y` and `CONFIG_DMIID=y` in the kernel.
 
 ## Build options
 
@@ -281,9 +291,6 @@ make -j init initramfs kernel esp openvmm-firmware MSHV_SOURCE=/path/to/linux TA
 execution, but not the kernel. Explicit `--binary` and `--initramfs`
 overrides cannot be combined with `--build`.
 
-The same build targets are available from the framework directory with
-`make SUITE=/path/to/virtio-villain-mshv initramfs` or
-`make SUITE=/path/to/virtio-villain-mshv kernel MSHV_SOURCE=/path/to/linux`.
 Use `make help` for all suite build variables.
 
 ### Custom kernel configs
@@ -309,7 +316,7 @@ directory. Set `V=1` to print build commands.
 
 Kernel builds use `RUSTC=false` by default. For a compatible configuration
 requiring Rust, pass `RUSTC=rustc` or another compiler command to Make.
-Use `../virtio-villain/build-kernel --help` for all kernel builder options.
+Use `PYTHONPATH="$(PYTHONPATH=lib/python python3 -m mshv path)/lib/python" python3 -m rig.kernel --help` for all kernel builder options.
 
 Custom configurations must include MSHV root partition support and the
 features needed to boot the test initramfs. These include `CONFIG_MSHV_ROOT=y`,
@@ -360,14 +367,13 @@ do not establish the required parent partition privileges.
 | `--control EXECUTABLE` | Select an external watchdog and recovery control |
 
 Console mode runs one VM at a time regardless of `--jobs`.
-Use `./run --help` for all options. From the framework directory, use
-`./run --suite /path/to/virtio-villain-mshv` with the same options.
+Use `./run --help` for all options.
 
 Reports, console logs and launch metadata are retained under `target/results/TIMESTAMP-ID/` by default. `--build-dir` changes the build root and default results location. `--output` selects an explicit new directory instead. `results.json` includes individual verdicts, image hashes, launch arguments and artifact paths. Failed runs also retain diagnostics. Shared boot images remain under the build root.
 
 No external recovery control is supplied by this repository. The control
 must survive a hang of the outer host, not merely terminate the VMM.
-See the framework's [suite documentation](https://github.com/weltling/virtio-villain/blob/main/docs/suites.md)
+See the [Rig documentation](https://github.com/weltling/rig#external-control)
 for the control interface.
 
 Exit status 0 means the executed tests passed. Status 1 means an assertion
