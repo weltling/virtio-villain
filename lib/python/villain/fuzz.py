@@ -24,7 +24,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from rig import execution, host, images, initramfs, process
+from rig import execution, host, images, initramfs, process, revision
 from rig.cli import ShortFirstHelpFormatter, normalize_memory
 from villain import vmm
 from villain.cli import print_banner
@@ -3109,6 +3109,12 @@ def main(argv=None):
     _add_help(p_cov)
 
     args = parser.parse_args(argv)
+
+    if getattr(args, "vmm", None) and not getattr(args, "list_devices", False):
+        try:
+            revision.check(os.path.join(_SCRIPT_DIR, "target"))
+        except RuntimeError as error:
+            sys.exit(f"error: {error}")
 
     if getattr(args, "apply_sysconfig", False):
         host.enable_sysconfigs(getattr(args, "vmm", None))

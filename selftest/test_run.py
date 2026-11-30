@@ -540,6 +540,7 @@ def test_unit_openvmm_probe_filters_capabilities_and_releases_terminal():
                               return_value=(names, {}, metadata)), \
                  patch.object(RUN_MOD.process.pty, "openpty", side_effect=openpty), \
                  patch.object(RUN_MOD.process, "kill_process"), \
+                 patch.object(RUN_MOD.revision, "check", return_value={"commit": "x"}), \
                  patch.object(RUN_MOD.subprocess, "Popen",
                               side_effect=launch_probe) as probe, \
                  patch.object(RUN_MOD, "run_test", side_effect=(

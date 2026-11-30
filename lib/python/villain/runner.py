@@ -23,7 +23,7 @@ import time
 
 from rig import cache, cli, control, execution, images, process
 from rig import results as outcome
-from rig import session, sidecar
+from rig import revision, session, sidecar
 from rig.cli import (
     ShortFirstHelpFormatter, normalize_memory as _normalize_mem,
     canonicalize_tests as _canonicalize_tests,
@@ -673,11 +673,11 @@ def _apply_retries(batch_results, retries, backend, kernel, timeout,
         TAG, batched)
 
 
-def build_results_doc(results, test_info, *, backend_name, vmm):
+def build_results_doc(results, test_info, *, backend_name, vmm, rig=None):
     """Normalize run results into the virtio-villain report document."""
     return outcome.results_doc(results, test_info, tool="virtio-villain", tag=TAG,
                                backend=backend_name, vmm=vmm,
-                               triage=_security_triage)
+                               triage=_security_triage, rig=rig)
 
 
 def _qemu_aio_forces_direct(backend_name, io_engine, direct):
@@ -923,6 +923,10 @@ def main(argv=None):
     if not os.path.isfile(args.initramfs):
         sys.exit(f"{args.initramfs} not found. Run 'make initramfs' first "
                  "or select an archive with --initramfs.")
+    try:
+        rig_revision = revision.check(os.path.dirname(os.path.abspath(args.initramfs)))
+    except RuntimeError as error:
+        sys.exit(f"error: {error}")
 
     if args.tests:
         tests = args.tests
@@ -1156,7 +1160,7 @@ def main(argv=None):
 
     if machine_report:
         doc = build_results_doc(results, test_info,
-                                backend_name=backend.name, vmm=args.vmm)
+                                backend_name=backend.name, vmm=args.vmm, rig=rig_revision)
         report = (outcome.format_json(doc) if args.format == "json"
                   else outcome.format_junit(doc))
         if args.output:
