@@ -42,12 +42,16 @@ $(APPLIANCE_TARGET)/init: | appliance-check
 
 appliance: $(APPLIANCE_TARGET)/init
 
+selftest:
+	python3 -m unittest discover -s selftest -p 'test_*.py'
+
 lint:
-	python3 -m flake8 lib/python
+	python3 -m flake8 lib/python selftest
 
 help:
 	@echo "Targets:"
+	@echo "  selftest            Run shared host tests"
 	@echo "  lint                Run Python lint"
 	@echo "  help                Show this message"
 
-.PHONY: appliance appliance-check lint help
+.PHONY: appliance appliance-check selftest lint help
