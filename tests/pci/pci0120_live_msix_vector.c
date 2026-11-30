@@ -7,8 +7,8 @@
  * its old pending bit. Remap to vector 1 and verify its pending bit.
  * Both vectors remain masked so no interrupt handler is needed.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 #include <errno.h>
 

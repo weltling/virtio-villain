@@ -6,7 +6,7 @@
  * confirm the device reports an overrun rather than writing past the
  * buffer.
  */
-#include "lib/scsi_util.h"
+#include "villain/scsi_util.h"
 
 static test_result_t test_scsi_overrun(struct virtio_dev *dev,
                                        struct vring *vr)

@@ -2,7 +2,7 @@
 /*
  * PLAN90008: submit an unknown 9P2000.L message type.
  */
-#include "lib/plan9_util.h"
+#include "villain/plan9_util.h"
 
 static test_result_t test(struct virtio_dev *dev, struct vring *vr)
 {

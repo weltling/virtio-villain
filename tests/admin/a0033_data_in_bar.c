@@ -10,7 +10,7 @@
  * backing is not regular RAM. The device must reject or handle
  * the non RAM target cleanly.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_admin_data_in_bar(struct virtio_dev *dev)
 {

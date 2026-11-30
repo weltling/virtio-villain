@@ -5,7 +5,7 @@
  * The standard INQUIRY version byte reports a ratified SCSI standard,
  * at least SPC-2, so the value is 3 or greater.
  */
-#include "lib/scsi_util.h"
+#include "villain/scsi_util.h"
 
 static test_result_t test_scsi_inq_version(struct virtio_dev *dev,
                                            struct vring *vr)

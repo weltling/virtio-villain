@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-#include "lib/msix_helpers.h"
+#include "villain/msix_helpers.h"
 
 static test_result_t check(struct msix_test *ctx)
 {

@@ -6,7 +6,7 @@
  * The device must handle the over-credit send gracefully (reject
  * or drop, but not crash).
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 #define PAYLOAD_SIZE 4096
 #define NUM_SENDS 32

@@ -5,7 +5,7 @@
  * A READ(16) beyond the last logical block is answered with a CHECK
  * CONDITION status.
  */
-#include "lib/scsi_util.h"
+#include "villain/scsi_util.h"
 
 static test_result_t test_scsi_read16_past(struct virtio_dev *dev,
                                            struct vring *vr)

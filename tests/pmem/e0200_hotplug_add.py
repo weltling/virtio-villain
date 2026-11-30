@@ -14,7 +14,7 @@ HOTPLUG_PMEM_SIZE = 16 * 1024 * 1024
 
 def run(ctx):
     wait_ready(ctx)
-    from villain import images
+    from rig import images
 
     pmem_file = os.path.join(ctx.tmpdir, "hp_pmem.raw")
     images.create_raw(pmem_file, HOTPLUG_PMEM_SIZE)

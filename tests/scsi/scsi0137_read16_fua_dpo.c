@@ -5,7 +5,7 @@
  * READ(16) with both the force unit access and disable page out bits
  * returns a good status once the power-on UNIT ATTENTION is cleared.
  */
-#include "lib/scsi_util.h"
+#include "villain/scsi_util.h"
 
 static test_result_t test_scsi_read16_fua_dpo(struct virtio_dev *dev,
                                               struct vring *vr)

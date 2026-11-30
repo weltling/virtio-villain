@@ -6,8 +6,8 @@
  * flag. The device must reject the chain rather than write to
  * a read only buffer.
  */
-#include "lib/virtio_test.h"
-#include "lib/fuse.h"
+#include "villain/virtio_test.h"
+#include "villain/fuse.h"
 
 static test_result_t test_fs_resp_no_write(struct virtio_dev *dev,
                                            struct vring *vr)

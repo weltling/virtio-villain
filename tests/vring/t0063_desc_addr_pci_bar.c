@@ -6,7 +6,7 @@
  * instead of guest RAM. The device must not DMA to/from its own
  * registers when processing this descriptor.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_desc_addr_pci_bar(struct virtio_dev *dev,
                                             struct vring *vr)

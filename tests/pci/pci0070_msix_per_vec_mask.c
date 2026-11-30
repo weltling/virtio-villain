@@ -7,8 +7,8 @@
  * but poll the used ring. This checks request progress, not interrupt
  * suppression or pending interrupt delivery after unmasking.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 #include <errno.h>
 

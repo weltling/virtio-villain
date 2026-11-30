@@ -5,7 +5,7 @@
  * READ CAPACITY(16) returns a good status and a block length of 512 in
  * the returned parameter data.
  */
-#include "lib/scsi_util.h"
+#include "villain/scsi_util.h"
 
 static test_result_t test_scsi_read_capacity16(struct virtio_dev *dev,
                                                struct vring *vr)

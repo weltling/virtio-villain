@@ -8,8 +8,8 @@
  * the memory slot. The device must complete or reject cleanly without
  * reading one byte past the slot.
  */
-#include "lib/virtio_test.h"
-#include "lib/packed_util.h"
+#include "villain/virtio_test.h"
+#include "villain/packed_util.h"
 
 /* Assume 512 MiB RAM, matching the split ring twin. */
 #define RAM_END 0x20000000ULL

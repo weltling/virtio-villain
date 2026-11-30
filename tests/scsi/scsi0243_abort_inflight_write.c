@@ -7,7 +7,7 @@
  * pending write and the device completes it with the aborted
  * response. Skips when the throttle is not applied.
  */
-#include "lib/scsi_util.h"
+#include "villain/scsi_util.h"
 
 #define ABORT_TAG 0x43430001ULL
 

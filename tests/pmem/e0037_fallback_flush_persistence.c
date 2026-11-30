@@ -7,7 +7,7 @@
  */
 #include <errno.h>
 
-#include "lib/pmem_helpers.h"
+#include "villain/pmem_helpers.h"
 
 #define PMEM_PATTERN_BYTES 64
 

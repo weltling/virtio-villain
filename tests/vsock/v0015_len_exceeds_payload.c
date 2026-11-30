@@ -6,7 +6,7 @@
  * payload bytes than the actual descriptor provides. The device may
  * attempt to read beyond the descriptor boundary, causing an OOB read.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_vsock_len_exceeds_payload(struct virtio_dev *dev,
                                                     struct vring *vr)

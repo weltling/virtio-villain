@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Shared VMM command builders and bundled guest kernel selection."""
+"""Virtio device fixtures on Rig launch builders and guest kernel selection."""
 
-from dataclasses import dataclass
 import os
 from pathlib import Path
 import platform
 import re
 import sys
 import threading
-from typing import Optional, Union
-from villain import artifacts
+from typing import Optional
+from rig import artifacts, vmm as launch
+from rig.vmm import LaunchConfig
 
 _SCRIPT_DIR = str(Path(__file__).resolve().parents[3])
 DEFAULT_VMM_TRACE_FILE = "/tmp/vmm-trace.log"
@@ -38,89 +38,16 @@ def _bump_maxmem(mem_str):
 # VMM backends
 # ---------------------------------------------------------------------------
 
-@dataclass(frozen=True)
-class LaunchConfig:
-    """Portable boot and resource settings without device fixtures."""
+class VirtioBackend:
+    """Virtio fixture settings shared by the backends below."""
 
-    cpus: int
-    memory: str
-    kernel: Optional[Union[str, os.PathLike[str]]] = None
-    initramfs: Optional[Union[str, os.PathLike[str]]] = None
-    cmdline: Optional[str] = None
-    firmware: Optional[Union[str, os.PathLike[str]]] = None
-
-    def __post_init__(self):
-        if isinstance(self.cpus, bool) or not isinstance(self.cpus, int) or self.cpus < 1:
-            raise ValueError("CPU count must be a positive integer")
-        if not isinstance(self.memory, str) or not self.memory.strip():
-            raise ValueError("Memory size must be a nonempty string")
-
-
-class VmmBackend:
-    """Base class for VMM-specific command building and settings."""
-
-    name = None
     console_device = "hvc0"
     mmio_transport = False
     # Whether this backend can emit a tracepoint log via --vmm-trace.
     supports_trace = False
 
-    def __init__(self, binary):
-        self.binary = binary
-
-    def build_launch_cmd(self, config: LaunchConfig) -> list[str]:
-        """Build launch arguments without attaching test device fixtures."""
-        raise NotImplementedError(f"{self.name} does not implement launch command building")
-
     def build_cmd(self, kernel, initramfs, disk_path, cmdline, opts=None):
         raise NotImplementedError
-
-    def _boot_args(self, config: LaunchConfig, *, kernel: str, initramfs: str,
-                   cmdline: str, firmware: Optional[str] = None) -> list[str]:
-        command = []
-        for field, flag in (("kernel", kernel), ("initramfs", initramfs),
-                            ("cmdline", cmdline), ("firmware", firmware)):
-            value = getattr(config, field)
-            if value is not None:
-                if flag is None:
-                    raise ValueError(
-                        f"{self.name} {field} boot is not supported by this launch builder")
-                command.extend((flag, str(value)))
-        return command
-
-    def _qemu_launch_cmd(self, config: LaunchConfig, *, machine: Optional[str] = None,
-                         cpu_model: Optional[str] = None, modern_mmio: bool = False,
-                         kvm: bool = False, accel: Optional[str] = None,
-                         nographic: bool = False, no_reboot: bool = False,
-                         memory_max: Optional[str] = None,
-                         memory_slots: Optional[int] = None) -> list[str]:
-        command = [self.binary]
-        if machine is not None:
-            command.extend(("-M", machine))
-        use_kvm = accel == "kvm" if accel is not None else kvm
-        if cpu_model is None and use_kvm and platform.machine() == "aarch64":
-            cpu_model = "host"
-        if cpu_model is not None:
-            command.extend(("-cpu", cpu_model))
-        if modern_mmio:
-            command.extend(("-global", "virtio-mmio.force-legacy=false"))
-        if accel is not None:
-            command.extend(("-accel", accel))
-        elif kvm:
-            command.append("-enable-kvm")
-        command.extend(self._boot_args(
-            config, kernel="-kernel", initramfs="-initrd", cmdline="-append", firmware="-bios"))
-        if nographic:
-            command.append("-nographic")
-        if no_reboot:
-            command.append("-no-reboot")
-        memory = config.memory
-        if memory_max is not None:
-            memory += f",maxmem={memory_max}"
-        if memory_slots is not None:
-            memory += f",slots={memory_slots}"
-        command.extend(("-m", memory, "-smp", str(config.cpus)))
-        return command
 
     def trace_args(self, opts):
         """Return VMM-specific tracing flags for opts, or [] if none.
@@ -168,7 +95,7 @@ class VmmBackend:
         return ",".join(parts)
 
 
-class CloudHypervisor(VmmBackend):
+class CloudHypervisor(VirtioBackend, launch.CloudHypervisor):
     name = "ch"
     # Runner output rides on the legacy serial port so the
     # virtio-console device stays available for the console tests to
@@ -186,32 +113,6 @@ class CloudHypervisor(VmmBackend):
         with cls._cid_lock:
             cls._cid_counter += 1
             return cls._cid_counter
-
-    def build_launch_cmd(self, config: LaunchConfig, *, serial: Optional[str] = None,
-                         console: Optional[str] = None, seccomp: Optional[bool] = None,
-                         debug: bool = False, nested: bool = False, memory_shared: bool = False,
-                         memory_hotplug_size: Optional[str] = None,
-                         memory_hotplug_method: Optional[str] = None) -> list[str]:
-        command = [self.binary]
-        if debug:
-            command.append("-vv")
-        command.extend(self._boot_args(
-            config, kernel="--kernel", initramfs="--initramfs",
-            cmdline="--cmdline", firmware="--firmware"))
-        cpus = f"boot={config.cpus}" + (",nested=on" if nested else "")
-        memory = f"size={config.memory}" + (",shared=on" if memory_shared else "")
-        if memory_hotplug_size is not None:
-            memory += f",hotplug_size={memory_hotplug_size}"
-        if memory_hotplug_method is not None:
-            memory += f",hotplug_method={memory_hotplug_method}"
-        command.extend(("--cpus", cpus, "--memory", memory))
-        if serial is not None:
-            command.extend(("--serial", serial))
-        if console is not None:
-            command.extend(("--console", console))
-        if seccomp is not None:
-            command.extend(("--seccomp", "true" if seccomp else "false"))
-        return command
 
     @staticmethod
     def _ch_disk_arg(disk_path, disk_fmt, blk_queues, opts):
@@ -311,7 +212,7 @@ class CloudHypervisor(VmmBackend):
         return cmd
 
 
-class Qemu(VmmBackend):
+class Qemu(VirtioBackend, launch.Qemu):
     name = "qemu"
     console_device = "ttyAMA0" if platform.machine() == "aarch64" else "ttyS0"
     supports_trace = True
@@ -326,17 +227,6 @@ class Qemu(VmmBackend):
         with cls._cid_lock:
             cls._cid_counter += 1
             return cls._cid_counter
-
-    def build_launch_cmd(self, config: LaunchConfig, *, cpu_model: Optional[str] = None,
-                         kvm: bool = False, accel: Optional[str] = None,
-                         nographic: bool = False, no_reboot: bool = False,
-                         memory_max: Optional[str] = None,
-                         memory_slots: Optional[int] = None) -> list[str]:
-        machine = "virt" if platform.machine() == "aarch64" else None
-        return self._qemu_launch_cmd(
-            config, machine=machine, cpu_model=cpu_model, kvm=kvm, accel=accel,
-            nographic=nographic, no_reboot=no_reboot,
-            memory_max=memory_max, memory_slots=memory_slots)
 
     def build_cmd(self, kernel, initramfs, disk_path, cmdline, opts=None):
         opts = opts or {}
@@ -482,7 +372,7 @@ class Qemu(VmmBackend):
         ]
 
 
-class QemuMicrovm(VmmBackend):
+class QemuMicrovm(VirtioBackend, launch.QemuMicrovm):
     """QEMU with virtio-mmio transport (microvm on x86_64, virt on aarch64)."""
     name = "qemu-mmio"
     console_device = "ttyS0"
@@ -497,7 +387,8 @@ class QemuMicrovm(VmmBackend):
                          nographic: bool = False, no_reboot: bool = False) -> list[str]:
         machine = "virt" if platform.machine() == "aarch64" else "microvm,rtc=off"
         return self._qemu_launch_cmd(
-            config, machine=machine, modern_mmio=True, kvm=kvm, accel=accel,
+            config, machine=machine, kvm=kvm, accel=accel,
+            platform_args=("-global", "virtio-mmio.force-legacy=false"),
             nographic=nographic, no_reboot=no_reboot)
 
     def build_cmd(self, kernel, initramfs, disk_path, cmdline, opts=None):
@@ -544,7 +435,7 @@ class QemuMicrovm(VmmBackend):
         return cmd
 
 
-class OpenVmm(VmmBackend):
+class OpenVmm(VirtioBackend, launch.OpenVmm):
     """Microsoft OpenVMM, booted via Linux direct boot.
 
     OpenVMM direct boot has no legacy PCI bus, so every virtio device is
@@ -567,22 +458,6 @@ class OpenVmm(VmmBackend):
     mmio_transport = False
 
     _ROOT_COMPLEX = "rc0"
-
-    def build_launch_cmd(self, config: LaunchConfig, *, hypervisor: Optional[str] = None,
-                         hyperv: bool = False, single_process: bool = False,
-                         serial: Optional[str] = None) -> list[str]:
-        command = [self.binary]
-        if hypervisor is not None:
-            command.extend(("--hypervisor", hypervisor))
-        if hyperv:
-            command.append("--hv")
-        if single_process:
-            command.append("--single-process")
-        command.extend(self._boot_args(config, kernel="-k", initramfs="-r", cmdline="-c"))
-        command.extend(("-m", config.memory, "-p", str(config.cpus)))
-        if serial is not None:
-            command.extend(("--com1", serial))
-        return command
 
     @staticmethod
     def _blk_arg(disk_path, port, opts, read_only=False):
@@ -648,7 +523,9 @@ class OpenVmm(VmmBackend):
             LaunchConfig(cpus=cpus, memory=mem, kernel=kernel,
                          initramfs=initramfs, cmdline=cmdline),
             hypervisor="kvm", hyperv=platform.machine() != "aarch64",
-            single_process=True, serial="console")
+            single_process=True, serial="console",
+            # The guest ends fuzz and probe runs by powering off or rebooting.
+            exit_on_guest_end=exit_on_end)
         cmd += ["--pcie-root-complex", rc]
         for port in ports:
             cmd += ["--pcie-root-port", f"{rc}:{port}"]
@@ -682,13 +559,6 @@ class OpenVmm(VmmBackend):
         if want("p9") and p9_sharedir:
             cmd += ["--virtio-9p",
                     f"pcie_port=p9:vv9p,{p9_sharedir}"]
-        if exit_on_end:
-            # Fuzzing: the guest ends every run by powering off or
-            # rebooting. The defaults halt or reset the VM, which would
-            # hang the VMM until the timeout; make it exit promptly.
-            cmd += ["--guest-shutdown-action", "exit",
-                    "--guest-reset-action", "exit"]
-        return cmd
         return cmd
 
 
@@ -696,17 +566,14 @@ _VMM_BACKENDS = [CloudHypervisor, Qemu, QemuMicrovm, OpenVmm]
 
 
 def detect_vmm(vmm_path):
-    """Detect VMM backend from binary name. Returns a VmmBackend instance."""
-    base = os.path.basename(vmm_path)
-    if "cloud-hypervisor" in base or base == "ch":
-        return CloudHypervisor(vmm_path)
-    if base.startswith("qemu-system"):
-        return Qemu(vmm_path)
-    if "openvmm" in base:
-        return OpenVmm(vmm_path)
-    names = ", ".join(cls.name for cls in _VMM_BACKENDS)
-    sys.exit(f"Cannot detect VMM type from '{base}'. "
-             f"Supported: {names}")
+    """Detect VMM backend from binary name. Returns a virtio backend instance."""
+    backends = {backend.name: backend for backend in _VMM_BACKENDS}
+    name = launch.detect(vmm_path)
+    if name is None:
+        names = ", ".join(backends)
+        sys.exit(f"Cannot detect VMM type from '{os.path.basename(vmm_path)}'. "
+                 f"Supported: {names}")
+    return backends[name](vmm_path)
 
 
 def fetch_kernel(mmio=False):

@@ -14,8 +14,8 @@
  * completion is acceptable for fire and forget messages).
  * Adapted from QEMU virtio-9p-test flush/cancel patterns.
  */
-#include "lib/virtio_test.h"
-#include "lib/fuse.h"
+#include "villain/virtio_test.h"
+#include "villain/fuse.h"
 
 static test_result_t test_fs_forget_unknown(struct virtio_dev *dev,
                                             struct vring *vr)

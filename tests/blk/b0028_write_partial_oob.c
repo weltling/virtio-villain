@@ -10,8 +10,8 @@
  * Spec 5.2.6.1: driver MUST NOT submit a request which would cause a
  * read or write beyond capacity.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 static test_result_t test_blk_write_partial_oob(struct virtio_dev *dev,
                                                 struct vring *vr)

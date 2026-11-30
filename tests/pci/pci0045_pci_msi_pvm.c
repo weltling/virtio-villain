@@ -6,8 +6,8 @@
  * mask bits and read pending bits. The device must handle mask
  * register writes without corruption.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 static test_result_t test_pci_msi_pvm(struct virtio_dev *dev,
                                       struct vring *vr)

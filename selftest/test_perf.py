@@ -7,11 +7,15 @@ import importlib.util
 import os
 import signal
 import subprocess
+import sys
 import tempfile
 import uuid
 from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "lib", "python"))
+from villain import bootstrap  # noqa: E402
+bootstrap.load()
 MIB = 1024 * 1024
 RAW_DISK_SIZE_MIB = 1
 VHD_DISK_SIZE_MIB = 64
@@ -19,7 +23,7 @@ SMALL_DISK_SIZE_MIB = 4
 
 
 def load_module():
-    path = os.path.join(ROOT, "run-perf")
+    path = os.path.join(ROOT, "lib", "python", "villain", "perf.py")
     loader = importlib.machinery.SourceFileLoader("vv_perf_test", path)
     spec = importlib.util.spec_from_loader("vv_perf_test", loader)
     module = importlib.util.module_from_spec(spec)
@@ -736,14 +740,6 @@ def main():
         destination_address="198.18.7.255", broadcast=True)
     sender.return_value.start.assert_called_once_with()
     sender.return_value.stop.assert_called_once_with()
-    assert module.has_effective_capability("cap_net_admin=ep",
-                                           "cap_net_admin")
-    assert module.has_effective_capability(
-        "cap_net_admin,cap_sys_ptrace=ep", "cap_net_admin")
-    assert not module.has_effective_capability("cap_net_admin=p",
-                                               "cap_net_admin")
-    assert not module.has_effective_capability("cap_net_admin=e",
-                                               "cap_net_admin")
     with tempfile.TemporaryDirectory() as temp_dir:
         raw_path = os.path.join(temp_dir, "disk.raw")
         module.create_disk_image(raw_path, "raw", RAW_DISK_SIZE_MIB)

@@ -6,8 +6,8 @@
  * through PCI config space. Write to device_status via the cap and
  * verify the value sticks via direct MMIO read.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 /*
  * The PCI CFG access cap layout at cap_ptr:

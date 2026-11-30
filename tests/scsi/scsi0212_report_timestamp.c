@@ -4,7 +4,7 @@
  *
  * REPORT TIMESTAMP returns a defined status.
  */
-#include "lib/scsi_util.h"
+#include "villain/scsi_util.h"
 
 static test_result_t test_scsi_report_ts(struct virtio_dev *dev,
                                          struct vring *vr)

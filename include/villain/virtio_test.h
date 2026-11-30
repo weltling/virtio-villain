@@ -7,13 +7,15 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "util.h"
-#include "virtio_pci.h"
-#include "virtio_mmio.h"
-#include "vring.h"
-#include "vring_packed.h"
+#include "villain/util.h"
+#include "villain/virtio_pci.h"
+#include "villain/virtio_mmio.h"
+#include "villain/vring.h"
+#include "villain/vring_packed.h"
 
-#include "test.h"
+/* Diagnostic tag shared with the host, villain.TAG. */
+#define RIG_TAG "vv"
+#include "rig/test.h"
 
 /* Return the result of expr from the calling test unless it is TEST_PASS. */
 #define VV_TRY(expr) do { \

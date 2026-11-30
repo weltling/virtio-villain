@@ -5,7 +5,7 @@
  * Post four WRITE(10) requests before kicking and confirm the device
  * completes all four.
  */
-#include "lib/scsi_util.h"
+#include "villain/scsi_util.h"
 
 static test_result_t test_scsi_four_writes(struct virtio_dev *dev,
                                            struct vring *vr)

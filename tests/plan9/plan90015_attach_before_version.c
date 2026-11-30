@@ -2,7 +2,7 @@
 /*
  * PLAN90015: submit Tattach before Tversion negotiation.
  */
-#include "lib/plan9_util.h"
+#include "villain/plan9_util.h"
 
 static test_result_t test(struct virtio_dev *dev, struct vring *vr)
 {

@@ -9,7 +9,7 @@
  * Runs under QEMU with the API socket enabled. When no event arrives
  * the test skips.
  */
-#include "lib/scsi_util.h"
+#include "villain/scsi_util.h"
 
 #define NBUF 4
 

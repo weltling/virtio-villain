@@ -1,0 +1,11 @@
+schema_version = 1
+
+[core]
+name = "rig"
+repository = "https://github.com/weltling/rig.git"
+revision = "6c00b8e29c8849dd4b29e9b1ce8ef717b74969d5"
+
+[suite]
+id = "virtio-villain"
+module = "villain.suite"
+modes = ["run", "fuzz", "perf"]

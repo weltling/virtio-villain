@@ -12,7 +12,7 @@
  *
  * Spec 2.8.6.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_packed_indirect_entry_wrap(struct virtio_dev *dev,
                                                      struct vring_packed *vr)

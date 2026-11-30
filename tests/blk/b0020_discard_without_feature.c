@@ -5,7 +5,7 @@
  * Submit a DISCARD request without having negotiated
  * VIRTIO_BLK_F_DISCARD. The device must return UNSUPP.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_blk_discard_no_feature(struct virtio_dev *dev,
                                                  struct vring *vr)

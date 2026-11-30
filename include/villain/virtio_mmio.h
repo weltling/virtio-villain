@@ -4,7 +4,7 @@
 
 #include <stdint.h>
 
-#include "mmio.h"
+#include "villain/mmio.h"
 
 /* MMIO register offsets (spec 4.2.2) */
 #define VIRTIO_MMIO_MAGIC_VALUE         0x000

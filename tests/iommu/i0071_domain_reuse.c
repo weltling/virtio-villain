@@ -8,8 +8,8 @@
  * after the first detach exercises domain reuse semantics where a
  * VMM that ties domain state to the first endpoint will trip up.
  */
-#include "lib/virtio_test.h"
-#include "lib/virtio_iommu.h"
+#include "villain/virtio_test.h"
+#include "villain/virtio_iommu.h"
 
 static int submit_pair(struct vring *vr, uint16_t slot, uint64_t req_phys,
                        size_t in_len, size_t tail_off, uint16_t next_used)

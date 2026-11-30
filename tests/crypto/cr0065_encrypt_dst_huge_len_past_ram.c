@@ -13,7 +13,7 @@
  *
  * Spec 5.9.8.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_crypto_encrypt_dst_huge_len_past_ram(
     struct virtio_dev *dev,

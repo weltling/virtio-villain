@@ -8,7 +8,7 @@
  * scope of the task set functions. Skips when the throttle is not
  * applied.
  */
-#include "lib/scsi_util.h"
+#include "villain/scsi_util.h"
 
 static test_result_t test_scsi_abort_wrong_lun(struct virtio_dev *dev,
                                                struct vring *vr)

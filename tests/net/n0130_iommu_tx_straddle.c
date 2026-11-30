@@ -27,8 +27,8 @@
  *            (translation split per granule, or a graceful drop).
  *   WEDGED - device set NEEDS_RESET, the bug is present.
  */
-#include "lib/virtio_test.h"
-#include "lib/virtio_iommu.h"
+#include "villain/virtio_test.h"
+#include "villain/virtio_iommu.h"
 
 /* Domain used to hold the two adjacent mappings for the net endpoint. */
 #define TX_DOMAIN      0x30

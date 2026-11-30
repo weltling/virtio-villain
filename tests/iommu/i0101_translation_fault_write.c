@@ -4,8 +4,8 @@
  *
  * v1.4 5.13.6.3: MAP with flags = READ permits reads only.
  */
-#include "lib/virtio_test.h"
-#include "lib/virtio_iommu.h"
+#include "villain/virtio_test.h"
+#include "villain/virtio_iommu.h"
 
 static test_result_t test(struct virtio_dev *dev, struct vring *vr)
 {

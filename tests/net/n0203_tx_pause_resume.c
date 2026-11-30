@@ -7,7 +7,7 @@
  * Replay then changes completion IDs even if the used index catches up.
  * A block read acknowledges the host action independently of net RX.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 #include <errno.h>
 #include <time.h>

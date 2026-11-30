@@ -6,7 +6,7 @@
  * Tests device validation of the target member before executing the
  * command operation.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_admin_bad_member(struct virtio_dev *dev,
                                            struct vring *vr)

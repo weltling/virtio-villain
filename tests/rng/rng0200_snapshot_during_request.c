@@ -7,8 +7,8 @@
  * device does not raise FAILED or NEEDS_RESET and that DRIVER_OK
  * remains set on exit.
  */
-#include "lib/virtio_test.h"
-#include "lib/mmio_helpers.h"
+#include "villain/virtio_test.h"
+#include "villain/mmio_helpers.h"
 
 static test_result_t test_rng_survives_snapshot(struct virtio_dev *dev,
                                                 struct vring *vr)

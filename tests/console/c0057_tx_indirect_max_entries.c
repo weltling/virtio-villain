@@ -6,7 +6,7 @@
  * full indirect table of readable entries. The device must gather the
  * whole table without overrunning it.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 #define ENTRIES 16
 

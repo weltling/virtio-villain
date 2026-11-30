@@ -11,8 +11,8 @@
  * registers. The device must reject or handle the non RAM
  * target cleanly.
  */
-#include "lib/virtio_test.h"
-#include "lib/fuse.h"
+#include "villain/virtio_test.h"
+#include "villain/fuse.h"
 
 static test_result_t test_fs_resp_in_bar(struct virtio_dev *dev,
                                          struct vring *vr)

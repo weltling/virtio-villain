@@ -5,7 +5,7 @@
  * INQUIRY for VPD page 0xB2 returns the logical block provisioning
  * page, whose page code field echoes 0xB2.
  */
-#include "lib/scsi_util.h"
+#include "villain/scsi_util.h"
 
 static test_result_t test_scsi_inquiry_vpdb2(struct virtio_dev *dev,
                                              struct vring *vr)

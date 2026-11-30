@@ -7,7 +7,7 @@
  * write actual=1, then read it back and verify the device accepted
  * the value.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_balloon_inflate_actual(struct virtio_dev *dev,
                                                  struct vring *vr)

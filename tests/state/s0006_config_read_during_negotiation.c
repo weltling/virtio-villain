@@ -11,8 +11,8 @@
  * should either return zeros/defaults or fault on accesses to
  * feature-gated config fields prior to feature acceptance.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 static test_result_t test_config_read_during_negotiation(struct virtio_dev *dev,
                                                          struct vring *vr)

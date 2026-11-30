@@ -3,7 +3,7 @@
 #define VV_VRING_PACKED_H
 
 #include <stdint.h>
-#include "virtio_pci.h"
+#include "villain/virtio_pci.h"
 
 /* Packed descriptor flags (spec 2.8.4) */
 #define VRING_PACKED_DESC_F_NEXT     1

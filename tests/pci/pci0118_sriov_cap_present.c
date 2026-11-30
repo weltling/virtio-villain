@@ -10,8 +10,8 @@
  * confirm the SR-IOV capability (extended ID 0x0010) is present.
  * Skips when the device does not offer the feature.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 #define PCIE_EXT_CAP_START     0x100
 #define PCIE_EXT_CAP_ID_SRIOV  0x0010

@@ -7,7 +7,7 @@
  *
  * Submit DISCARD where segment.sector equals device capacity.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_blk_discard_at_capacity(struct virtio_dev *dev,
                                                   struct vring *vr)

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-#include "virtio_mmio.h"
-#include "virtio_spec.h"
-#include "util.h"
+#include "villain/virtio_mmio.h"
+#include "villain/virtio_spec.h"
+#include "villain/util.h"
 
 #include <dirent.h>
 #include <fcntl.h>

@@ -9,8 +9,8 @@
  * read on sector 1 after the snapshot window. Both must complete
  * with status OK.
  */
-#include "lib/virtio_test.h"
-#include "lib/blk_mmio_helpers.h"
+#include "villain/virtio_test.h"
+#include "villain/blk_mmio_helpers.h"
 
 static test_result_t do_read(struct virtio_dev *dev, struct vring *vr,
                              uint64_t sector)

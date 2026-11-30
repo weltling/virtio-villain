@@ -9,7 +9,7 @@
  * the status byte twice or treating the extra writable as
  * additional payload.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_blk_two_status(struct virtio_dev *dev,
                                          struct vring *vr)

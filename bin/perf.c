@@ -10,12 +10,13 @@
 #include <time.h>
 #include <unistd.h>
 
-#include "lib/perf_engine.h"
-#include "lib/util.h"
-#include "lib/virtio_pci.h"
-#include "lib/virtio_spec.h"
-#include "lib/vring.h"
-#include "lib/vring_packed.h"
+#include "villain/perf_engine.h"
+#include "villain/util.h"
+#include "villain/virtio_pci.h"
+#include "villain/virtio_spec.h"
+#include "villain/vring.h"
+#include "villain/vring_packed.h"
+#include "rig/cmdline.h"
 
 #define DEFAULT_BLOCK_SIZE 4096
 #define DEFAULT_ITERATIONS 10000
@@ -123,23 +124,11 @@ static void shutdown_guest(int status)
 
 static unsigned read_cmdline_value(const char *name, unsigned fallback)
 {
-    FILE *file = fopen("/proc/cmdline", "r");
-    char cmdline[4096];
-    char key[64];
+    char cmdline[4096], value[32];
 
-    if (!file)
+    if (!rig_cmdline_read(cmdline, sizeof(cmdline))
+        || !rig_cmdline_value(cmdline, name, value, sizeof(value)))
         return fallback;
-    if (!fgets(cmdline, sizeof(cmdline), file)) {
-        fclose(file);
-        return fallback;
-    }
-    fclose(file);
-
-    snprintf(key, sizeof(key), "%s=", name);
-    char *value = strstr(cmdline, key);
-    if (!value)
-        return fallback;
-    value += strlen(key);
     unsigned long parsed = strtoul(value, NULL, 10);
     if (parsed == 0 || parsed > UINT32_MAX)
         return fallback;
@@ -149,28 +138,11 @@ static unsigned read_cmdline_value(const char *name, unsigned fallback)
 static void read_cmdline_string(const char *name, char *value,
                                 size_t value_size, const char *fallback)
 {
-    FILE *file = fopen("/proc/cmdline", "r");
     char cmdline[4096];
-    char key[64];
 
-    snprintf(value, value_size, "%s", fallback);
-    if (!file)
-        return;
-    if (!fgets(cmdline, sizeof(cmdline), file)) {
-        fclose(file);
-        return;
-    }
-    fclose(file);
-    snprintf(key, sizeof(key), "%s=", name);
-    char *start = strstr(cmdline, key);
-    if (!start)
-        return;
-    start += strlen(key);
-    size_t length = strcspn(start, " \n");
-    if (length == 0 || length >= value_size)
-        return;
-    memcpy(value, start, length);
-    value[length] = '\0';
+    if (!rig_cmdline_read(cmdline, sizeof(cmdline))
+        || !rig_cmdline_value(cmdline, name, value, value_size) || !*value)
+        snprintf(value, value_size, "%s", fallback);
 }
 
 static uint64_t elapsed_ns(const struct timespec *start,

@@ -7,8 +7,8 @@
  * after INIT; the daemon must reject the unknown flag combination
  * cleanly rather than crashing on undefined open semantics.
  */
-#include "lib/virtio_test.h"
-#include "lib/fuse.h"
+#include "villain/virtio_test.h"
+#include "villain/fuse.h"
 
 static test_result_t test_fs_open_all_flags(struct virtio_dev *dev,
                                             struct vring *vr)

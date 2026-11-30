@@ -6,7 +6,7 @@
  * The device must refuse it without a completion; the host must stay
  * alive.
  */
-#include "lib/scsi_util.h"
+#include "villain/scsi_util.h"
 
 static test_result_t test_scsi_indirect_next(struct virtio_dev *dev,
                                              struct vring *vr)

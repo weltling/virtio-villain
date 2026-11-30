@@ -11,8 +11,8 @@
  * queues treats queue 2 as queue 1 and sets bit 1. B0350 is the dense
  * control.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 #define MSIX_ENABLE        (1u << 31)
 #define MSIX_FUNCTION_MASK (1u << 30)

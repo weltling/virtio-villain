@@ -12,9 +12,9 @@
  * and queue_enable on queue 0 reads zero. Guest markers coordinate
  * discovery and removal so the final check runs only after readd.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci_hotplug.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci_hotplug.h"
+#include "villain/pci.h"
 
 static test_result_t test_blk_hotplug_remove_readd(struct virtio_dev *dev,
                                                    struct vring *vr)

@@ -5,7 +5,7 @@
  * MODE SENSE(6) for the read write error recovery mode page returns a
  * defined status.
  */
-#include "lib/scsi_util.h"
+#include "villain/scsi_util.h"
 
 static test_result_t test_scsi_mode_sense_err(struct virtio_dev *dev,
                                               struct vring *vr)

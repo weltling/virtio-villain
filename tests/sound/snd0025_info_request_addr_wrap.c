@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-#include "lib/sound_util.h"
+#include "villain/sound_util.h"
 
 static test_result_t test_info_request_addr_wrap(struct virtio_dev *dev,
                                                  struct vring *vr)

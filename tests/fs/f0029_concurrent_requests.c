@@ -6,8 +6,8 @@
  * the same avail ring batch. The daemon must handle concurrent
  * in flight requests without confusion or crash.
  */
-#include "lib/virtio_test.h"
-#include "lib/fuse.h"
+#include "villain/virtio_test.h"
+#include "villain/fuse.h"
 
 static test_result_t test_fs_concurrent_requests(struct virtio_dev *dev,
                                                  struct vring *vr)

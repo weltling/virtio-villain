@@ -12,8 +12,8 @@
  *
  * Regression coverage for https://github.com/microsoft/openvmm/pull/4914.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 #include <errno.h>
 

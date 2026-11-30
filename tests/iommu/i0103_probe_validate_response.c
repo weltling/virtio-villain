@@ -11,8 +11,8 @@
  * (2) the device wrote into the properties area, and (3) the first
  * property type code is NONE (empty) or RESV_MEM.
  */
-#include "lib/virtio_test.h"
-#include "lib/virtio_iommu.h"
+#include "villain/virtio_test.h"
+#include "villain/virtio_iommu.h"
 
 #define VIRTIO_IOMMU_PROBE_T_NONE     0
 #define VIRTIO_IOMMU_PROBE_T_RESV_MEM 1

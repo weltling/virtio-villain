@@ -8,7 +8,7 @@
  * suspend; this guest side test verifies the feature can be
  * negotiated (or skip).
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_mem_persistent_suspend(struct virtio_dev *dev,
                                                  struct vring *vr)

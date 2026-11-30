@@ -9,8 +9,8 @@
  * The device must handle cfg_data routed config reads at boundary
  * offsets without crashing.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 static test_result_t test_balloon_cfg_data_config(struct virtio_dev *dev,
                                                   struct vring *vr)

@@ -6,7 +6,7 @@
  * same avail batch. The device must populate each buffer
  * independently without mixing or skipping.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_rng_three_inflight(struct virtio_dev *dev,
                                              struct vring *vr)

@@ -6,7 +6,7 @@
  * and last block of the usable region are handled correctly.
  * Both addresses must be block_size aligned and within range.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_mem_plug_exact_boundary(struct virtio_dev *dev,
                                                   struct vring *vr)

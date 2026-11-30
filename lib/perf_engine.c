@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-#include "perf_engine.h"
+#include "villain/perf_engine.h"
 
 void perf_slot_init(struct perf_request_slot *slot, uint16_t head,
                     uint16_t id, void *workload_memory)

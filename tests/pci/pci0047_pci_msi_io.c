@@ -6,8 +6,8 @@
  * submit a block read and verify completion. This exercises the VMM's
  * MSI interrupt delivery path end-to-end.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 static test_result_t test_pci_msi_io(struct virtio_dev *dev,
                                      struct vring *vr)

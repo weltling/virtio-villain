@@ -7,7 +7,7 @@
  * pending task and the device completes the read with a terminated
  * response. Skips when the throttle is not applied.
  */
-#include "lib/scsi_util.h"
+#include "villain/scsi_util.h"
 
 static test_result_t test_scsi_lun_reset(struct virtio_dev *dev,
                                          struct vring *vr)

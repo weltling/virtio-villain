@@ -2,8 +2,8 @@
 #ifndef VV_PMEM_HELPERS_H
 #define VV_PMEM_HELPERS_H
 
-#include "pci.h"
-#include "virtio_test.h"
+#include "villain/pci.h"
+#include "villain/virtio_test.h"
 
 static inline test_result_t
 pmem_read_config_range(struct virtio_dev *dev, struct pmem_config *range)

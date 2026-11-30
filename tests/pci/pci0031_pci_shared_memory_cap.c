@@ -6,8 +6,8 @@
  * (type 8). Verify that if present, it has valid BAR/offset/length
  * fields. If not present, simply pass (not all devices expose SHM).
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 static test_result_t test_shared_memory_cap(struct virtio_dev *dev,
                                             struct vring *vr)

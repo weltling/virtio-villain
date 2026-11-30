@@ -9,8 +9,8 @@
  * past the end of the request buffer. The device must bound the
  * read at the available data.
  */
-#include "lib/virtio_test.h"
-#include "lib/fuse.h"
+#include "villain/virtio_test.h"
+#include "villain/fuse.h"
 
 static test_result_t test_fs_write_size_huge(struct virtio_dev *dev,
                                              struct vring *vr)

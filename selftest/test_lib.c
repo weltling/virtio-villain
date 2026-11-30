@@ -11,10 +11,10 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "../lib/perf_engine.h"
-#include "../lib/vring.h"
-#include "../lib/vring_packed.h"
-#include "../lib/virtio_test.h"
+#include "villain/perf_engine.h"
+#include "villain/vring.h"
+#include "villain/vring_packed.h"
+#include "villain/virtio_test.h"
 
 static int tests_run;
 static int tests_passed;

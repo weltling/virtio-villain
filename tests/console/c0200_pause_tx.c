@@ -6,8 +6,8 @@
  * resume, submit another TX payload. Both must drain on the
  * transmitq.
  */
-#include "lib/virtio_test.h"
-#include "lib/mmio_helpers.h"
+#include "villain/virtio_test.h"
+#include "villain/mmio_helpers.h"
 
 static test_result_t do_tx(struct virtio_dev *dev, struct vring *vr,
                            const char *msg, size_t mlen)

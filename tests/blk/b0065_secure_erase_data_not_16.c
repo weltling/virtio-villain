@@ -7,7 +7,7 @@
  *
  * Submit SECURE_ERASE with data length = 24 (1.5 segments).
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_blk_secure_erase_bad_len(struct virtio_dev *dev,
                                                    struct vring *vr)

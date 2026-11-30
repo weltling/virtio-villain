@@ -6,7 +6,7 @@
  * response descriptor is refused without a completion; the host must
  * stay alive.
  */
-#include "lib/scsi_util.h"
+#include "villain/scsi_util.h"
 
 static test_result_t test_scsi_only_header(struct virtio_dev *dev,
                                            struct vring *vr)

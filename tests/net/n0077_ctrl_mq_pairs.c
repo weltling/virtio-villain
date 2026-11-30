@@ -6,7 +6,7 @@
  * Spec 5.1.6.5.5: The driver uses this command to set the number
  * of active queue pairs for multiqueue operation.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_net_ctrl_mq_pairs(struct virtio_dev *dev,
                                             struct vring *vr)

@@ -7,8 +7,8 @@
  * BAR index (6+). The device must ignore or reject the access
  * without crashing.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 static test_result_t test_pci_cfg_bad_bar(struct virtio_dev *dev,
                                           struct vring *vr)

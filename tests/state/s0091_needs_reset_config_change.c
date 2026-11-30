@@ -8,7 +8,7 @@
  * test verifies the framework is alive and that bit 6
  * (NEEDS_RESET) is currently zero (baseline).
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test(struct virtio_dev *dev, struct vring *vr)
 {

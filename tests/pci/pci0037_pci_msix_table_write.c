@@ -6,8 +6,8 @@
  * to configure message address/data and per-vector masking.
  * Exercise the MSI-X table directly through the BAR mapping.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 /* MSI-X table entry layout */
 static test_result_t test_pci_msix_table_write(struct virtio_dev *dev)

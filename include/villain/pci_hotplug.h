@@ -6,7 +6,7 @@
 #ifndef VV_HOTPLUG_H
 #define VV_HOTPLUG_H
 
-#include "virtio_test.h"
+#include "villain/virtio_test.h"
 
 #include <dirent.h>
 

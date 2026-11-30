@@ -11,11 +11,11 @@
 #include <sys/reboot.h>
 #include <unistd.h>
 
-#include "lib/util.h"
-#include "lib/virtio_pci.h"
-#include "lib/vring.h"
-#include "lib/virtio_spec.h"
-#include "lib/fuzz_input.h"
+#include "villain/util.h"
+#include "villain/virtio_pci.h"
+#include "villain/vring.h"
+#include "villain/virtio_spec.h"
+#include "villain/fuzz_input.h"
 
 /*
  * The fuzz input blob lives in a dedicated ELF section.

@@ -2,8 +2,8 @@
 #ifndef VV_MSIX_HELPERS_H
 #define VV_MSIX_HELPERS_H
 
-#include "virtio_test.h"
-#include "irq.h"
+#include "villain/virtio_test.h"
+#include "villain/irq.h"
 
 struct msix_test {
     struct virtio_dev *dev;

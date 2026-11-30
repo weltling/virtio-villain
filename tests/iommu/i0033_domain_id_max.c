@@ -10,8 +10,8 @@
  *
  * Spec 5.13.5.1, 5.13.4.
  */
-#include "lib/virtio_test.h"
-#include "lib/virtio_iommu.h"
+#include "villain/virtio_test.h"
+#include "villain/virtio_iommu.h"
 
 static test_result_t test_iommu_domain_id_max(struct virtio_dev *dev,
                                               struct vring *vr)

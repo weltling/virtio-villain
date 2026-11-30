@@ -19,9 +19,9 @@
  * disk verb, the guest cannot tell the difference and reports
  * SKIP rather than FAIL.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci_hotplug.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci_hotplug.h"
+#include "villain/pci.h"
 
 static test_result_t test_blk_hotplug_add(struct virtio_dev *dev)
 {

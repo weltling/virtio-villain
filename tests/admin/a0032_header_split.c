@@ -9,7 +9,7 @@
  * with the data and writable result trailing. The device must
  * coalesce the readable region and parse the header normally.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_admin_header_split(struct virtio_dev *dev)
 {

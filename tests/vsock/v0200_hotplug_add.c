@@ -7,9 +7,9 @@
  * on the new function and asserts a fresh device_status of zero
  * per spec 4.1.4.3.1.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci_hotplug.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci_hotplug.h"
+#include "villain/pci.h"
 
 static test_result_t test_vsock_hotplug_add(struct virtio_dev *dev)
 {

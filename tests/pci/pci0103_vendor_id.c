@@ -5,8 +5,8 @@
  * Spec 4.1.2: All virtio PCI devices have vendor ID 0x1AF4 (Red Hat).
  * Read vendor ID from PCI config offset 0 and verify.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 static test_result_t test_pci_vendor_id(struct virtio_dev *dev,
                                         struct vring *vr)

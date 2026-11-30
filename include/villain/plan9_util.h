@@ -2,8 +2,8 @@
 #ifndef VV_PLAN9_UTIL_H
 #define VV_PLAN9_UTIL_H
 
-#include "virtio_test.h"
-#include "virtio_9p.h"
+#include "villain/virtio_test.h"
+#include "villain/virtio_9p.h"
 
 #define PLAN9_TEST_BUFFER_SIZE 8192
 #define PLAN9_RESPONSE_SIZE 256

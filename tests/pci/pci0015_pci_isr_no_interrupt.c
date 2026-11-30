@@ -6,7 +6,7 @@
  * should return 0. Some implementations may have side effects (clearing
  * internal state) on ISR read regardless of pending status.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_pci_isr_no_int(struct virtio_dev *dev,
                                          struct vring *vr)

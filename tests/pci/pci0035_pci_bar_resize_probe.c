@@ -6,8 +6,8 @@
  * to a BAR, read back to determine size, then restore the original
  * value. The device must survive this probe sequence.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 static test_result_t test_pci_bar_resize_probe(struct virtio_dev *dev,
                                                struct vring *vr)

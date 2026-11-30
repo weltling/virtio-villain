@@ -8,8 +8,8 @@
  * present the sidecar pauses, snapshots, and resumes, and the
  * guest watches device_status across the window.
  */
-#include "lib/virtio_test.h"
-#include "lib/mmio_helpers.h"
+#include "villain/virtio_test.h"
+#include "villain/mmio_helpers.h"
 
 static test_result_t test_rtc_survives_snapshot(struct virtio_dev *dev,
                                                 struct vring *vr)

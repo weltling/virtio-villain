@@ -5,7 +5,7 @@
  * A valid Rversion must preserve NOTAG, report a bounded message size, and
  * select the requested protocol version.
  */
-#include "lib/plan9_util.h"
+#include "villain/plan9_util.h"
 
 static test_result_t test(struct virtio_dev *dev, struct vring *vr)
 {

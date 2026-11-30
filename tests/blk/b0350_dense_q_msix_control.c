@@ -8,8 +8,8 @@
  * passing while B0345 fails isolates the bug to sparse queue
  * activation.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 #define MSIX_ENABLE        (1u << 31)
 #define MSIX_FUNCTION_MASK (1u << 30)

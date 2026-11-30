@@ -6,8 +6,8 @@
  * Walk the capability list reading type, bar, offset, length for
  * each. The device must survive full enumeration.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 static test_result_t test_pci_cap_walk(struct virtio_dev *dev,
                                        struct vring *vr)

@@ -55,7 +55,7 @@ def pause_resume(ctx):
 
 
 def add_disk(ctx):
-    from villain import images
+    from rig import images
 
     hp_disk = os.path.join(ctx.tmpdir, "hp.raw")
     images.create_raw(hp_disk, HOTPLUG_DISK_SIZE)

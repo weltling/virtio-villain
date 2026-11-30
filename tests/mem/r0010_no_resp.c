@@ -8,7 +8,7 @@
  *
  * Spec 5.15.6.2.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_mem_no_resp(struct virtio_dev *dev,
                                       struct vring *vr)

@@ -5,8 +5,8 @@
  * Spec 5.13.6.3: DETACH removes the endpoint from its domain.
  * Submit ATTACH then DETACH and verify both return status 0.
  */
-#include "lib/virtio_test.h"
-#include "lib/virtio_iommu.h"
+#include "villain/virtio_test.h"
+#include "villain/virtio_iommu.h"
 
 static test_result_t test_iommu_detach_ok(struct virtio_dev *dev,
                                           struct vring *vr)

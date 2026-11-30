@@ -5,7 +5,7 @@
  * Spec 1.4 5.19.5.1: SHMEM_REGION selects whether the device reports its
  * persistent memory range through shared memory region 0 or config.
  */
-#include "lib/pmem_helpers.h"
+#include "villain/pmem_helpers.h"
 
 static test_result_t test_pmem_range_consistency(struct virtio_dev *dev)
 {

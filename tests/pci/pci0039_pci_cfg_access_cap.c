@@ -7,8 +7,8 @@
  * be mapped. Write to cap.bar, cap.offset, cap.length, then read/
  * write cap.data.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 static test_result_t test_pci_cfg_access_cap(struct virtio_dev *dev,
                                              struct vring *vr)

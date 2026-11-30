@@ -8,7 +8,7 @@
  * RST on the RX queue. Regardless of the response, the TX side
  * must drain all ten without wedging.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_vsock_ten_ports(struct virtio_dev *dev,
                                           struct vring *vr)

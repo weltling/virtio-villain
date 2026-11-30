@@ -12,9 +12,9 @@
  * and when the backend cannot perform raw RSA; passes on a QEMU built
  * with a crypto library that provides RSA, for example gcrypt.
  */
-#include "lib/virtio_test.h"
-#include "lib/crypto_rsa_helpers.h"
-#include "tests/crypto/crypto_rsa_key.h"
+#include "villain/virtio_test.h"
+#include "villain/crypto_rsa_helpers.h"
+#include "crypto_rsa_key.h"
 
 static test_result_t test_crypto_rsa_roundtrip(struct virtio_dev *dev,
                                                struct vring *vr,

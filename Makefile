@@ -1,14 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
 
-ifneq ($(strip $(SUITE)),)
-.DEFAULT_GOAL := initramfs
-include lib/suite.mk
-.PHONY: help
-help:
-	@echo "Suite targets: init, initramfs (default), kernel, prepare"
-	@echo "Set TARGET to select the output root relative to the suite directory."
-	@echo "Compiler and suite build variables can be passed as Make overrides."
-else
+VV_ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
+RIG_DIR ?=
+OFFLINE ?=
+BOOTSTRAP = RIG_DIR="$(RIG_DIR)" PYTHONPATH="$(VV_ROOT)/lib/python" python3 -m villain
+# Resolved once, when the first recipe after deps needs it. Parsing never
+# resolves or fetches rig.
+RIG_ROOT = $(eval RIG_ROOT := $(shell $(BOOTSTRAP) path))$(RIG_ROOT)
+RIG_CPPFLAGS = -I$(RIG_ROOT)/include
+RIG_PYTHON = PYTHONPATH="$(RIG_ROOT)/lib/python:$(VV_ROOT)/lib/python$(if $(PYTHONPATH),:$(PYTHONPATH))" python3
+RECORD_RIG = $(Q)$(RIG_PYTHON) -m rig.revision record "$(TARGET)"
 
 CC      ?= musl-gcc
 CFLAGS  ?= -static -O2 -Wall -Wextra -Werror
@@ -41,17 +42,18 @@ DEPS = $(OBJS:.o=.d)
 $(TARGET)/init: $(OBJS)
 	@mkdir -p $(TARGET)
 	@echo "  LINK  $@"
-	$(Q)$(CC) $(CFLAGS) $(LDFLAGS) -I. -o $@ $(OBJS)
+	$(Q)$(CC) $(CFLAGS) $(LDFLAGS) -I include -o $@ $(OBJS)
+	$(RECORD_RIG)
 
 $(OBJDIR)/%.o: %.c
 	@mkdir -p $(dir $@)
 	@echo "  CC    $<"
-	$(Q)$(CC) $(CFLAGS) $(DEPFLAGS) -I. -c -o $@ $<
+	$(Q)$(CC) $(CFLAGS) $(DEPFLAGS) -I include $(RIG_CPPFLAGS) -c -o $@ $<
 
 -include $(DEPS)
 
 initramfs: $(TARGET)/init
-	$(Q)python3 lib/python/villain/initramfs.py --init "$<" --output "$(TARGET)/initramfs.cpio.gz" --strip "$(STRIP)"
+	$(Q)$(RIG_PYTHON) -m rig.initramfs --init "$<" --output "$(TARGET)/initramfs.cpio.gz" --strip "$(STRIP)"
 	@echo "$(TARGET)/initramfs.cpio.gz ($$(du -h $(TARGET)/initramfs.cpio.gz | cut -f1))"
 
 deps-check:
@@ -85,12 +87,13 @@ FUZZ_DEPS = $(FUZZ_OBJS:.o=.d)
 $(TARGET)/fuzz: $(FUZZ_OBJS)
 	@mkdir -p $(TARGET)
 	@echo "  LINK  $@"
-	$(Q)$(CC) $(CFLAGS) $(LDFLAGS) -I. -o $@ $(FUZZ_OBJS)
+	$(Q)$(CC) $(CFLAGS) $(LDFLAGS) -I include -o $@ $(FUZZ_OBJS)
+	$(RECORD_RIG)
 
 $(OBJDIR)/fuzz/%.o: %.c
 	@mkdir -p $(dir $@)
 	@echo "  CC    $<"
-	$(Q)$(CC) $(CFLAGS) $(DEPFLAGS) -I. -c -o $@ $<
+	$(Q)$(CC) $(CFLAGS) $(DEPFLAGS) -I include $(RIG_CPPFLAGS) -c -o $@ $<
 
 -include $(FUZZ_DEPS)
 
@@ -107,67 +110,48 @@ PERF_DEPS = $(PERF_OBJS:.o=.d)
 $(TARGET)/perf: $(PERF_OBJS)
 	@mkdir -p $(TARGET)
 	@echo "  LINK  $@"
-	$(Q)$(CC) $(CFLAGS) $(LDFLAGS) -I. -o $@ $(PERF_OBJS)
+	$(Q)$(CC) $(CFLAGS) $(LDFLAGS) -I include -o $@ $(PERF_OBJS)
+	$(RECORD_RIG)
 
 $(OBJDIR)/perf/%.o: %.c
 	@mkdir -p $(dir $@)
 	@echo "  CC    $<"
-	$(Q)$(CC) $(CFLAGS) $(DEPFLAGS) -I. -c -o $@ $<
+	$(Q)$(CC) $(CFLAGS) $(DEPFLAGS) -I include $(RIG_CPPFLAGS) -c -o $@ $<
 
 -include $(PERF_DEPS)
 
-# External appliances supply an explicit source list; never extend virtio SRCS.
-APPLIANCE_SRCS ?=
-APPLIANCE_TARGET ?= $(TARGET)/appliance
-APPLIANCE_CPPFLAGS ?=
-APPLIANCE_ALL_SRCS = $(APPLIANCE_SRCS) lib/test_runner.c lib/appliance_init.c
-APPLIANCE_OBJS = $(patsubst %.c,$(APPLIANCE_TARGET)/obj/%.o,$(APPLIANCE_ALL_SRCS))
-
-appliance-check:
-	@test -n "$(APPLIANCE_SRCS)" || { echo "error: set APPLIANCE_SRCS explicitly"; exit 1; }
-
-$(APPLIANCE_OBJS): | appliance-check
-
-$(APPLIANCE_TARGET)/obj/%.o: %.c
-	@mkdir -p $(dir $@)
-	$(Q)$(CC) $(CFLAGS) $(DEPFLAGS) -I. $(APPLIANCE_CPPFLAGS) -c -o $@ $<
-
-$(APPLIANCE_TARGET)/init: $(APPLIANCE_OBJS) appliance-check
-	@mkdir -p $(dir $@)
-	$(Q)$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(APPLIANCE_OBJS)
-
-appliance: $(APPLIANCE_TARGET)/init
-
-appliance-initramfs: $(APPLIANCE_TARGET)/init
-	$(Q)python3 lib/python/villain/initramfs.py --init "$<" --output "$(APPLIANCE_TARGET)/initramfs.cpio.gz"
-
--include $(APPLIANCE_OBJS:.o=.d)
-
 fuzz-initramfs: $(TARGET)/fuzz
-	$(Q)python3 lib/python/villain/initramfs.py --init "$<" --output "$(TARGET)/fuzz-initramfs.cpio.gz" --strip "$(STRIP)"
+	$(Q)$(RIG_PYTHON) -m rig.initramfs --init "$<" --output "$(TARGET)/fuzz-initramfs.cpio.gz" --strip "$(STRIP)"
 	@echo "$(TARGET)/fuzz-initramfs.cpio.gz ($$(du -h $(TARGET)/fuzz-initramfs.cpio.gz | cut -f1))"
 
 perf-initramfs: $(TARGET)/perf
-	$(Q)python3 lib/python/villain/initramfs.py --init "$<" --output "$(TARGET)/perf-initramfs.cpio.gz" --strip "$(STRIP)"
+	$(Q)$(RIG_PYTHON) -m rig.initramfs --init "$<" --output "$(TARGET)/perf-initramfs.cpio.gz" --strip "$(STRIP)"
 	@echo "$(TARGET)/perf-initramfs.cpio.gz ($$(du -h $(TARGET)/perf-initramfs.cpio.gz | cut -f1))"
 
+deps:
+	@$(BOOTSTRAP) deps $(if $(OFFLINE),--offline)
+
+$(OBJS) $(FUZZ_OBJS) $(PERF_OBJS) selftest/test_lib: | deps
+
 clean:
-	$(Q)python3 lib/python/villain/clean.py --root "$(CURDIR)" \
-	  "$(TARGET)" "$(OBJDIR)" "$(APPLIANCE_TARGET)" \
+	@$(BOOTSTRAP) clean "$(TARGET)" "$(OBJDIR)" \
 	  selftest/test_lib selftest/test_irq selftest/cloud-hypervisor
 
-selftest: selftest/test_lib selftest/test_irq
+clean-deps:
+	@$(BOOTSTRAP) clean-deps
+
+release: deps
+	@RIG_DIR="$(RIG_DIR)" $(RIG_PYTHON) -m rig.release "$(VV_ROOT)" "$(TARGET)/release"
+
+selftest: export RIG_DIR := $(RIG_DIR)
+selftest: deps selftest/test_lib selftest/test_irq
 	@echo "selftest/lib:"
 	@./selftest/test_lib
 	@./selftest/test_irq
 	@python3 -m unittest discover -s selftest -p 'test_msix_host.py'
 	@python3 -m unittest discover -s selftest -p 'test_kernel.py'
 	@python3 -m unittest discover -s selftest -p 'test_artifacts.py'
-	@python3 -m unittest discover -s selftest -p 'test_build.py'
-	@python3 -m unittest discover -s selftest -p 'test_appliance.py'
-	@python3 -m unittest discover -s selftest -p 'test_reporting.py'
 	@python3 -m unittest discover -s selftest -p 'test_runner_modules.py'
-	@python3 -m unittest discover -s selftest -p 'test_clean.py'
 	@echo ""
 	@echo "selftest/run:"
 	@python3 selftest/test_run.py
@@ -176,16 +160,16 @@ selftest: selftest/test_lib selftest/test_irq
 	@python3 selftest/test_perf.py
 
 selftest/test_lib: selftest/test_lib.c \
-		   lib/mmio.h lib/virtio_mmio.h lib/virtio_pci.h lib/virtio_spec.h \
-		   lib/perf_engine.c lib/perf_engine.h \
-		   lib/vring.c lib/vring.h \
-		   lib/vring_packed.c lib/vring_packed.h \
-		   lib/virtio_test.h lib/test.h
-	$(CC) -O2 -Wall -Wextra -I. -o $@ selftest/test_lib.c \
+		   include/villain/mmio.h include/villain/virtio_mmio.h include/villain/virtio_pci.h include/villain/virtio_spec.h \
+		   lib/perf_engine.c include/villain/perf_engine.h \
+		   lib/vring.c include/villain/vring.h \
+		   lib/vring_packed.c include/villain/vring_packed.h \
+		   include/villain/virtio_test.h
+	$(CC) -O2 -Wall -Wextra -I include $(RIG_CPPFLAGS) -o $@ selftest/test_lib.c \
 	  lib/perf_engine.c lib/vring.c lib/vring_packed.c
 
-selftest/test_irq: selftest/test_irq.c lib/irq.c lib/irq.h lib/vfio.h
-	$(CC) -O2 -Wall -Wextra -Werror -I. -o $@ selftest/test_irq.c lib/irq.c
+selftest/test_irq: selftest/test_irq.c lib/irq.c include/villain/irq.h include/villain/vfio.h
+	$(CC) -O2 -Wall -Wextra -Werror -I include -o $@ selftest/test_irq.c lib/irq.c
 
 PY_SRCS = run run-fuzz run-perf build-kernel $(shell find selftest tests lib -name '*.py' 2>/dev/null)
 
@@ -206,8 +190,8 @@ perf: $(TARGET)/perf
 KERNEL_CONFIGS ?=
 KERNEL_ARGS ?=
 
-guest-kernel:
-	./build-kernel $(foreach config,$(KERNEL_CONFIGS),--config "$(config)") $(KERNEL_ARGS)
+guest-kernel: deps
+	RIG_DIR="$(RIG_DIR)" ./build-kernel $(foreach config,$(KERNEL_CONFIGS),--config "$(config)") $(KERNEL_ARGS)
 
 help:
 	@echo "Targets:"
@@ -217,15 +201,16 @@ help:
 	@echo "  fuzz-initramfs      Pack fuzz into $(TARGET)/fuzz-initramfs.cpio.gz"
 	@echo "  perf                Build the performance guest at $(TARGET)/perf"
 	@echo "  perf-initramfs      Pack perf into $(TARGET)/perf-initramfs.cpio.gz"
-	@echo "  appliance           Build explicit APPLIANCE_SRCS independently"
-	@echo "  appliance-initramfs Pack the external appliance as /init"
 	@echo "  selftest            Build and run runner and lib self tests"
 	@echo "  guest-kernel        Build an optional Linux image with KERNEL_ARGS"
 	@echo "  flake8              Run flake8 across run, run-fuzz, selftest, tests"
 	@echo "  deps-check          Verify build dependencies are present"
 	@echo "  fuzz-deps-check     Verify fuzz build dependencies are present"
 	@echo "  flake8-deps-check   Verify flake8 is present"
+	@echo "  deps                Fetch or validate the rig revision pinned in suite.toml"
 	@echo "  clean               Remove build outputs"
+	@echo "  clean-deps          Remove the managed rig checkouts in .deps"
+	@echo "  release             Pack the committed suite with the pinned rig into TARGET/release"
 	@echo "  help                Show this message"
 	@echo ""
 	@echo "Build variables:"
@@ -234,9 +219,9 @@ help:
 	@echo "  CC, CFLAGS, LDFLAGS  C compiler and build flags"
 	@echo "  STRIP               Guest executable stripping tool"
 	@echo "  V=1                 Print compiler commands"
-	@echo "  APPLIANCE_SRCS      Explicit external appliance C source list"
-	@echo "  APPLIANCE_TARGET    External output directory (default: TARGET/appliance)"
-	@echo "  APPLIANCE_CPPFLAGS  External appliance include paths and compiler flags"
+	@echo "  RIG_DIR             Rig checkout to use instead of the pin, relative to this repository"
+	@echo "                      Export it so ./run uses the same checkout"
+	@echo "  OFFLINE=1           Validate the provisioned rig without fetching"
 	@echo "  KERNEL_CONFIGS      Ordered config files or fragments for guest-kernel"
 	@echo "                      Later files override earlier values"
 	@echo "                      Empty by default, using the bundled kernel profile"
@@ -247,11 +232,8 @@ help:
 	@echo "Examples:"
 	@echo '  make guest-kernel KERNEL_CONFIGS="/path/base.config /path/extra.config" KERNEL_ARGS="--source /path/linux --output /path/kernel-build"'
 	@echo "  ./build-kernel --help lists all kernel source and build options"
-	@echo "  make SUITE=/path/to/suite initramfs builds an external suite"
 	@echo ""
-	@echo "clean removes TARGET, custom object/appliance outputs and host test binaries."
+	@echo "clean removes TARGET, custom object outputs and host test binaries."
 	@echo "Caches and results inside those output directories are removed too."
 
-.PHONY: init fuzz perf initramfs fuzz-initramfs perf-initramfs clean selftest flake8 flake8-deps-check help guest-kernel
-.PHONY: appliance appliance-initramfs appliance-check
-endif
+.PHONY: deps release init fuzz perf initramfs fuzz-initramfs perf-initramfs clean clean-deps selftest flake8 flake8-deps-check help guest-kernel

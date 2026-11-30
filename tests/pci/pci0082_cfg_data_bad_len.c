@@ -6,8 +6,8 @@
  * accesses. Set length to 3 (invalid) and attempt a read/write.
  * The device must reject the malformed access.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 static test_result_t test_pci_cfg_bad_len(struct virtio_dev *dev,
                                           struct vring *vr)

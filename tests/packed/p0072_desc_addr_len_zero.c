@@ -8,8 +8,8 @@
  * device must neither dereference the null address nor mishandle the
  * empty segment, and must stay healthy.
  */
-#include "lib/virtio_test.h"
-#include "lib/packed_util.h"
+#include "villain/virtio_test.h"
+#include "villain/packed_util.h"
 
 static test_result_t test_packed_desc_addr_len_zero(struct virtio_dev *dev,
                                                    struct vring_packed *vr)

@@ -7,7 +7,7 @@
  * device must fail the read attempt safely rather than pass an
  * unchecked address into the host's translation path.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_fs_bad_addr(struct virtio_dev *dev,
                                       struct vring *vr)

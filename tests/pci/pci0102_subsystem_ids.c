@@ -17,8 +17,8 @@
  * the SHOULD as a non-fatal note. It does not fail on the subsystem
  * vendor ID.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 static test_result_t test_pci_subsystem(struct virtio_dev *dev,
                                         struct vring *vr)

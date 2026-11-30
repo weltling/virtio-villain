@@ -6,7 +6,7 @@
  * The spec says the table length must not exceed queue_size entries.
  * Tests that the device enforces this limit.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_indirect_too_many(struct virtio_dev *dev,
                                             struct vring *vr)

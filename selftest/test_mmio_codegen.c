@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-#include "../lib/mmio.h"
-#include "../lib/virtio_pci.h"
+#include "villain/mmio.h"
+#include "villain/virtio_pci.h"
 
 #define PROBE(width) \
 uint##width##_t probe_read##width(const volatile void *addr) \

@@ -12,7 +12,7 @@
  * are all acceptable, as long as the host survives and the next
  * test can still run.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_console_tx_huge_len(struct virtio_dev *dev,
                                               struct vring *vr)

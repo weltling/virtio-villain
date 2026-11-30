@@ -2,7 +2,7 @@
 #ifndef VV_CRYPTO_RSA_HELPERS_H
 #define VV_CRYPTO_RSA_HELPERS_H
 
-#include "virtio_test.h"
+#include "villain/virtio_test.h"
 
 /*
  * Create an RSA akcipher session on the control queue cvr. Returns the

@@ -5,6 +5,7 @@
 import importlib.machinery
 import importlib.util
 import os
+import platform
 import random
 import re
 import shutil
@@ -16,8 +17,12 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.dirname(SCRIPT_DIR)
 sys.path.insert(0, ROOT_DIR)
 sys.path.insert(0, os.path.join(ROOT_DIR, "lib", "python"))
-from villain import diagnostics, host as HOST_MOD, vmm as VMM_MOD  # noqa: E402
+from villain import bootstrap  # noqa: E402
+bootstrap.load()
+from villain import vmm as VMM_MOD  # noqa: E402
 from villain import scsi_helpers, sidecar_helpers  # noqa: E402
+from rig import results as rig_results  # noqa: E402
+from rig import sidecar as rig_sidecar  # noqa: E402
 INIT_BINARY = os.path.join(ROOT_DIR, "target", "init")
 RUN = os.path.join(ROOT_DIR, "run")
 RUN_FUZZ = os.path.join(ROOT_DIR, "run-fuzz")
@@ -40,11 +45,13 @@ class SkipTest(Exception):
 MOCK_LINK = os.path.join(SCRIPT_DIR, "cloud-hypervisor")
 
 
+RUNNER = os.path.join(ROOT_DIR, "lib", "python", "villain", "runner.py")
+FUZZER = os.path.join(ROOT_DIR, "lib", "python", "villain", "fuzz.py")
+
+
 def _load_run_module():
-    """Import run as a module so unit tests can call its helpers."""
-    tmp = os.path.join(tempfile.gettempdir(), "vv_run_under_test.py")
-    shutil.copyfile(RUN, tmp)
-    spec = importlib.util.spec_from_file_location("vv_run", tmp)
+    """Load a private copy of the runner module so tests can patch its helpers."""
+    spec = importlib.util.spec_from_file_location("vv_run", RUNNER)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -1130,14 +1137,14 @@ def test_unit_qemu_tcg_accel():
 
 
 def test_unit_qemu_aarch64_build_cmd_sets_machine():
-    original = RUN_MOD.platform.machine
+    original = platform.machine
     try:
-        RUN_MOD.platform.machine = lambda: "aarch64"
+        platform.machine = lambda: "aarch64"
         be = RUN_MOD.Qemu("/usr/bin/qemu-system-aarch64")
         cmd = be.build_cmd("/k", "/i", "/d.raw", "console=ttyAMA0",
                            {"pmem_path": "/d.pmem"})
     finally:
-        RUN_MOD.platform.machine = original
+        platform.machine = original
     assert cmd[cmd.index("-M") + 1] == "virt"
     assert cmd[cmd.index("-cpu") + 1] == "host"
     assert "isa-debug-exit,iobase=0x501,iosize=1" not in cmd
@@ -1146,14 +1153,14 @@ def test_unit_qemu_aarch64_build_cmd_sets_machine():
 
 
 def test_unit_qemu_aarch64_tcg_omits_host_cpu():
-    original = RUN_MOD.platform.machine
+    original = platform.machine
     try:
-        RUN_MOD.platform.machine = lambda: "aarch64"
+        platform.machine = lambda: "aarch64"
         be = RUN_MOD.Qemu("/usr/bin/qemu-system-aarch64")
         cmd = be.build_cmd("/k", "/i", "/d.raw", "console=ttyAMA0",
                            {"accel": "tcg"})
     finally:
-        RUN_MOD.platform.machine = original
+        platform.machine = original
     assert cmd[cmd.index("-accel") + 1] == "tcg"
     assert cmd[cmd.index("-M") + 1] == "virt"
     assert "-cpu" not in cmd
@@ -1321,15 +1328,15 @@ def test_unit_openvmm_detect_by_name():
 
 def test_unit_openvmm_build_cmd_direct_boot_layout():
     """Every virtio device is placed on its own named PCIe root port."""
-    original = RUN_MOD.platform.machine
+    original = platform.machine
     try:
-        RUN_MOD.platform.machine = lambda: "x86_64"
+        platform.machine = lambda: "x86_64"
         be = VMM_MOD.OpenVmm("/opt/openvmm/openvmm")
         cmd = be.build_cmd(
             "/k", "/i", "/d.raw", "console=ttyS0 vv.test=T0001",
             {"cpus": 2, "memory": "256M"})
     finally:
-        RUN_MOD.platform.machine = original
+        platform.machine = original
     assert _openvmm_opt(cmd, "-k") == "/k"
     assert _openvmm_opt(cmd, "-r") == "/i"
     assert _openvmm_opt(cmd, "-c") == "console=ttyS0 vv.test=T0001"
@@ -1347,13 +1354,13 @@ def test_unit_openvmm_build_cmd_direct_boot_layout():
 
 def test_unit_openvmm_aarch64_disables_hv():
     """KVM/aarch64 cannot provide the SynIC required by VMBus."""
-    original = RUN_MOD.platform.machine
+    original = platform.machine
     try:
-        RUN_MOD.platform.machine = lambda: "aarch64"
+        platform.machine = lambda: "aarch64"
         be = VMM_MOD.OpenVmm("/opt/openvmm/openvmm")
         cmd = be.build_cmd("/k", "/i", "/d.raw", "console=ttyAMA0", {})
     finally:
-        RUN_MOD.platform.machine = original
+        platform.machine = original
     assert "--hv" not in cmd
 
 
@@ -1591,116 +1598,12 @@ def test_unit_runfuzz_fuzz_help_lists_help_last():
     assert text.index("--timeout") < text.index("-h, --help")
 
 
-def test_unit_find_ch_remote_sibling():
-    """_find_ch_remote prefers a binary next to cloud-hypervisor."""
-    with tempfile.TemporaryDirectory() as td:
-        ch = os.path.join(td, "cloud-hypervisor")
-        rem = os.path.join(td, "ch-remote")
-        open(ch, "w").close()
-        open(rem, "w").close()
-        os.chmod(ch, 0o755)
-        os.chmod(rem, 0o755)
-        assert RUN_MOD._find_ch_remote(ch) == rem
-
-
-def test_unit_find_ch_remote_path_fallback():
-    """_find_ch_remote falls back to PATH when no sibling exists."""
-    with tempfile.TemporaryDirectory() as td:
-        ch = os.path.join(td, "cloud-hypervisor")
-        open(ch, "w").close()
-        os.chmod(ch, 0o755)
-        path_dir = tempfile.mkdtemp()
-        try:
-            rem = os.path.join(path_dir, "ch-remote")
-            open(rem, "w").close()
-            os.chmod(rem, 0o755)
-            old_path = os.environ.get("PATH", "")
-            os.environ["PATH"] = path_dir + os.pathsep + old_path
-            try:
-                got = RUN_MOD._find_ch_remote(ch)
-                assert got == rem, got
-            finally:
-                os.environ["PATH"] = old_path
-        finally:
-            shutil.rmtree(path_dir, ignore_errors=True)
-
-
 def test_unit_vm_api_unsupported_backend():
     try:
         RUN_MOD.vm_api("/tmp/x", object(), "ping")
     except (ValueError, OSError):
         return
     raise AssertionError("expected error for unsupported backend")
-
-
-def test_unit_vm_api_qemu_qmp_roundtrip():
-    """Speak QMP over a local fake socket and verify request shape."""
-    import json
-    import socket as _socket
-    import threading
-
-    sock_path = tempfile.mktemp(suffix=".qmp")
-    captured = {}
-    ready = threading.Event()
-
-    def server():
-        srv = _socket.socket(_socket.AF_UNIX, _socket.SOCK_STREAM)
-        srv.bind(sock_path)
-        srv.listen(1)
-        ready.set()
-        c, _ = srv.accept()
-        try:
-            c.sendall(b'{"QMP":{"version":"x"}}\n')
-            buf = b""
-            while b"\n" not in buf:
-                chunk = c.recv(4096)
-                if not chunk:
-                    break
-                buf += chunk
-            captured["caps"] = buf.split(b"\n", 1)[0]
-            c.sendall(b'{"event":"RESET"}\n{"return":{}}\n')
-            buf = b""
-            while b"\n" not in buf:
-                chunk = c.recv(4096)
-                if not chunk:
-                    break
-                buf += chunk
-            captured["cmd"] = buf.split(b"\n", 1)[0]
-            c.sendall(b'{"event":"STOP"}\n'
-                      b'{"event":"RESUME"}\n'
-                      b'{"return":{"status":"running"}}\n')
-        finally:
-            c.close()
-            srv.close()
-
-    t = threading.Thread(target=server, daemon=True)
-    t.start()
-    assert ready.wait(timeout=2.0), "server not ready"
-    try:
-        be = RUN_MOD.Qemu("/usr/bin/qemu-system-x86_64")
-        out = RUN_MOD.vm_api(sock_path, be, "query-status",
-                             timeout=2.0)
-        t.join(timeout=2)
-        assert out == {"return": {"status": "running"}}, out
-        assert json.loads(captured["caps"]) == {
-            "execute": "qmp_capabilities"}
-        assert json.loads(captured["cmd"]) == {
-            "execute": "query-status"}
-    finally:
-        try:
-            os.unlink(sock_path)
-        except FileNotFoundError:
-            pass
-
-
-def test_unit_vm_api_socket_missing_raises():
-    be = RUN_MOD.Qemu("/usr/bin/qemu-system-x86_64")
-    try:
-        RUN_MOD.vm_api("/tmp/does-not-exist-vv-selftest.api", be,
-                       "query-status", timeout=0.2)
-    except OSError:
-        return
-    raise AssertionError("expected OSError when api socket is absent")
 
 
 # ---------------------------------------------------------------------------
@@ -1839,7 +1742,7 @@ def test_unit_fetch_kernel_selects_mmio_image():
 
     with tempfile.TemporaryDirectory() as directory, \
          patch.object(VMM_MOD, "_SCRIPT_DIR", directory), \
-         patch.object(RUN_MOD.platform, "machine", return_value="x86_64"):
+         patch.object(platform, "machine", return_value="x86_64"):
         os.mkdir(os.path.join(directory, "target"))
         for name in ("bzImage-x86_64", "vmlinux-x86_64"):
             with open(os.path.join(directory, "target", name), "wb") as image:
@@ -2216,7 +2119,7 @@ def test_unit_format_results_json_roundtrips():
     doc = RUN_MOD.build_results_doc(
         _sample_results(), _sample_info(),
         backend_name="ch", vmm="/bin/ch")
-    text = RUN_MOD.format_results_json(doc)
+    text = rig_results.format_json(doc)
     parsed = json.loads(text)
     assert parsed == doc
 
@@ -2226,7 +2129,7 @@ def test_unit_format_results_junit_wellformed():
     doc = RUN_MOD.build_results_doc(
         _sample_results(), _sample_info(),
         backend_name="ch", vmm="/bin/ch")
-    xml = RUN_MOD.format_results_junit(doc)
+    xml = rig_results.format_junit(doc)
     assert xml.startswith("<?xml")
     # Must parse as well-formed XML.
     md.parseString(xml)
@@ -2237,7 +2140,7 @@ def test_unit_format_results_junit_classification():
     doc = RUN_MOD.build_results_doc(
         _sample_results(), _sample_info(),
         backend_name="ch", vmm="/bin/ch")
-    xml = RUN_MOD.format_results_junit(doc)
+    xml = rig_results.format_junit(doc)
     root = ET.fromstring(xml)
     suite = root.find("testsuite")
     assert suite.get("tests") == "7"
@@ -2288,7 +2191,7 @@ def test_unit_format_results_junit_carries_security():
     import xml.etree.ElementTree as ET
     doc = RUN_MOD.build_results_doc(
         _security_results(), {}, backend_name="ch", vmm="/bin/ch")
-    xml = RUN_MOD.format_results_junit(doc)
+    xml = rig_results.format_junit(doc)
     root = ET.fromstring(xml)
     cases = {c.get("name"): c
              for c in root.find("testsuite").findall("testcase")}
@@ -2298,81 +2201,18 @@ def test_unit_format_results_junit_carries_security():
     assert "security: CRITICAL" in fail.text
 
 
-def test_unit_security_triage_from_output_only():
-    """The runner triages from captured output without an exit code."""
-    tier, _ = RUN_MOD._security_triage("device rejected the input")
-    assert tier == "NONE"
-    tier, _ = RUN_MOD._security_triage("TIMEOUT after 30s")
-    assert tier == "HIGH"
-
-
-def test_unit_xml_safe_strips_illegal_chars():
-    # A NUL and other C0 control bytes are illegal in XML 1.0.
-    dirty = "ok\x00\x08bad\x1f"
-    clean = RUN_MOD._xml_safe(dirty)
-    assert "\x00" not in clean
-    assert "\x08" not in clean
-    assert "\x1f" not in clean
-    # Tab, newline and carriage return are preserved.
-    assert RUN_MOD._xml_safe("a\tb\nc\rd") == "a\tb\nc\rd"
-
-
 def test_unit_format_results_junit_no_keyerror():
     """Ensure format_results_junit accesses only keys that exist in counts."""
     doc = RUN_MOD.build_results_doc(
         _sample_results(), _sample_info(),
         backend_name="ch", vmm="/bin/ch")
     # Must not raise KeyError for any verdict status.
-    xml = RUN_MOD.format_results_junit(doc)
+    xml = rig_results.format_junit(doc)
     assert "testsuite" in xml
 
 
 # ---------------------------------------------------------------------------
 # Retry and transient failure handling (--retries).
-
-def test_unit_fold_retries_recovered_keeps_real_verdict():
-    # A test that failed then passed keeps its real PASS verdict, not a
-    # synthetic status, and carries the attempts note so it can be
-    # listed as retried separately.
-    name, status, out = RUN_MOD._fold_retries(
-        "X0001", ["FAIL", "PASS"], [("FAIL", "fail out")])
-    assert status == "PASS"
-    assert out.startswith("[vv] attempts: FAIL, PASS\n")
-    assert "fail out" in out
-    assert RUN_MOD._recovered_on_retry(status, out) is True
-
-
-def test_unit_fold_retries_recovered_to_skip_keeps_skip():
-    name, status, out = RUN_MOD._fold_retries(
-        "X0001", ["WEDGED", "SKIP"], [("SKIP", "solo skip log")])
-    assert status == "SKIP"
-    assert out == "[vv] attempts: WEDGED, SKIP\nsolo skip log"
-    assert RUN_MOD._recovered_on_retry(status, out) is True
-
-
-def test_unit_fold_retries_all_fail_is_hard_failure():
-    # Every attempt failed, only the failure kind varied. This stays a
-    # gating failure, most severe kind, and did not recover.
-    name, status, out = RUN_MOD._fold_retries(
-        "X0001", ["WEDGED", "FAIL"],
-        [("WEDGED", "wedged out"), ("FAIL", "fail out")])
-    assert status == "FAIL"
-    assert out.startswith("[vv] attempts: WEDGED, FAIL\n")
-    assert "fail out" in out
-    assert RUN_MOD._recovered_on_retry(status, out) is False
-
-
-def test_unit_recovered_on_retry():
-    # Retried and resolved to acceptable -> recovered.
-    assert RUN_MOD._recovered_on_retry(
-        "PASS", "[vv] attempts: FAIL, PASS\n") is True
-    # Retried but still failing -> not recovered, it gates.
-    assert RUN_MOD._recovered_on_retry(
-        "FAIL", "[vv] attempts: FAIL, FAIL\n") is False
-    # Not retried -> not recovered.
-    assert RUN_MOD._recovered_on_retry("PASS", "boot ok") is False
-    assert RUN_MOD._recovered_on_retry("SKIP", "") is False
-
 
 def test_unit_build_results_doc_retried_counts_and_verdict():
     results = [
@@ -2415,7 +2255,7 @@ def test_unit_format_results_junit_recovered_is_not_failure():
     ]
     doc = RUN_MOD.build_results_doc(
         results, {}, backend_name="ch", vmm="/bin/ch")
-    xml = RUN_MOD.format_results_junit(doc)
+    xml = rig_results.format_junit(doc)
     root = ET.fromstring(xml)
     suite = root.find("testsuite")
     # A recovered result resolved to SKIP is not a JUnit failure.
@@ -2467,7 +2307,7 @@ def test_unit_apply_retries_recovered_keeps_real_verdict():
     names = {n: (s, o) for n, s, o in out}
     assert names["A"] == ("PASS", "a")
     assert names["B"][0] == "PASS"
-    assert RUN_MOD._recovered_on_retry(*names["B"]) is True
+    assert rig_results.recovered_on_retry(*names["B"], "vv") is True
     assert names["B"][1].startswith("[vv] attempts: FAIL, PASS\n")
     assert "b failed" in names["B"][1]
     # Only B was retried, and it stopped at the first pass.
@@ -2493,7 +2333,7 @@ def test_unit_apply_retries_batched_drops_shared_output():
         RUN_MOD.run_test = orig
     name, status, output = out[0]
     assert status == "SKIP"
-    assert RUN_MOD._recovered_on_retry(status, output) is True
+    assert rig_results.recovered_on_retry(status, output, "vv") is True
     assert output == "[vv] attempts: WEDGED, SKIP\nsolo skip output"
     # None of the shared batch log leaked into this test's detail.
     assert "B0193" not in output
@@ -2539,7 +2379,7 @@ def test_unit_apply_retries_all_fail_gates():
     finally:
         RUN_MOD.run_test = orig
     assert out[0][1] == "FAIL"
-    assert RUN_MOD._recovered_on_retry(out[0][1], out[0][2]) is False
+    assert rig_results.recovered_on_retry(out[0][1], out[0][2], "vv") is False
     # Two retries after the seeded failure.
     assert calls["n"] == 2
 
@@ -2769,23 +2609,6 @@ def test_unit_merge_streams_appends_stderr():
     assert f("out", [b"log1\n", b"log2\n"]) == "out\nlog1\nlog2\n"
 
 
-def test_unit_desc_column_width_caps_at_longest():
-    """A wide terminal caps the description column at the longest desc."""
-    # cols 200, other columns take 35, longest description is 40.
-    assert RUN_MOD._desc_column_width(200, 40, 35) == 40
-
-
-def test_unit_desc_column_width_limited_by_terminal():
-    """A narrow terminal shrinks the column below the longest desc."""
-    # cols 60, fixed 35 leaves 25, which is below the longest desc 40.
-    assert RUN_MOD._desc_column_width(60, 40, 35) == 25
-
-
-def test_unit_desc_column_width_floor():
-    """A very narrow terminal still leaves a minimum column."""
-    assert RUN_MOD._desc_column_width(30, 40, 35) == 10
-
-
 class _StderrNoiseBackend:
     """Fake backend that reports one test on stdout and puts a second,
     conflicting verdict marker on stderr.
@@ -2944,7 +2767,7 @@ def test_unit_sidecar_missing_prerequisites_skips_before_setup():
             ("ch", "required host tool ch-remote not found")):
         with patch.object(RUN_MOD, "_find_sidecar", return_value="sidecar"), \
              patch.object(RUN_MOD, "_load_sidecar", return_value=sidecar), \
-             patch.object(RUN_MOD, "_find_ch_remote", return_value=None), \
+             patch.object(RUN_MOD.control, "find_ch_remote", return_value=None), \
              patch.object(RUN_MOD.tempfile, "mktemp") as create_disk, \
              patch.object(RUN_MOD.subprocess, "Popen") as launch:
             results = RUN_MOD.run_test(
@@ -3040,7 +2863,7 @@ def test_unit_sidecar_outcomes():
     from unittest.mock import Mock, patch
 
     def skip(reason):
-        raise RUN_MOD._SidecarSkip(reason)
+        raise rig_sidecar.Skip(reason)
 
     cases = []
     for path in sorted(glob.glob(
@@ -3070,9 +2893,9 @@ def test_unit_sidecar_outcomes():
         launch.assert_not_called()
 
         for backend, api, banner, error_type, reason in (
-                (other_backend, "api", True, RUN_MOD._SidecarSkip,
+                (other_backend, "api", True, rig_sidecar.Skip,
                  "backend is not"),
-                (backend_name, None, True, RUN_MOD._SidecarSkip,
+                (backend_name, None, True, rig_sidecar.Skip,
                  "api socket disabled"),
                 (backend_name, "api", False, RuntimeError, banner_error)):
             ctx = SimpleNamespace(
@@ -3871,7 +3694,7 @@ FUZZ_MOD = None
 
 
 def _load_fuzz_module():
-    loader = importlib.machinery.SourceFileLoader("vv_fuzz", RUN_FUZZ)
+    loader = importlib.machinery.SourceFileLoader("vv_fuzz", FUZZER)
     spec = importlib.util.spec_from_loader("vv_fuzz", loader)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -3892,7 +3715,7 @@ def test_gen_test_uses_shared_virtio_header():
         generated = os.path.join(work, "tests", "blk", "fuzz", "b9000_replay.c")
         with open(generated) as stream:
             source = stream.read()
-        assert '#include "lib/virtio_test.h"' in source
+        assert '#include "villain/virtio_test.h"' in source
         assert '#include "tests/test.h"' not in source
 
 
@@ -4603,86 +4426,6 @@ def test_minimize_single_edge_survivor_not_wiped():
 # not misread the ptrace warning text (which mentions seccomp) as a real
 # seccomp violation.
 
-_LSAN_PTRACE_NOISE = (
-    "==1234==WARNING: ptrace appears to be blocked "
-    "(is seccomp enabled?). LeakSanitizer may hang.\n"
-    "==1234==LeakSanitizer has encountered a fatal error.\n"
-    "==1234==HINT: LeakSanitizer does not work under ptrace (strace, gdb)\n"
-)
-
-
-def test_sanitizer_artifact_detected_for_ptrace_noise():
-    """Pure ptrace teardown noise is recognised as a non crash."""
-    assert FUZZ_MOD._is_sanitizer_ptrace_artifact(_LSAN_PTRACE_NOISE) is True
-
-
-def test_sanitizer_artifact_false_on_empty_output():
-    """No output is a timeout, not a sanitizer artifact."""
-    assert FUZZ_MOD._is_sanitizer_ptrace_artifact("") is False
-
-
-def test_sanitizer_artifact_false_when_real_asan_report():
-    """A genuine AddressSanitizer report is never masked."""
-    output = (
-        _LSAN_PTRACE_NOISE
-        + "==1234==ERROR: AddressSanitizer: heap-use-after-free\n"
-        + "SUMMARY: AddressSanitizer: heap-use-after-free foo.rs:1\n"
-    )
-    assert FUZZ_MOD._is_sanitizer_ptrace_artifact(output) is False
-
-
-def test_sanitizer_artifact_false_when_real_leak_report():
-    """A real detected leak is never masked."""
-    output = (
-        "==1234==ERROR: LeakSanitizer: detected memory leaks\n"
-        "Direct leak of 16 byte(s) in 1 object(s)\n"
-    )
-    assert FUZZ_MOD._is_sanitizer_ptrace_artifact(output) is False
-
-
-def test_sanitizer_artifact_true_with_benign_block_rejection():
-    """Graceful block request rejections do not defeat the artifact match.
-
-    Cloud Hypervisor logs malformed descriptor chains at ERROR level
-    from block/src/io/request.rs while continuing to run. Such a run
-    that exits non zero only because of the LSan ptrace teardown is not
-    a crash.
-    """
-    output = (
-        "cloud-hypervisor: <_disk0_q0> ERROR:block/src/io/request.rs:155 "
-        "-- Need a data descriptor: request = Request { request_type: In }\n"
-        "cloud-hypervisor: <_disk0_q0> WARN:virtio-devices/src/block.rs:290 "
-        "-- Failed to parse virtio-blk request at head 0: too few descriptors\n"
-        + _LSAN_PTRACE_NOISE
-    )
-    assert FUZZ_MOD._is_sanitizer_ptrace_artifact(output) is True
-
-
-def test_sanitizer_artifact_false_block_error_with_real_panic():
-    """A real panic alongside a benign block rejection is still a crash."""
-    output = (
-        "cloud-hypervisor: ERROR:block/src/io/request.rs:91 "
-        "-- Missing head descriptor\n"
-        "thread '<_disk0_q0>' panicked at 'index out of bounds'\n"
-        + _LSAN_PTRACE_NOISE
-    )
-    assert FUZZ_MOD._is_sanitizer_ptrace_artifact(output) is False
-
-
-def test_classify_ptrace_noise_not_seccomp():
-    """The ptrace warning must not be classified as a seccomp violation."""
-    cls = FUZZ_MOD._classify_vmm_output(_LSAN_PTRACE_NOISE)
-    assert "seccomp" not in cls
-    assert "ptrace teardown" in cls
-
-
-def test_classify_real_seccomp_still_detected():
-    """A genuine seccomp kill is still classified as such."""
-    output = "ERROR: seccomp: killing process due to bad syscall\n"
-    cls = FUZZ_MOD._classify_vmm_output(output)
-    assert cls == "seccomp violation"
-
-
 def test_boot_stall_before_init_is_a_boot_stall():
     """A captured guest boot that never reached the harness is a boot
     stage stall, not a fault from the fuzzed input."""
@@ -4731,98 +4474,10 @@ def test_exit_status_plain_exit_code():
     assert "exit code 1" in s
 
 
-def test_classify_real_error_after_ptrace_noise():
-    """A real ERROR line is reported even when ptrace noise precedes it."""
-    output = (
-        "==1234==WARNING: ptrace appears to be blocked "
-        "(is seccomp enabled?).\n"
-        "cloud-hypervisor: ERROR:foo.rs:9 -- something genuinely broke\n"
-    )
-    cls = FUZZ_MOD._classify_vmm_output(output)
-    assert "something genuinely broke" in cls
-
-
-def test_sanitizer_noise_matches_tracer_child_exit():
-    """The residual sanitizer tracer exit line counts as teardown noise."""
-    assert diagnostics.is_sanitizer_noise_line(
-        "==1497092==Child exited with signal 42.") is True
-    # A plain VMM log line that happens to mention a child exit, without
-    # the sanitizer == prefix, is not swallowed.
-    assert diagnostics.is_sanitizer_noise_line(
-        "worker: Child exited with signal 9") is False
-
-
-def test_sanitizer_artifact_recovered_run_is_not_a_crash():
-    """With CAP_SYS_PTRACE the scan recovers; only soft noise remains."""
-    output = (
-        "==1497092==WARNING: ptrace appears to be blocked "
-        "(is seccomp enabled?). LeakSanitizer may hang.\n"
-        "==1497092==Child exited with signal 42.\n"
-    )
-    assert FUZZ_MOD._is_sanitizer_ptrace_artifact(output) is True
-
-
 # ---------------------------------------------------------------------------
 # run-fuzz genuine fault decider. run_vmm saves a crash only when this
 # returns a class, so a non zero exit, a guest reboot, a NEEDS_RESET, and
 # a handled ERROR log must all read as not a fault.
-
-def test_fault_class_rust_panic():
-    out = "thread 'vcpu0' panicked at src/foo.rs:42:\nindex out of bounds\n"
-    assert FUZZ_MOD._fault_class(1, out) is not None
-
-
-def test_fault_class_guest_kernel_panic_is_not_a_vmm_fault():
-    """A guest Linux kernel panic is the guest reacting to the input, not
-    the VMM process faulting, so it is not a VMM crash."""
-    out = ("[    0.8] Kernel panic - not syncing: Attempted to kill init! "
-           "exitcode=0x00000000\n")
-    assert FUZZ_MOD._fault_class(1, out) is None
-
-
-def test_fault_class_panic_cmdline_param_is_not_a_fault():
-    """The panic= kernel command line parameter is not a panic."""
-    out = "[    0.0] Command line: panic=-1 debug console=ttyS0\n"
-    assert FUZZ_MOD._fault_class(1, out) is None
-
-
-def test_fault_class_address_sanitizer():
-    out = "==1==ERROR: AddressSanitizer: heap-buffer-overflow on 0xdead\n"
-    assert FUZZ_MOD._fault_class(-6, out) is not None
-
-
-def test_fault_class_fatal_signal_empty_output():
-    assert FUZZ_MOD._fault_class(-11, "") == "fatal signal SIGSEGV"
-
-
-def test_fault_class_needs_reset_is_not_a_fault():
-    out = "cloud-hypervisor: <vcpu0> ERROR: device set to NEEDS_RESET\n"
-    assert FUZZ_MOD._fault_class(1, out) is None
-
-
-def test_fault_class_handled_block_error_is_not_a_fault():
-    out = ("cloud-hypervisor: ERROR:block/src/io/request.rs:117 -- "
-           "Only head descriptor present\n")
-    assert FUZZ_MOD._fault_class(1, out) is None
-
-
-def test_fault_class_guest_reboot_nonzero_exit_is_not_a_fault():
-    assert FUZZ_MOD._fault_class(1, "some benign guest reboot log\n") is None
-
-
-def test_fault_class_invalid_queue_size_error_is_not_a_fault():
-    out = ("cloud-hypervisor: <vcpu0> ERROR:virtio-queue-0.18.0/src/queue.rs:"
-           "368 -- virtio queue with invalid size: 256\n")
-    assert FUZZ_MOD._fault_class(1, out) is None
-
-
-def test_fault_class_ptrace_artifact_is_not_a_fault():
-    assert FUZZ_MOD._fault_class(-6, _LSAN_PTRACE_NOISE) is None
-
-
-def test_classify_signal_death_labeled():
-    assert FUZZ_MOD._classify_vmm_output("", -11) == "fatal signal SIGSEGV"
-
 
 # ---------------------------------------------------------------------------
 # run-fuzz llvm tool discovery (rustup keeps llvm-profdata/llvm-cov off PATH).
@@ -4859,151 +4514,12 @@ def test_rustlib_bin_shape():
 # prioritised: memory corruption first, then VMM crashes, then device
 # wedges, then graceful rejections.
 
-def test_security_triage_critical_on_asan_uaf():
-    """An AddressSanitizer use-after-free is CRITICAL."""
-    output = (
-        "==123==ERROR: AddressSanitizer: heap-use-after-free on address "
-        "0x602000000010\n"
-        "    #0 0x55 in foo block/src/io/request.rs:42\n"
-    )
-    tier, why = FUZZ_MOD._security_triage(output, 1)
-    assert tier == "CRITICAL"
-    assert "corruption" in why
-
-
-def test_security_triage_critical_on_segv_signal():
-    """A VMM killed by SIGSEGV is CRITICAL even without output."""
-    tier, _ = FUZZ_MOD._security_triage("", -11)
-    assert tier == "CRITICAL"
-
-
-def test_security_triage_high_on_panic():
-    """A Rust panic that takes down the VMM is HIGH."""
-    output = "thread '<_disk0_q0>' panicked at 'index out of bounds'\n"
-    tier, why = FUZZ_MOD._security_triage(output, 101)
-    assert tier == "HIGH"
-    assert "panic" in why
-
-
-def test_security_triage_high_on_timeout():
-    """A hang with no output is HIGH (guest stalls the VMM)."""
-    tier, why = FUZZ_MOD._security_triage("", -1)
-    assert tier == "HIGH"
-    assert "hang" in why or "timeout" in why
-
-
-def test_security_triage_low_on_needs_reset():
-    """A device wedge via NEEDS_RESET is LOW, not a host compromise."""
-    output = (
-        "cloud-hypervisor: <_disk0_q0> WARN:virtio-devices/src/lib.rs:86 "
-        "-- Corrupted request detected ... Setting device status to "
-        "'NEEDS_RESET' and stopping processing queues until reset.\n"
-        + _LSAN_PTRACE_NOISE
-    )
-    tier, why = FUZZ_MOD._security_triage(output, 1)
-    assert tier == "LOW"
-    assert "wedged" in why or "DoS" in why
-
-
-def test_security_triage_none_on_graceful_rejection():
-    """A graceful block rejection plus LSan teardown is NONE."""
-    output = (
-        "cloud-hypervisor: <_disk0_q0> ERROR:block/src/io/request.rs:155 "
-        "-- Need a data descriptor\n"
-        + _LSAN_PTRACE_NOISE
-    )
-    tier, _ = FUZZ_MOD._security_triage(output, 1)
-    assert tier == "NONE"
-
-
-def test_security_triage_critical_outranks_benign_rejection():
-    """Real corruption wins even when a benign rejection is also logged."""
-    output = (
-        "cloud-hypervisor: ERROR:block/src/io/request.rs:91 "
-        "-- Missing head descriptor\n"
-        "==123==ERROR: AddressSanitizer: heap-buffer-overflow\n"
-    )
-    tier, _ = FUZZ_MOD._security_triage(output, 1)
-    assert tier == "CRITICAL"
-
-
 # ---------------------------------------------------------------------------
 # run --apply-sysconfig registry, apply and revert.
 #
 # apply_sysconfigs must only change entries whose current value differs
 # from the desired value, must return a restore map covering exactly the
 # entries it changed, and revert_sysconfigs must restore those values.
-
-def test_sysctl_path_mapping():
-    """Dotted sysctl names map to their /proc/sys path."""
-    assert (HOST_MOD._sysctl_path("kernel.yama.ptrace_scope")
-            == "/proc/sys/kernel/yama/ptrace_scope")
-
-
-def test_apply_sysconfigs_changes_only_differing():
-    """Only entries whose value differs from want are changed."""
-    reads = {"kernel.a": "1", "kernel.b": "0"}
-    writes = []
-    HOST_MOD._sysctl_read = lambda key: reads.get(key)
-    HOST_MOD._sysctl_write = lambda key, val: (writes.append((key, val))
-                                               or True)
-    configs = [
-        {"key": "kernel.a", "want": "0", "why": "x"},
-        {"key": "kernel.b", "want": "0", "why": "y"},
-    ]
-    restore = HOST_MOD.apply_sysconfigs(configs)
-    # kernel.a differed (1 -> 0) and was changed; kernel.b already 0.
-    assert writes == [("kernel.a", "0")]
-    assert restore == {"kernel.a": "1"}
-
-
-def test_apply_sysconfigs_skips_absent():
-    """Absent sysctls are skipped, not changed."""
-    writes = []
-    HOST_MOD._sysctl_read = lambda key: None
-    HOST_MOD._sysctl_write = lambda key, val: (writes.append((key, val))
-                                               or True)
-    configs = [{"key": "kernel.missing", "want": "0", "why": "x"}]
-    restore = HOST_MOD.apply_sysconfigs(configs)
-    assert writes == []
-    assert restore == {}
-
-
-def test_apply_sysconfigs_records_only_successful_writes():
-    """A failed write is not recorded for revert."""
-    HOST_MOD._sysctl_read = lambda key: "1"
-    HOST_MOD._sysctl_write = lambda key, val: False
-    configs = [{"key": "kernel.a", "want": "0", "why": "x"}]
-    restore = HOST_MOD.apply_sysconfigs(configs)
-    assert restore == {}
-
-
-def test_apply_sysconfigs_warns_on_failure():
-    """A needed change that fails to write emits a warning summary."""
-    import io
-    import contextlib
-    HOST_MOD._sysctl_read = lambda key: "1"
-    HOST_MOD._sysctl_write = lambda key, val: False
-    configs = [{"key": "kernel.a", "want": "0", "why": "x"}]
-    buf = io.StringIO()
-    with contextlib.redirect_stderr(buf):
-        restore = HOST_MOD.apply_sysconfigs(configs)
-    assert restore == {}
-    text = buf.getvalue()
-    assert "WARNING" in text
-    assert "kernel.a" in text
-
-
-def test_revert_sysconfigs_restores_values():
-    """revert_sysconfigs writes back the saved old values and clears."""
-    writes = []
-    HOST_MOD._sysctl_write = lambda key, val: (writes.append((key, val))
-                                               or True)
-    restore = {"kernel.a": "1", "kernel.b": "2"}
-    HOST_MOD.revert_sysconfigs(restore)
-    assert sorted(writes) == [("kernel.a", "1"), ("kernel.b", "2")]
-    assert restore == {}
-
 
 # ---------------------------------------------------------------------------
 # run --apply-sysconfig CAP_SYS_PTRACE grant for the LeakSanitizer leak
@@ -5344,181 +4860,6 @@ def test_run_vmm_calls_overlap_across_threads():
     assert elapsed < workers * sleep_s / 2, (
         "run_vmm boots did not overlap: %.2fs for %d x %.2fs"
         % (elapsed, workers, sleep_s))
-
-
-def test_getcap_parses_expression():
-    """getcap "PATH cap=ep" yields the capability expression."""
-    orig_which = RUN_MOD.shutil.which
-    orig_run = RUN_MOD.subprocess.run
-    try:
-        RUN_MOD.shutil.which = lambda c: "/usr/sbin/" + c
-        RUN_MOD.subprocess.run = lambda *a, **k: _CP(
-            0, "/path/to/vmm cap_net_admin=ep\n")
-        assert HOST_MOD.get_capabilities("/path/to/vmm") == "cap_net_admin=ep"
-    finally:
-        RUN_MOD.shutil.which = orig_which
-        RUN_MOD.subprocess.run = orig_run
-
-
-def test_getcap_strips_equals_form():
-    """An older "PATH = cap+ep" form is parsed to the bare expression."""
-    orig_which = RUN_MOD.shutil.which
-    orig_run = RUN_MOD.subprocess.run
-    try:
-        RUN_MOD.shutil.which = lambda c: "/usr/sbin/" + c
-        RUN_MOD.subprocess.run = lambda *a, **k: _CP(
-            0, "/path/to/vmm = cap_net_admin+ep\n")
-        assert HOST_MOD.get_capabilities("/path/to/vmm") == "cap_net_admin+ep"
-    finally:
-        RUN_MOD.shutil.which = orig_which
-        RUN_MOD.subprocess.run = orig_run
-
-
-def test_getcap_empty_when_no_caps():
-    """A file with no capabilities yields the empty string, not None."""
-    orig_which = RUN_MOD.shutil.which
-    orig_run = RUN_MOD.subprocess.run
-    try:
-        RUN_MOD.shutil.which = lambda c: "/usr/sbin/" + c
-        RUN_MOD.subprocess.run = lambda *a, **k: _CP(0, "")
-        assert HOST_MOD.get_capabilities("/path/to/vmm") == ""
-    finally:
-        RUN_MOD.shutil.which = orig_which
-        RUN_MOD.subprocess.run = orig_run
-
-
-def test_apply_ptrace_cap_appends_clause():
-    """The grant appends cap_sys_ptrace, preserving existing caps."""
-    orig_which = RUN_MOD.shutil.which
-    orig_lsan = HOST_MOD._is_leak_sanitized
-    orig_getcap = HOST_MOD.get_capabilities
-    orig_apply = HOST_MOD._setcap_apply
-    captured = []
-    try:
-        RUN_MOD.shutil.which = lambda c: "/usr/sbin/" + c
-        HOST_MOD._is_leak_sanitized = lambda p: True
-        HOST_MOD.get_capabilities = lambda p: "cap_net_admin=ep"
-        HOST_MOD._setcap_apply = lambda expr, p: (captured.append(expr) or True)
-        orig = HOST_MOD.apply_ptrace_cap(__file__)
-        assert captured == ["cap_net_admin=ep cap_sys_ptrace=ep"]
-        assert orig == "cap_net_admin=ep"
-    finally:
-        RUN_MOD.shutil.which = orig_which
-        HOST_MOD._is_leak_sanitized = orig_lsan
-        HOST_MOD.get_capabilities = orig_getcap
-        HOST_MOD._setcap_apply = orig_apply
-
-
-def test_apply_ptrace_cap_no_existing_caps():
-    """With no existing caps the grant is the sole clause."""
-    orig_which = RUN_MOD.shutil.which
-    orig_lsan = HOST_MOD._is_leak_sanitized
-    orig_getcap = HOST_MOD.get_capabilities
-    orig_apply = HOST_MOD._setcap_apply
-    captured = []
-    try:
-        RUN_MOD.shutil.which = lambda c: "/usr/sbin/" + c
-        HOST_MOD._is_leak_sanitized = lambda p: True
-        HOST_MOD.get_capabilities = lambda p: ""
-        HOST_MOD._setcap_apply = lambda expr, p: (captured.append(expr) or True)
-        orig = HOST_MOD.apply_ptrace_cap(__file__)
-        assert captured == ["cap_sys_ptrace=ep"]
-        assert orig == ""
-    finally:
-        RUN_MOD.shutil.which = orig_which
-        HOST_MOD._is_leak_sanitized = orig_lsan
-        HOST_MOD.get_capabilities = orig_getcap
-        HOST_MOD._setcap_apply = orig_apply
-
-
-def test_apply_ptrace_cap_skips_when_already_present():
-    """If the cap is already set, nothing is changed or recorded."""
-    orig_which = RUN_MOD.shutil.which
-    orig_lsan = HOST_MOD._is_leak_sanitized
-    orig_getcap = HOST_MOD.get_capabilities
-    orig_apply = HOST_MOD._setcap_apply
-    called = []
-    try:
-        RUN_MOD.shutil.which = lambda c: "/usr/sbin/" + c
-        HOST_MOD._is_leak_sanitized = lambda p: True
-        HOST_MOD.get_capabilities = lambda p: "cap_sys_ptrace=ep"
-        HOST_MOD._setcap_apply = lambda expr, p: (called.append(expr) or True)
-        assert HOST_MOD.apply_ptrace_cap(__file__) is None
-        assert called == []
-    finally:
-        RUN_MOD.shutil.which = orig_which
-        HOST_MOD._is_leak_sanitized = orig_lsan
-        HOST_MOD.get_capabilities = orig_getcap
-        HOST_MOD._setcap_apply = orig_apply
-
-
-def test_apply_ptrace_cap_skips_non_lsan():
-    """A VMM without the LeakSanitizer runtime is not touched."""
-    orig_which = RUN_MOD.shutil.which
-    orig_lsan = HOST_MOD._is_leak_sanitized
-    orig_apply = HOST_MOD._setcap_apply
-    called = []
-    try:
-        RUN_MOD.shutil.which = lambda c: "/usr/sbin/" + c
-        HOST_MOD._is_leak_sanitized = lambda p: False
-        HOST_MOD._setcap_apply = lambda expr, p: (called.append(expr) or True)
-        assert HOST_MOD.apply_ptrace_cap(__file__) is None
-        assert called == []
-    finally:
-        RUN_MOD.shutil.which = orig_which
-        HOST_MOD._is_leak_sanitized = orig_lsan
-        HOST_MOD._setcap_apply = orig_apply
-
-
-def test_revert_ptrace_cap_reapplies_original():
-    """A non empty original is restored with setcap."""
-    orig_apply = HOST_MOD._setcap_apply
-    orig_remove = HOST_MOD._setcap_remove
-    applied = []
-    removed = []
-    try:
-        HOST_MOD._setcap_apply = lambda expr, p: (applied.append((expr, p))
-                                                  or True)
-        HOST_MOD._setcap_remove = lambda p: (removed.append(p) or True)
-        HOST_MOD.revert_ptrace_cap("/path/vmm", "cap_net_admin=ep")
-        assert applied == [("cap_net_admin=ep", "/path/vmm")]
-        assert removed == []
-    finally:
-        HOST_MOD._setcap_apply = orig_apply
-        HOST_MOD._setcap_remove = orig_remove
-
-
-def test_revert_ptrace_cap_clears_when_originally_none():
-    """An empty original means the VMM had no caps; clear them."""
-    orig_apply = HOST_MOD._setcap_apply
-    orig_remove = HOST_MOD._setcap_remove
-    applied = []
-    removed = []
-    try:
-        HOST_MOD._setcap_apply = lambda expr, p: (applied.append((expr, p))
-                                                  or True)
-        HOST_MOD._setcap_remove = lambda p: (removed.append(p) or True)
-        HOST_MOD.revert_ptrace_cap("/path/vmm", "")
-        assert removed == ["/path/vmm"]
-        assert applied == []
-    finally:
-        HOST_MOD._setcap_apply = orig_apply
-        HOST_MOD._setcap_remove = orig_remove
-
-
-def test_revert_ptrace_cap_noop_when_unchanged():
-    """A None token means nothing was granted, so nothing is reverted."""
-    orig_apply = HOST_MOD._setcap_apply
-    orig_remove = HOST_MOD._setcap_remove
-    touched = []
-    try:
-        HOST_MOD._setcap_apply = lambda expr, p: (touched.append(1) or True)
-        HOST_MOD._setcap_remove = lambda p: (touched.append(1) or True)
-        HOST_MOD.revert_ptrace_cap("/path/vmm", None)
-        assert touched == []
-    finally:
-        HOST_MOD._setcap_apply = orig_apply
-        HOST_MOD._setcap_remove = orig_remove
 
 
 # ---------------------------------------------------------------------------

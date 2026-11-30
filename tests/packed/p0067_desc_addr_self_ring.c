@@ -8,8 +8,8 @@
  * loop. The device must not write into the descriptor ring it is
  * reading from.
  */
-#include "lib/virtio_test.h"
-#include "lib/packed_util.h"
+#include "villain/virtio_test.h"
+#include "villain/packed_util.h"
 
 static test_result_t test_packed_desc_addr_self_ring(struct virtio_dev *dev,
                                                     struct vring_packed *vr)

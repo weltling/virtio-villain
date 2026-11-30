@@ -6,8 +6,8 @@
  * Enable MSI-X first (via common_cfg msix_config), then attempt to
  * enable legacy MSI. The VMM must handle this conflict gracefully.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 #define MSIX_CTRL_ENABLE  0x8000  /* Bit 15 of MSI-X Message Control */
 

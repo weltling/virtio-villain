@@ -6,8 +6,8 @@
  * value beyond any defined FUSE operation. The virtiofs device
  * (or the backing daemon) must return ENOSYS without crashing.
  */
-#include "lib/virtio_test.h"
-#include "lib/fuse.h"
+#include "villain/virtio_test.h"
+#include "villain/fuse.h"
 
 static test_result_t test_fs_invalid_opcode(struct virtio_dev *dev,
                                             struct vring *vr)

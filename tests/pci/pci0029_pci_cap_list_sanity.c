@@ -6,7 +6,7 @@
  * have valid bar, offset, and length fields that don't exceed
  * the BAR region size.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_pci_cap_list_sanity(struct virtio_dev *dev)
 {

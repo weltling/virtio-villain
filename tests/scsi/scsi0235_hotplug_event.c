@@ -10,7 +10,7 @@
  * Runs under QEMU with the API socket enabled. When no event arrives,
  * for example on a backend without the host action, the test skips.
  */
-#include "lib/scsi_util.h"
+#include "villain/scsi_util.h"
 
 static test_result_t test_scsi_hotplug_event(struct virtio_dev *dev,
                                              struct vring *vr)

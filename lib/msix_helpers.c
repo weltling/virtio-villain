@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-#include "msix_helpers.h"
-#include "pci.h"
+#include "villain/msix_helpers.h"
+#include "villain/pci.h"
 
 #include <errno.h>
 #include <time.h>

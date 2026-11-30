@@ -6,7 +6,7 @@
  * MUST set start to the absolute address and size to the range size
  * in bytes, even if a shared memory capability is present.
  */
-#include "lib/pmem_helpers.h"
+#include "villain/pmem_helpers.h"
 
 static test_result_t test_pmem_config_without_shmem(struct virtio_dev *dev)
 {

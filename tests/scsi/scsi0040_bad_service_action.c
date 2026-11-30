@@ -5,7 +5,7 @@
  * A SERVICE ACTION IN(16) with an undefined service action field is
  * answered with a CHECK CONDITION status.
  */
-#include "lib/scsi_util.h"
+#include "villain/scsi_util.h"
 
 static test_result_t test_scsi_bad_service_action(struct virtio_dev *dev,
                                                   struct vring *vr)

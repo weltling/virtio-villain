@@ -11,7 +11,7 @@
  * 15 s). The guest must survive the timeout; the host may
  * record a reset event but must not corrupt the guest.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_watchdog_timeout_fires(struct virtio_dev *dev,
                                                  struct vring *vr)

@@ -12,8 +12,8 @@
  * hang or a sanitizer fault is a guest triggered host problem. Skips
  * when no second virtio device or its common config cap is found.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 #define PCI_CAP_ID_VNDR        0x09
 #define VIRTIO_PCI_CAP_COMMON  1

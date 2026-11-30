@@ -6,7 +6,7 @@
  * range, in-flight simultaneously. Tests device handling of conflicting
  * erase-like operations.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_blk_discard_wz_overlap(struct virtio_dev *dev,
                                                  struct vring *vr)

@@ -7,8 +7,8 @@
  * handles the read only permission flag correctly rather than
  * requiring both READ and WRITE.
  */
-#include "lib/virtio_test.h"
-#include "lib/virtio_iommu.h"
+#include "villain/virtio_test.h"
+#include "villain/virtio_iommu.h"
 
 static test_result_t test_iommu_map_ro(struct virtio_dev *dev,
                                        struct vring *vr)

@@ -2,7 +2,7 @@
 /*
  * PLAN90012: split the Rversion buffer across writable descriptors.
  */
-#include "lib/plan9_util.h"
+#include "villain/plan9_util.h"
 
 static test_result_t test(struct virtio_dev *dev, struct vring *vr)
 {

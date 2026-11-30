@@ -8,8 +8,8 @@
  * device must not DMA into platform MMIO; a hang is a guest triggered
  * host denial of service.
  */
-#include "lib/virtio_test.h"
-#include "lib/packed_util.h"
+#include "villain/virtio_test.h"
+#include "villain/packed_util.h"
 
 static test_result_t test_packed_desc_addr_lapic(struct virtio_dev *dev,
                                                 struct vring_packed *vr)

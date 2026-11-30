@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-#include "irq.h"
-#include "vfio.h"
+#include "villain/irq.h"
+#include "villain/vfio.h"
 
 #include <errno.h>
 #include <fcntl.h>

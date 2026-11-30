@@ -6,8 +6,8 @@
  * message address (APIC range) and message data. Verify the device
  * accepts the configuration.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 static test_result_t test_pci_msi_enable(struct virtio_dev *dev,
                                          struct vring *vr)

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-#include "lib/irq.h"
+#include "villain/irq.h"
 
 #include <assert.h>
 #include <errno.h>

@@ -8,8 +8,8 @@
  * The guest watches device_status and asserts the device does not
  * raise FAILED or NEEDS_RESET and that DRIVER_OK remains set.
  */
-#include "lib/virtio_test.h"
-#include "lib/mmio_helpers.h"
+#include "villain/virtio_test.h"
+#include "villain/mmio_helpers.h"
 
 static test_result_t test_admin_survives_snapshot(struct virtio_dev *dev,
                                                   struct vring *vr)

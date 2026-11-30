@@ -7,7 +7,7 @@
  * AVAIL/USED bits. Submit a BLK_IN; after completion the
  * head's len must equal sector_size (512).
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test(struct virtio_dev *dev, struct vring_packed *vr)
 {

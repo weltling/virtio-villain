@@ -8,7 +8,7 @@
  * with mergeable buffers. Verify HOST_TSO6, if advertised,
  * comes with HOST_TSO4.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test(struct virtio_dev *dev, struct vring *vr)
 {

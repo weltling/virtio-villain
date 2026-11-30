@@ -7,7 +7,7 @@
  * QueueDriver*, QueueDevice*). This test reads and writes queue registers
  * without first selecting a queue. The VMM must not crash.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t do_test(struct virtio_mmio_dev *dev)
 {

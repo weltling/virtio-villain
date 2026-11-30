@@ -6,8 +6,8 @@
  * unaligned register access handling. Some VMMs may assume all
  * accesses are naturally aligned and crash on unaligned reads.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 static test_result_t test_pci_bar_unaligned(struct virtio_dev *dev,
                                             struct vring *vr)

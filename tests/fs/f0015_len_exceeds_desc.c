@@ -7,8 +7,8 @@
  * readable descriptor. The device must use the descriptor length
  * as the true bound and not trust the header len.
  */
-#include "lib/virtio_test.h"
-#include "lib/fuse.h"
+#include "villain/virtio_test.h"
+#include "villain/fuse.h"
 
 static test_result_t test_fs_len_exceeds_desc(struct virtio_dev *dev,
                                               struct vring *vr)

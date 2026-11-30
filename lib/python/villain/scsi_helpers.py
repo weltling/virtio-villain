@@ -20,7 +20,7 @@ def scsi_config():
 
 
 def hot_add(ctx):
-    from villain import images
+    from rig import images
 
     hp = os.path.join(ctx.tmpdir, "hp.raw")
     images.create_raw(hp, HOTPLUG_DISK_SIZE)

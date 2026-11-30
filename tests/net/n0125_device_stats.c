@@ -7,7 +7,7 @@
  * VIRTIO_NET_CTRL_STATS_GET. If feature not negotiated,
  * skip.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test(struct virtio_dev *dev, struct vring *vr)
 {

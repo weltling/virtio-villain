@@ -9,8 +9,8 @@
  * into any device's registers; a hang or a sanitizer fault is a guest
  * triggered host problem. Skips when no second device is found.
  */
-#include "lib/packed_util.h"
-#include "lib/pci.h"
+#include "villain/packed_util.h"
+#include "villain/pci.h"
 
 #define PCI_CAP_ID_VNDR        0x09
 #define VIRTIO_PCI_CAP_COMMON  1

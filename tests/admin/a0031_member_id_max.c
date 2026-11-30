@@ -8,7 +8,7 @@
  * reject the unknown identifier cleanly rather than truncating
  * or sign extending into internal bookkeeping.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_admin_member_id_max(struct virtio_dev *dev)
 {

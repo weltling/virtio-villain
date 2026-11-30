@@ -6,8 +6,8 @@
 #ifndef VV_SCSI_UTIL_H
 #define VV_SCSI_UTIL_H
 
-#include "virtio_test.h"
-#include "mmio_helpers.h"
+#include "villain/virtio_test.h"
+#include "villain/mmio_helpers.h"
 
 #include <time.h>
 

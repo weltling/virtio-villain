@@ -4,8 +4,8 @@
 
 #include <stdint.h>
 
-#include "mmio.h"
-#include "virtio_spec.h"
+#include "villain/mmio.h"
+#include "villain/virtio_spec.h"
 
 /* Virtio PCI capability types (spec 4.1.4) */
 #define VIRTIO_PCI_CAP_COMMON_CFG    1

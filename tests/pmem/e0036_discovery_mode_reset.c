@@ -5,7 +5,7 @@
  * Spec 1.4 3.1 and 5.19.5.1: reset permits fresh feature negotiation.
  * Alternate discovery modes and verify a FLUSH succeeds in each mode.
  */
-#include "lib/pmem_helpers.h"
+#include "villain/pmem_helpers.h"
 
 static test_result_t test_pmem_discovery_reset(struct virtio_dev *dev)
 {

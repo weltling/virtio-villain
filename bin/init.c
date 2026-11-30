@@ -13,12 +13,13 @@
 #include <termios.h>
 #include <unistd.h>
 
-#include "lib/util.h"
-#include "lib/virtio_pci.h"
-#include "lib/virtio_mmio.h"
-#include "lib/vring.h"
-#include "lib/vring_packed.h"
-#include "lib/virtio_test.h"
+#include "villain/util.h"
+#include "villain/virtio_pci.h"
+#include "villain/virtio_mmio.h"
+#include "villain/vring.h"
+#include "villain/vring_packed.h"
+#include "villain/virtio_test.h"
+#include "rig/cmdline.h"
 
 #define QUEUE_SIZE 16
 
@@ -319,27 +320,11 @@ static int run_test_mmio(struct test_entry *t)
  */
 static const char *parse_cmdline_test(void)
 {
-    static char buf[4096];
-    FILE *f = fopen("/proc/cmdline", "r");
-    if (!f)
+    static char cmdline[4096], name[4096];
+    if (!rig_cmdline_read(cmdline, sizeof(cmdline))
+        || !rig_cmdline_value(cmdline, "vv.test", name, sizeof(name)))
         return NULL;
-    if (!fgets(buf, sizeof(buf), f)) {
-        fclose(f);
-        return NULL;
-    }
-    fclose(f);
-
-    char *p = strstr(buf, "vv.test=");
-    if (!p)
-        return NULL;
-    p += strlen("vv.test=");
-
-    /* Terminate at space or newline */
-    char *end = p;
-    while (*end && *end != ' ' && *end != '\n')
-        end++;
-    *end = '\0';
-    return p;
+    return name;
 }
 
 /*
@@ -355,21 +340,11 @@ int vv_wait_scale = 1;
  */
 static void parse_cmdline_wait_scale(void)
 {
-    char buf[4096];
-    FILE *f = fopen("/proc/cmdline", "r");
-    if (!f)
+    char cmdline[4096], value[32];
+    if (!rig_cmdline_read(cmdline, sizeof(cmdline))
+        || !rig_cmdline_value(cmdline, "vv.wait_scale", value, sizeof(value)))
         return;
-    if (!fgets(buf, sizeof(buf), f)) {
-        fclose(f);
-        return;
-    }
-    fclose(f);
-
-    char *p = strstr(buf, "vv.wait_scale=");
-    if (!p)
-        return;
-    p += strlen("vv.wait_scale=");
-    int v = atoi(p);
+    int v = atoi(value);
     if (v > 0)
         vv_wait_scale = v;
 }

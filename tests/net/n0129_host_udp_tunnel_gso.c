@@ -7,7 +7,7 @@
  * checksums for the segmented packets, so HOST_USO offered
  * without CSUM is a spec violation.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test(struct virtio_dev *dev, struct vring *vr)
 {

@@ -6,8 +6,8 @@
  * writable response descriptor length set to 0. The daemon must not
  * write to a zero length buffer or crash.
  */
-#include "lib/virtio_test.h"
-#include "lib/fuse.h"
+#include "villain/virtio_test.h"
+#include "villain/fuse.h"
 
 static test_result_t test_fs_getattr_zero_resp(struct virtio_dev *dev,
                                                struct vring *vr)

@@ -6,7 +6,7 @@
  * back and verify each has its own pattern. Tests that sector
  * addressing correctly isolates data across different LBAs.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_blk_sector_isolation(struct virtio_dev *dev,
                                                struct vring *vr)

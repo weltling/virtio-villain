@@ -14,7 +14,7 @@
  * enabled. Skips on Cloud Hypervisor, when the akcipher service is not
  * advertised, and when RSA is not advertised.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 #define DER_KEY_LEN 128
 

@@ -6,8 +6,8 @@
  * BAR region size. The device must bounds check and not access
  * memory beyond the BAR mapping.
  */
-#include "lib/virtio_test.h"
-#include "lib/pci.h"
+#include "villain/virtio_test.h"
+#include "villain/pci.h"
 
 static test_result_t test_pci_cfg_oob_offset(struct virtio_dev *dev,
                                              struct vring *vr)

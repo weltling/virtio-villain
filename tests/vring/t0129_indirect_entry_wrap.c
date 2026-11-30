@@ -12,7 +12,7 @@
  *
  * Spec 2.7.5.3.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 struct idesc {
     uint64_t addr;

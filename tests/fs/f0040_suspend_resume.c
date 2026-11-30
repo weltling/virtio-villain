@@ -6,8 +6,8 @@
  * actual hypervisor suspend; this guest side test verifies
  * a FUSE init completes (baseline).
  */
-#include "lib/virtio_test.h"
-#include "lib/fuse.h"
+#include "villain/virtio_test.h"
+#include "villain/fuse.h"
 
 static test_result_t test(struct virtio_dev *dev, struct vring *vr)
 {

@@ -7,7 +7,7 @@
  *
  * Spec 5.19.6.1: Robustness test.
  */
-#include "lib/virtio_test.h"
+#include "villain/virtio_test.h"
 
 static test_result_t test_pmem_invalid_type(struct virtio_dev *dev,
                                             struct vring *vr)

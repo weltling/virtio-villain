@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-#include "lib/pci_hotplug.h"
-#include "lib/virtio_iommu.h"
+#include "villain/pci_hotplug.h"
+#include "villain/virtio_iommu.h"
 
 static test_result_t test_vdpa_bypass(struct virtio_dev *iommu, struct vring *rq)
 {

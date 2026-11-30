@@ -6,8 +6,8 @@
  * supported protocol). The daemon must reject or negotiate down
  * rather than crashing.
  */
-#include "lib/virtio_test.h"
-#include "lib/fuse.h"
+#include "villain/virtio_test.h"
+#include "villain/fuse.h"
 
 static test_result_t test_fs_init_bad_version(struct virtio_dev *dev,
                                               struct vring *vr)
