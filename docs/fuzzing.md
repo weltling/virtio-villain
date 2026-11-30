@@ -9,7 +9,7 @@ and boots them against a VMM to find crashes.
 - `bin/fuzz.c` - minimal guest (PID 1) that reads a version 1 blob
   from its `.fuzz_input` ELF section, builds each encoded vring, kicks
   the queues, and reboots
-- `lib/fuzz_input.h` - 64 KiB blob format with a versioned container
+- `include/villain/fuzz_input.h` - 64 KiB blob format with a versioned container
   and up to 16 device queue segments. Each segment contains a packed
   queue header, descriptor records, avail ring entries, and payload
   bytes
@@ -51,7 +51,7 @@ Other subcommands.
 ## Mutation Strategies
 
 `run-fuzz` picks one strategy per iteration, uniformly at random,
-from the following set. The blob format (`lib/fuzz_input.h`) starts
+from the following set. The blob format (`include/villain/fuzz_input.h`) starts
 with a versioned container header. Each segment identifies a device
 and queue, followed by a queue header, descriptor table, avail ring,
 and payload area.

@@ -36,7 +36,7 @@ VMM integration test suites.
 
 ## Adding Support for a New Device
 
-1. Add device id to `lib/virtio_pci.h`.
+1. Add device id to `include/villain/virtio_pci.h`.
 2. Create `lib/virtio_<device>.c/.h` if device specific configuration
    handling is required, otherwise reuse the generic transport helpers.
 3. Add a new `tests/<device>/` directory and pick a unique single

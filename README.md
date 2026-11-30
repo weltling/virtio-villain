@@ -52,10 +52,10 @@ backend in `run`.
 
 ## Architecture
 
-For separate appliances that do not use virtio fixtures, see
-[external suite interfaces](docs/suites.md). They reuse generic registration,
-assertions, appliance builds and orchestration while keeping their tests and
-launch policy outside this repository.
+Generic process supervision, console capture, reporting, image packaging
+and kernel builds come from the [Rig](https://github.com/weltling/rig)
+library. Virtio device setup, fixtures and tests stay in this repository.
+Separate appliances that do not use virtio fixtures build on Rig directly.
 
 Optional Linux images can be built from the latest stable release,
 pinned releases, local checkouts, Git repositories or HTTP and preloaded
@@ -67,18 +67,22 @@ default kernel used by the runner.
 ```
 virtio-villain/
   Makefile
+  suite.toml             # pinned Rig revision and suite modes
   run                    # launch VMM, collect results per test
   bin/
     init.c               # harness: boot, discover, run tests, report, exit
-  lib/
-    virtio_pci.c/.h      # modern virtio PCI transport
-    virtio_mmio.c/.h     # virtio MMIO transport (microvm, ARM virt)
-    vring.c/.h           # split vring setup and manipulation
-    vring_packed.c/.h    # packed virtqueue support (VIRTIO_F_RING_PACKED)
-    pci.c/.h             # PCI config space read/write via sysfs
+  include/villain/
+    virtio_pci.h         # modern virtio PCI transport
+    virtio_mmio.h        # virtio MMIO transport (microvm, ARM virt)
+    vring.h              # split vring setup and manipulation
+    vring_packed.h       # packed virtqueue support (VIRTIO_F_RING_PACKED)
+    pci.h                # PCI config space read/write via sysfs
     mmio.h               # shared MMIO access primitives
     util.h               # mmap helpers, virt_to_phys, logging
     virtio_test.h        # virtio test registration and queue helpers
+  lib/
+    virtio_pci.c, virtio_mmio.c, vring.c, vring_packed.c, pci.c
+    python/villain/      # runner, fuzz and perf modes and the Rig bootstrap
   tests/
     vring/              # T - split vring descriptor and ring violations
     packed/             # P - packed virtqueue violations
@@ -226,8 +230,7 @@ use `addr2line` against VMM crash addresses.
 
 All initramfs targets use the same Python packager for deterministic
 newc/gzip archives. Normal, fuzz and performance archives strip temporary
-copies using `STRIP`; the host binaries are unchanged. External appliances
-are not stripped by default. Packaging requires a static little-endian
+copies using `STRIP`; the host binaries are unchanged. Packaging requires a static little-endian
 ELF64 binary and does not require the `cpio` or `gzip` commands.
 
 ## Test Results
@@ -383,12 +386,24 @@ Build:
 - A C compiler capable of producing a static x86_64 binary (gcc,
   clang, or musl-gcc all work)
 - `make`
-- Python 3 (standard-library initramfs packaging)
+- Python 3.11 or newer (standard-library initramfs packaging)
 - binutils (`strip`)
+- Git. The first build fetches the
+  [Rig](https://github.com/weltling/rig) revision pinned in
+  `suite.toml` into `.deps/rig`. `make deps` does this in advance and
+  `make deps OFFLINE=1` only validates it. `make clean` keeps `.deps` and
+  `make clean-deps` removes it. `make release` packs the committed suite
+  with the pinned Rig embedded, so the unpacked tarball needs no Git or
+  network access.
+- To develop against another Rig checkout, export `RIG_DIR` so builds and
+  the runners use the same checkout. A relative path is resolved from this
+  repository root. Nothing is fetched into that checkout or changed there.
 
 Run:
 
-- Python 3 (no pip dependencies)
+- Python 3.11 or newer (no pip dependencies)
+- The Rig used for the build. The runners never fetch Rig or build and stop
+  when the build recorded another Rig revision.
 
 Fuzzing (optional, only needed for `run-fuzz minimize` and `cov-report`):
 
