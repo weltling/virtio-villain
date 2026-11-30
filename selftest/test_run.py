@@ -258,6 +258,27 @@ def test_unit_probe_cache_identity_and_shared_readers():
         assert calls == [True]
 
 
+def test_unit_build_from_another_rig_is_refused_before_launch():
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    backend = SimpleNamespace(name="ch", mmio_transport=False, console_device="ttyS0")
+    argv = [RUN, "--vmm", MOCK_LINK, "--kernel", "/dev/null", "--initramfs", RUN, "B0001"]
+    with patch.object(RUN_MOD, "detect_vmm", return_value=backend), \
+         patch.object(RUN_MOD, "print_banner"), \
+         patch.object(RUN_MOD, "_install_termination_as_interrupt"), \
+         patch.object(RUN_MOD.revision, "check", side_effect=RuntimeError("other rig")), \
+         patch.object(RUN_MOD, "get_test_list") as listing, \
+         patch.object(sys, "argv", argv):
+        try:
+            RUN_MOD.main()
+        except SystemExit as error:
+            assert error.code == "error: other rig"
+        else:
+            raise AssertionError("main launched with a mismatched build")
+    listing.assert_not_called()
+
+
 def test_unit_probe_cache_hit_prepares_nothing():
     from types import SimpleNamespace
     from unittest.mock import Mock, patch
