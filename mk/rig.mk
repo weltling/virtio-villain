@@ -42,8 +42,12 @@ $(APPLIANCE_TARGET)/init: | appliance-check
 
 appliance: $(APPLIANCE_TARGET)/init
 
+lint:
+	python3 -m flake8 lib/python
+
 help:
 	@echo "Targets:"
+	@echo "  lint                Run Python lint"
 	@echo "  help                Show this message"
 
-.PHONY: appliance appliance-check help
+.PHONY: appliance appliance-check lint help
