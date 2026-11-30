@@ -29,8 +29,7 @@ endef
 APPLIANCE_SRCS ?=
 APPLIANCE_TARGET ?= $(TARGET)/appliance
 APPLIANCE_CPPFLAGS ?=
-# The shared appliance sources supply PID 1 startup and the test registry runner.
-APPLIANCE_ALL_SRCS = $(APPLIANCE_SRCS) lib/runner.c lib/init.c
+APPLIANCE_ALL_SRCS = $(APPLIANCE_SRCS) lib/rig/runner.c lib/rig/init.c lib/rig/guest.c
 APPLIANCE_OBJS = $(patsubst %.c,$(APPLIANCE_TARGET)/obj/%.o,$(APPLIANCE_ALL_SRCS))
 
 appliance-check:
