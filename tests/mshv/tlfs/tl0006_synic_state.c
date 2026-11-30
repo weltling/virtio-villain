@@ -10,7 +10,7 @@
 #include <string.h>
 #include <sys/mman.h>
 
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static test_result_t check_pages(struct mshv_fixture *f, uint8_t *page)
 {

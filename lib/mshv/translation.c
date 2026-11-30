@@ -4,7 +4,7 @@
 #include <string.h>
 #include <sys/mman.h>
 
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 void mshv_reset_page_tables(struct mshv_paging_fixture *tables)
 {

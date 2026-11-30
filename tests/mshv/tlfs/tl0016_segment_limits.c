@@ -8,7 +8,7 @@
  * Requires legacy segment and mode register access. No VP execution.
  * Each invalid write contains one register.
  */
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static test_result_t segment_limits(struct mshv_fixture *f)
 {

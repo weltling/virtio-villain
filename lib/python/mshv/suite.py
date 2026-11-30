@@ -1,34 +1,35 @@
 # SPDX-License-Identifier: Apache-2.0
-"""MSHV launch policy using Virtio Villain orchestration and reporting."""
+"""MSHV launch policy using Rig orchestration and reporting."""
 
 import argparse
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import sys
-from villain import process
-from villain.appliance import Suite, executable, source_catalog
-from villain.vmm import CloudHypervisor, LaunchConfig, OpenVmm
+import rig
+from rig import process
+from rig.appliance import Appliance, executable, smbios_identity, source_catalog
+from rig.vmm import CloudHypervisor, LaunchConfig, OpenVmm, detect
+from . import PROTOCOL_PREFIX, TAG
 from .boot_image import FIRMWARE, prepare_image, resolve_firmware, validate_boot_inputs
 from .build import create_build
 from .sources import test_sources
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 
 
 def vmm_backend(binary, backend):
-    if backend == "openvmm" or (backend == "auto" and "openvmm" in Path(binary).name):
+    if backend == "openvmm" or (backend == "auto" and detect(binary) == OpenVmm.name):
         return OpenVmm(binary)
     return CloudHypervisor(binary)
 
 
-class MshvSuite(Suite):
+class MshvSuite(Appliance):
     def list_tests(self, binary):
         return source_catalog(
             test_sources(ROOT), "REGISTER_MSHV_TEST", metadata=True,
-            definitions=[ROOT / "lib/mshv.h"])
+            definitions=[ROOT / "include/mshv/mshv.h"])
 
     def add_arguments(self, parser):
         parser.epilog = (
@@ -82,12 +83,12 @@ class MshvSuite(Suite):
             context.target / "boot", args.kernel, args.initramfs, args.esp, args.firmware)
 
     def build_command(self, args, selected, run_id):
-        return self.execution_command([
-            "--vmm", args.vmm, "--backend", args.backend,
-            "--image", str(args.boot_image),
-            "--firmware", str(args.boot_image.parent / "firmware.fd"),
-            "--tests", ",".join(selected), "--run-id", run_id,
-            "--output", str(args.workspace / "boot")])
+        return [sys.executable, str(Path(__file__).with_name("launch.py")), str(rig.LIBRARY),
+                "--vmm", args.vmm, "--backend", args.backend,
+                "--image", str(args.boot_image),
+                "--firmware", str(args.boot_image.parent / "firmware.fd"),
+                "--tests", ",".join(selected), "--run-id", run_id,
+                "--output", str(args.workspace / "boot")]
 
     def execute(self, argv):
         parser = argparse.ArgumentParser(description="Boot the MSHV appliance")
@@ -99,13 +100,10 @@ class MshvSuite(Suite):
         parser.add_argument("--run-id", required=True)
         parser.add_argument("--output", required=True, type=Path)
         args = parser.parse_args(argv)
-        if not re.fullmatch(r"[A-Za-z0-9_-]+", args.run_id):
-            parser.error("Invalid run identifier")
-        if len(args.run_id) > 61:
-            parser.error("Run identifier exceeds the SMBIOS transport limit")
-        if (not re.fullmatch(r"[A-Za-z0-9_]+(?:,[A-Za-z0-9_]+)*", args.tests)
-                or len(args.tests) > 32):
-            parser.error("Invalid SMBIOS test selection")
+        try:
+            identity = smbios_identity(args.run_id, args.tests.split(","), TAG)
+        except ValueError as error:
+            parser.error(str(error))
         output = args.output
         output.mkdir(parents=True, exist_ok=False)
         (output / "launch.json").write_text(json.dumps({
@@ -113,30 +111,18 @@ class MshvSuite(Suite):
             "image_manifest": str(args.image.parent / "manifest.json"),
             "run_id": args.run_id, "tests": args.tests.split(","),
         }, indent=2) + "\n")
-        selection = args.tests.replace(",", "+")
-        # Keep each SMBIOS value within the firmware string limit.
-        serial, version = args.run_id[:32], "vv:" + args.run_id[32:]
         backend = vmm_backend(args.vmm, args.backend)
+        config = LaunchConfig(cpus=2, memory="2G", firmware=args.firmware,
+                              boot_disk=args.image, smbios=identity)
         if isinstance(backend, OpenVmm):
             command = backend.build_launch_cmd(
-                LaunchConfig(cpus=2, memory="2G"),
-                hypervisor="kvm", serial="stderr")
-            command += [
-                "--nested-virt", "--pcie-root-complex", "rc0,segment=1",
-                "--uefi", f"firmware={args.firmware},console=com1",
-                "--disk", f"file:{args.image},ro",
-                "--smbios", f"type=1,serial={serial},version={version},sku={selection}",
-                "--guest-shutdown-action", "exit", "--guest-reset-action", "exit",
-                "--guest-crash-action", "exit:1"]
+                config, hypervisor="kvm", serial="stderr", exit_on_guest_end=True,
+                crash_exit_code=1)
+            # Hyper-V expects PCI configuration space on segment 0 to use I/O ports.
+            command += ["--nested-virt", "--pcie-root-complex", "rc0,segment=1"]
         else:
             command = backend.build_launch_cmd(
-                LaunchConfig(cpus=2, memory="2G", firmware=args.firmware),
-                nested=True, serial="tty", console="off")
-            command += [
-                "--disk", f"path={args.image},image_type=raw,readonly=on",
-                "--platform",
-                f"system_serial_number={serial},system_version={version},"
-                f"system_sku_number={selection}"]
+                config, nested=True, serial="tty", console="off")
         print("Nested Hyper-V launch: " + " ".join(command), flush=True)
         if isinstance(backend, OpenVmm):
             # Keep REPL stdin open without leaving the supervised process group.
@@ -146,13 +132,19 @@ class MshvSuite(Suite):
         os.execvp(args.vmm, command)
 
 
-def create_suite():
+def create():
     build = create_build(ROOT)
     context = build.context()
     return MshvSuite(name="MSHV", contract="mshv-uapi-v1", binary=context.binary,
                      initramfs=context.initramfs, build_spec=build,
-                     protocol_prefix="MSHV", host_shutdown=True,
+                     tag=TAG, protocol_prefix=PROTOCOL_PREFIX, host_shutdown=True,
                      kernel_build_hint=(
                          f"Build it with make -C {ROOT} kernel "
                          "MSHV_SOURCE=PATH, "
                          "or select another image with --kernel PATH."))
+
+
+def run(context, argv):
+    """The run mode of the suite contract."""
+    from rig.appliance import main
+    return main(create(), argv)

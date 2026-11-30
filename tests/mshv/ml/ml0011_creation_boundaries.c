@@ -16,7 +16,7 @@
 #include <inttypes.h>
 #include <string.h>
 
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 enum {
     MSHV_MAX_VPS_LIMIT = 256,

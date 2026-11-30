@@ -6,7 +6,7 @@
  * violation. NX does not prevent reads.
  * Requires child NX support and executable GPA mappings. No VP execution.
  */
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static test_result_t check_execute(struct mshv_fixture *f, struct mshv_paging_fixture *tables)
 {

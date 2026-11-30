@@ -4,7 +4,7 @@
 import os
 from pathlib import Path
 import shlex
-from villain.build import BuildSpec
+from rig.build import BuildSpec
 from .sources import build_sources
 
 KERNEL_ARCH = "x86_64"
@@ -30,10 +30,11 @@ def kernel(context):
     command.extend([
         "--output", context.target / "kernel",
         "--cache-dir", context.target / "kernel-cache", "--offline",
+        "--build-user", "mshv-villain",
         "--jobs", str(len(os.sched_getaffinity(0)))])
     command.extend(shlex.split(context.variables.get("KERNEL_ARGS", "")))
     environment = dict(context.variables)
-    overrides = context.variables.get("VV_BUILD_OVERRIDES", "").split()
+    overrides = context.variables.get("RIG_BUILD_OVERRIDES", "").split()
     environment["RUSTC"] = context.variables["RUSTC"] if "RUSTC" in overrides else "false"
     return context.build_kernel(command, expected_arch=KERNEL_ARCH, image="bzImage",
                                 env=environment)
@@ -42,5 +43,14 @@ def kernel(context):
 def create_build(root):
     return BuildSpec(
         root=root, sources=build_sources, directory=Path("."), cc="gcc",
-        cppflags=lambda context: [f"-I{context.root}"],
+        cppflags=lambda context: [f"-I{context.root / 'include'}"],
         kernel=kernel)
+
+
+def main(argv=None):
+    from rig.build import main as build
+    build(create_build(Path(__file__).resolve().parents[3]), argv)
+
+
+if __name__ == "__main__":
+    main()

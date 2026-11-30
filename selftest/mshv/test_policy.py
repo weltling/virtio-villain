@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Private launch policy checks using the shared appliance interface."""
+"""Private launch policy checks using the Rig appliance interface."""
 
 import contextlib
 import io
@@ -16,15 +16,18 @@ import unittest
 from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
-FRAMEWORK = (ROOT.parent / "virtio-villain").resolve()
-sys.path.insert(0, str(FRAMEWORK / "lib/python"))
-from villain import appliance  # noqa: E402
+sys.path.insert(0, str(ROOT / "lib/python"))
+from mshv import bootstrap  # noqa: E402
+RIG = bootstrap.resolve()
+bootstrap.load()
+from rig import appliance  # noqa: E402
+from mshv.suite import create  # noqa: E402
 from test_build import install_build_fixture  # noqa: E402
 
 
 class PolicyTests(unittest.TestCase):
     def test_missing_prepared_esp_fails_without_fetching(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         module = sys.modules[type(suite).__module__]
         with tempfile.TemporaryDirectory() as work:
             args = appliance.parse_args(suite, ["--list", "--build-dir", work])
@@ -40,7 +43,7 @@ class PolicyTests(unittest.TestCase):
         opened.assert_not_called()
 
     def test_prepared_esp_follows_the_selected_build_output(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         module = sys.modules[type(suite).__module__]
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
@@ -73,7 +76,7 @@ class PolicyTests(unittest.TestCase):
                     self.assertEqual(command[command.index("--image") + 1], "/shared/boot.img")
 
     def test_worker_requires_the_prepared_image(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         module = sys.modules[type(suite).__module__]
         errors = io.StringIO()
         with patch.object(module, "prepare_image") as prepare, \
@@ -91,19 +94,19 @@ class PolicyTests(unittest.TestCase):
 
     def test_suite_identity_is_independent_of_kernel_source(self):
         with patch.dict(os.environ, {"MSHV_SOURCE": "/nonexistent/kernel/source"}):
-            suite = appliance.load_suite(ROOT)
+            suite = create()
         self.assertEqual(suite.contract, "mshv-uapi-v1")
         self.assertIn(f'#define VV_MSHV_SUITE_ID "{suite.contract}"',
-                      (ROOT / "lib/ioctls.h").read_text())
+                      (ROOT / "include/mshv/ioctls.h").read_text())
         self.assertIsNone(suite.build_spec.prepare)
 
     @unittest.skipUnless(shutil.which("make"), "Make required for source selection checks")
     def test_build_and_listing_select_the_same_tests(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            (root / "lib").mkdir()
-            (root / "lib/mshv.h").write_text('#define TLFS_SPEC_V6_0B "6.0b"\n')
+            (root / "include/mshv").mkdir(parents=True)
+            (root / "include/mshv/mshv.h").write_text('#define TLFS_SPEC_V6_0B "6.0b"\n')
             framework = root / "framework"
             framework.mkdir()
             record = root / "sources"
@@ -137,7 +140,7 @@ class PolicyTests(unittest.TestCase):
                         paths["ML010"].unlink()
                     subprocess.run([
                         "make", "--no-print-directory", "-C", str(root),
-                        "-f", str(ROOT / "Makefile"), f"VV_ROOT={framework}", "init",
+                        f"RIG_DIR={framework}", "init",
                     ], check=True, capture_output=True, text=True, timeout=20)
                     expected = [root / name for name in (
                         "bin/mshv.c", "lib/appliance.c", "lib/lifecycle.c", "lib/registers.c",
@@ -151,7 +154,7 @@ class PolicyTests(unittest.TestCase):
     def test_execution_help_exposes_arguments_and_build_help(self):
         with contextlib.redirect_stdout(io.StringIO()) as output, \
              self.assertRaises(SystemExit) as exit:
-            appliance.main(["--suite", str(ROOT), "--help"])
+            appliance.main(create(), ["--help"])
         self.assertEqual(exit.exception.code, 0)
         text = " ".join(output.getvalue().split())
         for expected in ("--vmm", "--esp", "CLOUDHV_EFI.fd", "make help",
@@ -161,7 +164,7 @@ class PolicyTests(unittest.TestCase):
         self.assertNotIn("/boot/efi", text)
 
     def test_appliance_outputs_follow_the_selected_build_root(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         for selected in (None, "custom-output"):
             with self.subTest(selected=selected), \
                  patch.dict(os.environ, {"TARGET": "target"}):
@@ -174,7 +177,7 @@ class PolicyTests(unittest.TestCase):
                 self.assertEqual(suite.initramfs, args.initramfs)
 
     def test_default_kernel_matches_the_suite_build_output(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         self.assertIsNone(suite.kernel)
         self.assertIn(f"make -C {ROOT} kernel ", suite.kernel_build_hint)
         self.assertIn("MSHV_SOURCE=PATH", suite.kernel_build_hint)
@@ -208,8 +211,7 @@ class PolicyTests(unittest.TestCase):
                               side_effect=AssertionError("Listing must not execute a binary")), \
                  patch.object(appliance.reporting, "terminal_width", return_value=80), \
                  contextlib.redirect_stdout(io.StringIO()) as output:
-                self.assertEqual(appliance.main([
-                    "--suite", str(ROOT),
+                self.assertEqual(appliance.main(create(), [
                     "--binary", "/nonexistent/mshv-init", option]), 0)
             outputs[option] = output.getvalue()
         for line in outputs["--list-tsv"].splitlines():
@@ -237,7 +239,7 @@ class PolicyTests(unittest.TestCase):
         self.assertTrue(all(not info[0][0].islower() for info in entries.values()))
 
     def test_nested_execution_without_external_control(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         module = sys.modules[type(suite).__module__]
         with tempfile.TemporaryDirectory() as work:
             image = Path(work) / "image"
@@ -272,8 +274,7 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(errors.getvalue(), "")
         command = suite.build_command(args, ["ML001"], "token")
         self.assertEqual(command[:3], [
-            sys.executable, str(Path(appliance.__file__).with_name("suite_exec.py")),
-            str(ROOT / "lib/suite.py")])
+            sys.executable, str(ROOT / "lib/python/mshv/launch.py"), str(RIG / "lib/python")])
         self.assertEqual(command[command.index("--vmm") + 1], "/local/cloud-hypervisor")
         self.assertEqual(command[command.index("--run-id") + 1], "token")
         self.assertEqual(command[command.index("--firmware") + 1], "/shared/firmware.fd")
@@ -284,7 +285,7 @@ class PolicyTests(unittest.TestCase):
         self.assertTrue(suite.host_shutdown)
 
     def test_external_control_uses_the_same_nested_environment(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         module = sys.modules[type(suite).__module__]
         with tempfile.TemporaryDirectory() as work:
             image = Path(work) / "image"
@@ -310,21 +311,20 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(errors.getvalue(), "")
 
     def test_dependency_preflight_stops_parallel_execution_before_device_access(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         module = sys.modules[type(suite).__module__]
         errors = io.StringIO()
         with tempfile.TemporaryDirectory() as work:
             image = Path(work) / "image"
             image.write_bytes(b"image")
-            with patch.object(appliance, "load_suite", return_value=suite), \
-                 patch.object(appliance, "catalog", return_value={"ML001": "Fixture"}), \
+            with patch.object(appliance, "catalog", return_value={"ML001": "Fixture"}), \
                  patch.object(module, "validate_boot_inputs",
                               side_effect=RuntimeError("Bad HvLoader.efi signature")) as validate, \
                  patch.object(os, "open") as opened, \
                  patch.object(appliance, "launch") as launch, \
                  contextlib.redirect_stderr(errors):
-                status = appliance.main([
-                    "--suite", str(ROOT), "--kernel", str(image), "--initramfs", str(image),
+                status = appliance.main(suite, [
+                    "--kernel", str(image), "--initramfs", str(image),
                     "--jobs", "16", "--firmware", str(image), "--esp", "/components"])
             validate.assert_called_once_with(image, image, Path("/components"), firmware=image)
             opened.assert_not_called()
@@ -334,7 +334,7 @@ class PolicyTests(unittest.TestCase):
         self.assertIn("Bad HvLoader.efi signature", errors.getvalue())
 
     def test_missing_vmm_stops_before_device_access(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         module = sys.modules[type(suite).__module__]
         with tempfile.TemporaryDirectory() as work:
             image = Path(work) / "image"
@@ -351,18 +351,18 @@ class PolicyTests(unittest.TestCase):
             opened.assert_not_called()
 
     def test_default_nested_boot_needs_no_launcher_selection(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         args = appliance.parse_args(suite, ["--list"])
         self.assertEqual(args.vmm, "cloud-hypervisor")
         self.assertFalse(hasattr(args, "launcher"))
 
     def test_explicit_vmm_selects_the_executable(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         args = appliance.parse_args(suite, ["--list", "--vmm", "/selected/openvmm"])
         self.assertEqual(args.vmm, "/selected/openvmm")
 
     def test_openvmm_preflight_checks_kvm_without_cloud_firmware_resolution(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         module = sys.modules[type(suite).__module__]
         for binary, backend in (("/local/openvmm", "auto"), ("/local/vmm", "openvmm")):
             with self.subTest(binary=binary):
@@ -391,7 +391,7 @@ class PolicyTests(unittest.TestCase):
                 self.assertEqual(command[command.index("--firmware") + 1], "/shared/firmware.fd")
 
     def test_openvmm_uses_prepared_firmware_from_the_selected_output(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         module = sys.modules[type(suite).__module__]
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
@@ -440,7 +440,7 @@ class PolicyTests(unittest.TestCase):
                                      str(target / "boot/fixture/firmware.fd"))
 
     def test_missing_prepared_openvmm_firmware_fails_without_fetching(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         module = sys.modules[type(suite).__module__]
         with tempfile.TemporaryDirectory() as work:
             firmware = Path(work) / "openvmm-firmware/MSVM.fd"
@@ -462,7 +462,7 @@ class PolicyTests(unittest.TestCase):
         network.assert_not_called()
 
     def test_openvmm_device_failure_is_not_ignored(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         module = sys.modules[type(suite).__module__]
         args = appliance.parse_args(suite, [
             "--list", "--vmm", "openvmm", "--firmware", "/local/MSVM.fd",
@@ -474,13 +474,13 @@ class PolicyTests(unittest.TestCase):
             suite.preflight(args)
 
     def test_explicit_cloud_backend_overrides_openvmm_filename(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         module = sys.modules[type(suite).__module__]
         self.assertIsInstance(module.vmm_backend("/local/openvmm", "ch"),
                               module.CloudHypervisor)
 
     def test_openvmm_worker_launches_nested_uefi_on_kvm(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         module = sys.modules[type(suite).__module__]
         serial = "0123456789abcdef0123456789abcdef"
         token = serial + "-1-ML0001"
@@ -508,13 +508,13 @@ class PolicyTests(unittest.TestCase):
                 prepare.assert_not_called()
                 spawn.assert_called_once_with([
                     binary, "--hypervisor", "kvm", "-m", "2G", "-p", "2",
-                    "--com1", "stderr", "--nested-virt",
-                    "--pcie-root-complex", "rc0,segment=1",
+                    "--com1", "stderr",
                     "--uefi", "firmware=/shared/firmware.fd,console=com1",
                     "--disk", "file:/shared/boot.img,ro",
                     "--smbios", f"type=1,serial={serial},version=vv:-1-ML0001,sku=ML0001",
                     "--guest-shutdown-action", "exit", "--guest-reset-action", "exit",
-                    "--guest-crash-action", "exit:1"],
+                    "--guest-crash-action", "exit:1", "--nested-virt",
+                    "--pcie-root-complex", "rc0,segment=1"],
                     stdin=subprocess.PIPE, start_new_session=False)
                 self.assertEqual({path.name for path in output.iterdir()}, {"launch.json"})
                 launch = json.loads((output / "launch.json").read_text())
@@ -522,7 +522,7 @@ class PolicyTests(unittest.TestCase):
                 self.assertEqual(launch["image"], "/shared/boot.img")
 
     def test_firmware_is_resolved_once_and_passed_to_workers(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         module = sys.modules[type(suite).__module__]
         firmware = Path("/cache/verified/firmware.fd")
         args = appliance.parse_args(suite, [
@@ -547,7 +547,7 @@ class PolicyTests(unittest.TestCase):
             args.kernel, args.initramfs, Path("/components"), firmware)
 
     def test_worker_uses_the_prepared_image_without_resolving_or_building_again(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         module = sys.modules[type(suite).__module__]
         with tempfile.TemporaryDirectory() as work, \
              patch.object(module, "resolve_firmware",
@@ -563,7 +563,7 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(execute.call_args.args[1][2], "/shared/firmware.fd")
 
     def test_invalid_runtime_selection_stops_before_launch_or_artifact_creation(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         module = sys.modules[type(suite).__module__]
         for token, tests in (
                 ("", "ML001"), ("invalid token", "ML001"), ("token,field", "ML001"),
@@ -587,14 +587,13 @@ class PolicyTests(unittest.TestCase):
                 spawn.assert_not_called()
 
     def test_shared_image_failure_is_one_error_before_parallel_launch(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         module = sys.modules[type(suite).__module__]
         errors = io.StringIO()
         with tempfile.TemporaryDirectory() as work:
             image = Path(work) / "image"
             image.write_bytes(b"image")
-            with patch.object(appliance, "load_suite", return_value=suite), \
-                 patch.object(appliance, "catalog", return_value={"ML001": "Fixture"}), \
+            with patch.object(appliance, "catalog", return_value={"ML001": "Fixture"}), \
                  patch.object(module, "validate_boot_inputs"), \
                  patch.object(module, "executable"), \
                  patch.object(os, "open", return_value=17), patch.object(os, "close"), \
@@ -602,8 +601,8 @@ class PolicyTests(unittest.TestCase):
                               side_effect=RuntimeError("Shared image failed")) as prepare, \
                  patch.object(appliance, "launch") as launch, \
                  contextlib.redirect_stderr(errors):
-                status = appliance.main([
-                    "--suite", str(ROOT), "--kernel", str(image), "--initramfs", str(image),
+                status = appliance.main(suite, [
+                    "--kernel", str(image), "--initramfs", str(image),
                     "--jobs", "8", "--firmware", str(image), "--esp", "/components"])
             prepare.assert_called_once()
             launch.assert_not_called()
@@ -612,22 +611,21 @@ class PolicyTests(unittest.TestCase):
         self.assertIn("Shared image failed", errors.getvalue())
 
     def test_firmware_resolution_failure_is_one_infrastructure_error(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         module = sys.modules[type(suite).__module__]
         errors = io.StringIO()
         with tempfile.TemporaryDirectory() as work:
             image = Path(work) / "image"
             image.write_bytes(b"image")
-            with patch.object(appliance, "load_suite", return_value=suite), \
-                 patch.object(appliance, "catalog", return_value={"ML001": "Fixture"}), \
+            with patch.object(appliance, "catalog", return_value={"ML001": "Fixture"}), \
                  patch.object(module, "resolve_firmware",
                               side_effect=RuntimeError("No published SHA256")), \
                  patch.object(module, "validate_boot_inputs") as validate, \
                  patch.object(os, "open") as opened, \
                  patch.object(appliance, "launch") as launch, \
                  contextlib.redirect_stderr(errors):
-                status = appliance.main([
-                    "--suite", str(ROOT), "--kernel", str(image), "--initramfs", str(image),
+                status = appliance.main(suite, [
+                    "--kernel", str(image), "--initramfs", str(image),
                     "--jobs", "16", "--esp", "/components"])
             validate.assert_not_called()
             opened.assert_not_called()
@@ -637,13 +635,12 @@ class PolicyTests(unittest.TestCase):
         self.assertIn("No published SHA256", errors.getvalue())
 
     def test_listing_does_not_resolve_or_download_firmware(self):
-        suite = appliance.load_suite(ROOT)
+        suite = create()
         module = sys.modules[type(suite).__module__]
-        with patch.object(appliance, "load_suite", return_value=suite), \
-             patch.object(module, "resolve_firmware") as resolve, \
+        with patch.object(module, "resolve_firmware") as resolve, \
              patch.object(module, "prepare_image") as prepare, \
              contextlib.redirect_stdout(io.StringIO()):
-            status = appliance.main(["--suite", str(ROOT), "--list", "--offline"])
+            status = appliance.main(suite, ["--list", "--offline"])
         self.assertEqual(status, 0)
         resolve.assert_not_called()
         prepare.assert_not_called()

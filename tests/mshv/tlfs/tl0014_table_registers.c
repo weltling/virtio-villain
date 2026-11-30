@@ -10,7 +10,7 @@
 #include <inttypes.h>
 #include <string.h>
 
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static test_result_t check_table(uint32_t name, const struct hv_x64_table_register *expected,
                                  const struct hv_x64_table_register *actual)

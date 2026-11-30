@@ -9,7 +9,7 @@
 #include <inttypes.h>
 #include <string.h>
 
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static test_result_t check_values(const uint32_t *names,
                                   const union hv_register_value *expected,

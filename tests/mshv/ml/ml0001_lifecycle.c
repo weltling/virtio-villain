@@ -9,7 +9,7 @@
  * verifying idempotency. Set/get RAX must preserve VV_GPR_SEED_LIFECYCLE exactly,
  * demonstrating usable resources rather than just successful allocation.
  */
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static test_result_t lifecycle(struct mshv_fixture *f)
 {

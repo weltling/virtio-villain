@@ -8,7 +8,7 @@
  * Each rejected write contains one register. No batch rollback is assumed.
  * Expected failure while reserved segment attribute bits are accepted.
  */
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static test_result_t segment_reserved_bits(struct mshv_fixture *f)
 {

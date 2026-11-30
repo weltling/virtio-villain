@@ -9,7 +9,7 @@
  */
 #include <string.h>
 
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static test_result_t segment_registers(struct mshv_fixture *f)
 {

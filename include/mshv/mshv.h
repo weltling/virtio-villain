@@ -6,7 +6,9 @@
 #include <stddef.h>
 #include <linux/types.h>
 #include <sys/ioctl.h>
-#include "lib/test_runner.h"
+/* Diagnostic and command line tag shared with the host, mshv.TAG. */
+#define RIG_TAG "vv"
+#include "rig/appliance.h"
 
 #if !defined(__x86_64__)
 #error "The MSHV test ABI supports x86_64 only"
@@ -183,7 +185,7 @@ enum hv_translate_gva_result_code {
     HV_TRANSLATE_GVA_GPA_UNMAPPED = 4,
 };
 
-#include "lib/ioctls.h"
+#include "mshv/ioctls.h"
 
 _Static_assert(sizeof(union hv_register_value) == 16, "register value size ABI");
 _Static_assert(_Alignof(union hv_register_value) == 16, "register value alignment ABI");
@@ -319,13 +321,13 @@ struct mshv_paging_fixture {
 #define TLFS_SPEC_V6_0B "6.0b"
 
 #define REGISTER_MSHV_TEST(name, func, description, specver, sect) \
-    VV_REGISTER_TEST_SPEC(mshv_registry, name, func, description, specver, sect)
+    RIG_REGISTER_TEST_SPEC(mshv_registry, name, func, description, specver, sect)
 
 #define REGISTER_MSHV_TEST_XFAIL(name, func, description, specver, sect) \
-    VV_REGISTER_TEST_SPEC_XFAIL(mshv_registry, name, func, description, specver, sect)
+    RIG_REGISTER_TEST_SPEC_XFAIL(mshv_registry, name, func, description, specver, sect)
 
-extern const struct vv_test_entry __start_mshv_registry[];
-extern const struct vv_test_entry __stop_mshv_registry[];
+extern const struct rig_test_entry __start_mshv_registry[];
+extern const struct rig_test_entry __stop_mshv_registry[];
 
 int mshv_preflight(void);
 void mshv_init_context(void *context);

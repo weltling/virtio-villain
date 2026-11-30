@@ -9,7 +9,7 @@
 #include <string.h>
 #include <sys/resource.h>
 
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static int types[4096], indices[4096], owners[4096], next_fd = 20, open_fds;
 static int references, calls, fail_at, corrupt_read, close_failure;
@@ -955,7 +955,7 @@ int __wrap_setrlimit(int resource, const struct rlimit *limit)
     return 0;
 }
 
-static test_result_t execute(const struct vv_test_entry *test)
+static test_result_t execute(const struct rig_test_entry *test)
 {
     struct mshv_fixture f;
     assert(open_fds == 0 && references == 0);
@@ -1074,8 +1074,8 @@ int main(void)
     assert(__wrap_close(fd) == 0);
     check_preflight();
 
-    const struct vv_test_entry *lifecycle = NULL, *single = NULL, *negative = NULL;
-    const struct vv_test_entry *isolation = NULL, *concurrent = NULL, *unwind = NULL;
+    const struct rig_test_entry *lifecycle = NULL, *single = NULL, *negative = NULL;
+    const struct rig_test_entry *isolation = NULL, *concurrent = NULL, *unwind = NULL;
     const char *tlfs_names[] = {
         "TL0001", "TL0002", "TL0003", "TL0004", "TL0005", "TL0006",
         "TL0007", "TL0008", "TL0009", "TL0010", "TL0011", "TL0012",
@@ -1083,14 +1083,14 @@ int main(void)
         "TL0019", "TL0020",
     };
     enum { TLFS_CASE_COUNT = sizeof(tlfs_names) / sizeof(tlfs_names[0]) };
-    const struct vv_test_entry *tlfs[TLFS_CASE_COUNT] = {0};
+    const struct rig_test_entry *tlfs[TLFS_CASE_COUNT] = {0};
     int tlfs_calls[TLFS_CASE_COUNT], tlfs_opens[TLFS_CASE_COUNT];
     int tlfs_closes[TLFS_CASE_COUNT], tlfs_fds[TLFS_CASE_COUNT];
     int isolation_calls = 0, isolation_opens = 0, isolation_closes = 0, isolation_fds = 0;
     int concurrent_opens = 0, concurrent_closes = 0, concurrent_fds = 0;
     int unwind_calls = 0, unwind_opens = 0, unwind_closes = 0, unwind_fds = 0;
     int unwind_limits = 0;
-    for (const struct vv_test_entry *test = __start_mshv_registry;
+    for (const struct rig_test_entry *test = __start_mshv_registry;
          test < __stop_mshv_registry; ++test) {
         assert(execute(test) == TEST_PASS);
         for (unsigned i = 0; i < sizeof(tlfs) / sizeof(tlfs[0]); ++i) {

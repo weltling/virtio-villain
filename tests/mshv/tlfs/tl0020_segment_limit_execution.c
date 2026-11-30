@@ -13,7 +13,7 @@
 #include <string.h>
 #include <sys/mman.h>
 
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 #define CODE_GPA UINT32_C(0x20000)
 #define MARKER_OFFSET 0x100

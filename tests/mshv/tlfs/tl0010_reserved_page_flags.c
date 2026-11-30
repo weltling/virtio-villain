@@ -6,7 +6,7 @@
  * page table flags. NX is reserved at every level while EFER.NXE is clear.
  * Requires 4 KiB pages and x86-64 paging state access. No VP execution.
  */
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static test_result_t check_reserved_flags(struct mshv_fixture *f, struct mshv_paging_fixture *tables)
 {

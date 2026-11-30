@@ -8,7 +8,7 @@
  * Use the raw hypercall because the MSHV compatibility ioctl hides GPA faults.
  * Expected failure while nested Hyper-V returns zero for the faulting GPA page.
  */
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static test_result_t check_unmapped_tables(struct mshv_fixture *f,
                                           struct mshv_paging_fixture *tables)

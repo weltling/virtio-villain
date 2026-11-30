@@ -13,7 +13,7 @@
 #include <inttypes.h>
 #include <string.h>
 
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 #define CODE_GVA VV_GVA_VIRTUAL_BASE
 #define RESULT_GVA (CODE_GVA + MSHV_HV_PAGE_SIZE)

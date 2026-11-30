@@ -19,7 +19,7 @@
 #include <string.h>
 #include <sys/resource.h>
 
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 enum {
     UNWIND_CYCLES = 64,

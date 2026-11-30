@@ -6,7 +6,7 @@
  * page tables when CR0.PG is clear.
  * Requires VP CR0 and CR3 access. No guest memory mapping or VP execution.
  */
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static test_result_t paging_disabled(struct mshv_fixture *f)
 {

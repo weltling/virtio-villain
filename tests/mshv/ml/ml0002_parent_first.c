@@ -9,7 +9,7 @@
  * RAX through the surviving VP with exact value VV_GPR_SEED_DESCENDING.
  * The VP's partition reference must survive closure of both parent FDs.
  */
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static test_result_t parent_first(struct mshv_fixture *f)
 {

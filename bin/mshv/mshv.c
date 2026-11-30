@@ -1,10 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 int main(int argc, char **argv)
 {
-    const struct vv_test_suite suite = {
+    const struct rig_appliance suite = {
         .contract = VV_MSHV_SUITE_ID,
+        .tag = RIG_TAG,
         .protocol_prefix = "MSHV",
         .begin = __start_mshv_registry,
         .end = __stop_mshv_registry,
@@ -13,5 +14,5 @@ int main(int argc, char **argv)
         .init_context = mshv_init_context,
         .cleanup = mshv_cleanup_context,
     };
-    return vv_appliance_main(argc, argv, &suite);
+    return rig_appliance_main(argc, argv, &suite);
 }

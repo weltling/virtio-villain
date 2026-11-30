@@ -10,7 +10,7 @@
 #include <inttypes.h>
 #include <string.h>
 
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static test_result_t invalid_register_names(struct mshv_fixture *f)
 {

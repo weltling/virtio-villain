@@ -15,7 +15,7 @@
 #include <inttypes.h>
 #include <string.h>
 
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static test_result_t vp_state(struct mshv_fixture *f)
 {

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Private ABI and IOCTL fixture checks; generic runner tests live upstream."""
+"""Private ABI and IOCTL fixture checks; generic runner tests live in Rig."""
 
 import errno
 from pathlib import Path
@@ -11,9 +11,11 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-FRAMEWORK = (ROOT.parent / "virtio-villain").resolve()
-sys.path.insert(0, str(FRAMEWORK / "lib/python"))
-from villain import appliance  # noqa: E402
+sys.path.insert(0, str(ROOT / "lib/python"))
+from mshv import bootstrap  # noqa: E402
+RIG = bootstrap.resolve()
+bootstrap.load()
+from rig import appliance  # noqa: E402
 
 
 class AbiTests(unittest.TestCase):
@@ -54,7 +56,8 @@ class AbiTests(unittest.TestCase):
             "TL0019": "7.10.1",
             "TL0020": "7.9"}
         catalog = appliance.source_catalog(
-            sources, "REGISTER_MSHV_TEST", metadata=True, definitions=[ROOT / "lib/mshv.h"])
+            sources, "REGISTER_MSHV_TEST", metadata=True,
+            definitions=[ROOT / "include/mshv/mshv.h"])
         self.assertEqual(set(catalog), set(expected))
         for source in sources:
             with self.subTest(source=source.name):
@@ -79,8 +82,9 @@ class FixtureTests(unittest.TestCase):
                 "void mshv_test_cpuid(unsigned, unsigned *, unsigned *, unsigned *, unsigned *);\n"
                 "#define __cpuid(leaf, a, b, c, d) "
                 "mshv_test_cpuid((leaf), &(a), &(b), &(c), &(d))\n")
-            command = ["cc", "-O2", "-Wall", "-Wextra", "-Werror", "-I", str(ROOT),
-                       "-I", str(FRAMEWORK), "-I", str(root), str(ROOT / "selftest/test_mshv.c"),
+            command = ["cc", "-O2", "-Wall", "-Wextra", "-Werror", "-I", str(ROOT / "include"),
+                       "-I", str(RIG / "include"), "-I", str(root),
+                       str(ROOT / "selftest/test_mshv.c"),
                        str(ROOT / "lib/appliance.c"),
                        str(ROOT / "lib/lifecycle.c"), str(ROOT / "lib/registers.c"),
                        str(ROOT / "lib/translation.c"),

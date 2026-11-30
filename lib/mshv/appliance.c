@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include <cpuid.h>
 
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 int mshv_preflight(void)
 {

@@ -10,7 +10,7 @@
  */
 #include <inttypes.h>
 
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static test_result_t initial_system_identity(struct mshv_fixture *f)
 {

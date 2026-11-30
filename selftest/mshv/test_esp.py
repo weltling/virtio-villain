@@ -12,8 +12,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from lib import esp
-from test_boot_image import pe_image
+from mshv import esp
+from rig import artifacts
+from test_boot_image import RIG, pe_image
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -30,7 +31,7 @@ class EspTests(unittest.TestCase):
                     for name, data in self.payloads.items()}
         mocks = (
             ("PACKAGES", patch.object(esp, "PACKAGES", packages)),
-            ("network", patch.object(esp, "urlopen", side_effect=self.response)),
+            ("network", patch.object(artifacts, "urlopen", side_effect=self.response)),
             ("extractor", patch.object(esp.subprocess, "run", side_effect=self.extract)),
             ("tool", patch.object(esp.shutil, "which", return_value="/usr/bin/bsdtar")),
         )
@@ -203,8 +204,10 @@ class EspMakeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             suite = root / "suite"
-            library = suite / "lib"
+            library = suite / "lib/python/mshv"
             library.mkdir(parents=True)
+            for name in ("__init__.py", "bootstrap.py", "__main__.py"):
+                shutil.copyfile(ROOT / "lib/python/mshv" / name, library / name)
             shutil.copyfile(ROOT / "Makefile", suite / "Makefile")
             record = root / "arguments.json"
             for name in ("esp", "firmware"):
@@ -220,7 +223,7 @@ class EspMakeTests(unittest.TestCase):
                 with self.subTest(goal=goal, target=target):
                     result = subprocess.run([
                         "make", "--no-print-directory", "-C", str(suite),
-                        "-j", goal, goal, f"TARGET={target}",
+                        "-j", goal, goal, f"TARGET={target}", f"RIG_DIR={RIG}",
                     ], capture_output=True, text=True, timeout=20)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     expected = Path(target)

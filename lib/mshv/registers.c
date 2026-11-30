@@ -12,7 +12,7 @@
 #include <inttypes.h>
 #include <string.h>
 
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static test_result_t access_gprs(struct mshv_fixture *f, unsigned count,
                                  uint64_t seed, unsigned long request)

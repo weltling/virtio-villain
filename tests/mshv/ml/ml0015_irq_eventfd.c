@@ -14,7 +14,7 @@
 #include <inttypes.h>
 #include <string.h>
 
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static test_result_t irq_eventfd(struct mshv_fixture *f)
 {

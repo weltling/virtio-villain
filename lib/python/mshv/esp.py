@@ -9,9 +9,10 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-from urllib.request import Request, urlopen
 
-from .boot_image import ESP_COMPONENTS, _validate_pe, sha256
+from rig.artifacts import download as fetch_url, sha256, verify
+from rig.formats import validate_pe
+from .boot_image import ESP_COMPONENTS
 
 PACKAGE_URL = "https://packages.microsoft.com/azurelinux/3.0/prod/"
 PACKAGES = {
@@ -35,12 +36,6 @@ FILES = (
 )
 
 
-def verify(path, expected):
-    actual = sha256(path)
-    if actual != expected:
-        raise RuntimeError(f"SHA256 mismatch for {path}: expected {expected}, actual {actual}")
-
-
 def download(name, expected, cache, *, url=None):
     path = cache / Path(name).name
     for cached in (path, cache.parent / path.name):
@@ -48,15 +43,7 @@ def download(name, expected, cache, *, url=None):
             verify(cached, expected)
             return cached
     print(f"Downloading {path.name}", flush=True)
-    request = Request(PACKAGE_URL + name if url is None else url,
-                      headers={"User-Agent": "virtio-villain-mshv"})
-    with tempfile.TemporaryDirectory(prefix=".download-", dir=cache) as temporary:
-        partial = Path(temporary) / path.name
-        with urlopen(request, timeout=30) as response, partial.open("wb") as stream:
-            shutil.copyfileobj(response, stream)
-        verify(partial, expected)
-        partial.replace(path)
-    return path
+    return fetch_url(PACKAGE_URL + name if url is None else url, path, expected=expected)
 
 
 def fetch(output):
@@ -88,7 +75,7 @@ def fetch(output):
             for name in ESP_COMPONENTS.values():
                 path = prepared / name
                 with path.open("rb") as stream:
-                    _validate_pe(stream, path.stat().st_size)
+                    validate_pe(stream, path.stat().st_size)
             shutil.copytree(root / "usr/share/licenses", prepared / "licenses")
             (prepared / "manifest.json").write_text(json.dumps({
                 "packages": PACKAGES,

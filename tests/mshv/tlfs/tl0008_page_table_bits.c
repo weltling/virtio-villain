@@ -9,7 +9,7 @@
  */
 #include <inttypes.h>
 
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static test_result_t check_table_bits(struct mshv_fixture *f, struct mshv_paging_fixture *tables)
 {

@@ -23,7 +23,7 @@
 #include <stdbool.h>
 #include <string.h>
 
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 enum {
     CONCURRENT_CYCLES = 64,

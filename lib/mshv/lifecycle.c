@@ -14,7 +14,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 #define IOCTL_ENTRY(request, targets, error) {request, #request, targets, error}
 

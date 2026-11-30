@@ -7,7 +7,7 @@
  * Requires child synthetic features configurable before initialization.
  * Check two child policies without comparing child CPUID with parent CPUID.
  */
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static test_result_t cpuid(struct mshv_fixture *f)
 {

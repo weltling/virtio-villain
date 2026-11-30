@@ -6,7 +6,7 @@
  * page not present. Valid low and high canonical aliases remain mapped.
  * Requires 4 KiB pages and x86-64 paging state access. No VP execution.
  */
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static test_result_t check_gva_range(struct mshv_fixture *f, struct mshv_paging_fixture *tables)
 {

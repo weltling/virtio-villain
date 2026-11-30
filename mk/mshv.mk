@@ -1,35 +1,53 @@
 # SPDX-License-Identifier: Apache-2.0
 TARGET ?= target
 SUITE_ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
-VV_ROOT ?= $(abspath $(SUITE_ROOT)/../virtio-villain)
+RIG_DIR ?=
+OFFLINE ?=
 KERNEL_CONFIGS ?=
 KERNEL_ARGS ?=
 
 .DEFAULT_GOAL := initramfs
 
-SUITE := $(CURDIR)
-SUITE_BUILD_GOALS = $(filter init initramfs kernel,$(MAKECMDGOALS)) \
+BOOTSTRAP = RIG_DIR="$(RIG_DIR)" PYTHONPATH="$(SUITE_ROOT)/lib/python" python3 -m mshv
+# Expanded by recipes after deps has run. Parsing never resolves or fetches rig.
+RIG_ROOT = $(shell $(BOOTSTRAP) path)
+RIG_PYTHON = PYTHONPATH="$(RIG_ROOT)/lib/python:$(SUITE_ROOT)/lib/python$(if $(PYTHONPATH),:$(PYTHONPATH))" python3
+RIG_BUILD_GOALS = $(filter init initramfs kernel,$(MAKECMDGOALS)) \
   $(if $(filter mshv mshv-initramfs,$(MAKECMDGOALS)),initramfs)
-ifneq ($(filter init initramfs kernel mshv mshv-initramfs,$(MAKECMDGOALS))$(if $(MAKECMDGOALS),,default),)
-include $(VV_ROOT)/lib/suite.mk
+RIG_BUILD_OVERRIDES := $(foreach variable,$(.VARIABLES),$(if $(filter command line,$(origin $(variable))),$(variable)))
+export RIG_BUILD_OVERRIDES
+ifneq ($(strip $(RIG_BUILD_OVERRIDES)),)
+export $(RIG_BUILD_OVERRIDES)
 endif
 
-mshv mshv-initramfs: initramfs
+deps:
+	@$(BOOTSTRAP) deps $(if $(OFFLINE),--offline)
 
-esp:
-	cd "$(SUITE_ROOT)" && python3 -m lib.esp --output "$(TARGET)/mshv-boot-inputs"
+init initramfs kernel mshv mshv-initramfs: rig-build
 
-openvmm-firmware:
-	cd "$(SUITE_ROOT)" && python3 -m lib.firmware --output "$(TARGET)/openvmm-firmware"
+rig-build: deps
+	+@cd "$(SUITE_ROOT)" && $(RIG_PYTHON) -m mshv.build $(or $(strip $(RIG_BUILD_GOALS)),initramfs)
+
+esp: deps
+	cd "$(SUITE_ROOT)" && $(RIG_PYTHON) -m mshv.esp --output "$(TARGET)/mshv-boot-inputs"
+
+openvmm-firmware: deps
+	cd "$(SUITE_ROOT)" && $(RIG_PYTHON) -m mshv.firmware --output "$(TARGET)/openvmm-firmware"
 
 clean:
-	python3 "$(VV_ROOT)/lib/python/villain/clean.py" --root "$(CURDIR)" "$(TARGET)"
+	@$(BOOTSTRAP) clean "$(TARGET)"
 
-selftest:
+clean-deps:
+	@$(BOOTSTRAP) clean-deps
+
+release: deps
+	@RIG_DIR="$(RIG_DIR)" $(RIG_PYTHON) -m rig.release "$(SUITE_ROOT)" "$(TARGET)/release"
+
+selftest: deps
 	python3 -m unittest discover -s selftest -p 'test_*.py'
 
 lint:
-	python3 -m flake8 run lib selftest
+	python3 -m flake8 run lib/python selftest
 
 help:
 	@echo "Targets:"
@@ -41,15 +59,20 @@ help:
 	@echo "  openvmm-firmware    Download and extract pinned public MSVM firmware"
 	@echo "  selftest            Run host tests without booting an appliance"
 	@echo "  lint                Run Python lint"
+	@echo "  deps                Fetch or validate the rig revision pinned in suite.toml"
 	@echo "  clean               Remove the entire selected output directory"
+	@echo "  clean-deps          Remove the managed rig checkouts in .deps"
+	@echo "  release             Pack the committed suite with the pinned rig into TARGET/release"
 	@echo "  help                Show this message"
 	@echo ""
 	@echo "Build variables:"
-	@echo "  VV_ROOT             Framework checkout (current: $(VV_ROOT))"
+	@echo "  RIG_DIR             Rig checkout to use instead of the pin, relative to this suite"
+	@echo "                      Export it so ./run uses the same checkout"
+	@echo "  OFFLINE=1           Validate the provisioned rig without fetching"
 	@echo "  MSHV_SOURCE         Required kernel source directory (current: $(or $(MSHV_SOURCE),not set))"
 	@echo "  TARGET              Output directory (default: target)"
 	@echo "  CC, CFLAGS, LDFLAGS  C compiler and build flags"
-	@echo "  V=1                 Print compiler commands in framework and kernel builds"
+	@echo "  V=1                 Print compiler commands in appliance and kernel builds"
 	@echo "  KERNEL_CONFIGS      Optional ordered config files or fragments"
 	@echo "                      Default: MSHV_SOURCE/Microsoft/configs/x86/mshv_defconfig"
 	@echo "                      Kconfig adjustments to the default are reported"
@@ -70,7 +93,8 @@ help:
 	@echo '  make openvmm-firmware'
 	@echo '  make kernel MSHV_SOURCE=/path/linux'
 	@echo '  make kernel MSHV_SOURCE=/path/linux KERNEL_CONFIGS="/path/base.config /path/extra.config" KERNEL_ARGS="--output /path/custom-kernel"'
-	@echo '  $(VV_ROOT)/build-kernel --help lists all generic kernel build options'
+	@echo '  PYTHONPATH="$$(PYTHONPATH=lib/python python3 -m mshv path)/lib/python" python3 -m rig.kernel --help'
+	@echo '                      lists all kernel build options'
 	@echo ""
 	@echo "Relative paths are resolved from this suite directory."
 	@echo "clean also removes cached boot components, kernel caches and saved results in TARGET."
@@ -78,4 +102,5 @@ help:
 	@echo "Use ./run --esp PATH to select another boot component directory."
 	@echo "Use ./run --help for execution options."
 
-.PHONY: init initramfs mshv mshv-initramfs kernel esp openvmm-firmware clean selftest lint help
+.PHONY: deps release rig-build init initramfs mshv mshv-initramfs kernel esp openvmm-firmware clean clean-deps \
+	selftest lint help

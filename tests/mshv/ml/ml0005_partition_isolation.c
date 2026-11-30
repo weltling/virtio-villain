@@ -12,7 +12,7 @@
  * uses another pattern. Closing descriptors does not prove complete
  * hypervisor resource reclamation.
  */
-#include "lib/mshv.h"
+#include "mshv/mshv.h"
 
 static test_result_t partition_isolation(struct mshv_fixture *survivor)
 {
