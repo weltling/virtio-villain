@@ -124,6 +124,31 @@ class ResultTests(unittest.TestCase):
                     self.assertIn("CONFIG_GCC_PLUGINS=y -> n", text)
                 self.assertTrue((root / "output/images/bzImage-x86_64").is_file())
 
+    def test_extra_config_is_applied_last_and_strict(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            source = root / "source"
+            source.mkdir()
+            (source / "Makefile").write_text(FIXTURE_MAKEFILE.replace(
+                '\tcp "$(KCONFIG_ALLCONFIG)" "$(O)/.config"\n',
+                '\tcp "$(KCONFIG_ALLCONFIG)" "$(O)/.config"\n'
+                '\tsed -i \'s/CONFIG_DROPPED=y/# CONFIG_DROPPED is not set/\' "$(O)/.config"\n'))
+            config, extra = root / "config", root / "extra"
+            config.write_text("CONFIG_A=y\nCONFIG_B=y\n")
+            extra.write_text("# CONFIG_A is not set\nCONFIG_C=y\n")
+            common = ["--source", str(source), "--cache-dir", str(root / "cache"),
+                      "--offline", "--arch", "x86_64", "--extra-config", str(extra)]
+            BUILD.build(parse_args([*common, "--config", str(config),
+                                    "--output", str(root / "plain")]))
+            requested = (root / "plain/x86_64/requested.config").read_text()
+            self.assertEqual(BUILD.config_values(requested),
+                             {"CONFIG_A": "n", "CONFIG_B": "y", "CONFIG_C": "y"})
+            extra.write_text("CONFIG_DROPPED=y\n")
+            with contextlib.redirect_stderr(io.StringIO()), \
+                    self.assertRaisesRegex(RuntimeError, "CONFIG_DROPPED=y -> n"):
+                BUILD.build(parse_args([*common, "--base-config", str(config),
+                                        "--output", str(root / "based")]))
+
     def test_strict_policy_changes_reuse_unchanged_kernel_inputs(self):
         for missing_required in (False, True):
             with self.subTest(missing_required=missing_required), \
@@ -588,6 +613,45 @@ class BuildTests(unittest.TestCase):
                 BUILD.build(args)
             self.assertEqual(users, ["consumer", "consumer"])
 
+    def test_suite_profile_layers_chunks_on_rig_base(self):
+        manifest, configs = BUILD.profile("aarch64")
+        self.assertEqual(configs, [BUILD.PROFILE / "common.config",
+                                   BUILD.PROFILE / "aarch64.config"])
+        self.assertIn("CONFIG_DMIID", BUILD.config_values(BUILD.merge_configs(configs)))
+        self.assertIn("sha256", manifest)
+        self.assertEqual(BUILD.fragments(), [
+            "efi", "hyperv", "memory", "pci", "platform", "userspace", "vfio"])
+        with tempfile.TemporaryDirectory() as work:
+            suite = Path(work)
+            (suite / "common.config").write_text("# CONFIG_VFIO_NOIOMMU is not set\n")
+            (suite / "manifest.json").write_text(
+                '{"revision": "s1", "fragments": ["pci", "vfio"]}')
+            manifest, configs = BUILD.profile("aarch64", suite)
+            chunks = BUILD.PROFILE / "fragments"
+            self.assertEqual(configs[2:], [
+                chunks / "pci/common.config", chunks / "pci/aarch64.config",
+                chunks / "vfio/common.config", suite / "common.config"])
+            self.assertEqual(manifest["revision"], "s1")
+            self.assertNotIn("fragments", manifest)
+            values = BUILD.config_values(BUILD.merge_configs(configs))
+            self.assertEqual(values["CONFIG_VFIO_NOIOMMU"], "n")
+            self.assertEqual(values["CONFIG_PCI_HOST_GENERIC"], "y")
+            (suite / "aarch64.config").write_text("# CONFIG_DMIID is not set\n")
+            with self.assertRaisesRegex(RuntimeError, "harness needs: CONFIG_DMIID=n"):
+                BUILD.profile("aarch64", suite)
+            (suite / "manifest.json").write_text('{"fragments": ["missing"]}')
+            with self.assertRaisesRegex(RuntimeError, "Unknown kernel fragment 'missing'"):
+                BUILD.profile("aarch64", suite)
+            with self.assertRaisesRegex(RuntimeError, "profile directory not found"):
+                BUILD.profile("aarch64", suite / "missing")
+
+    def test_chunks_keep_the_base(self):
+        for name in BUILD.fragments():
+            for arch in ("x86_64", "aarch64"):
+                with self.subTest(name=name, arch=arch), tempfile.TemporaryDirectory() as work:
+                    (Path(work) / "manifest.json").write_text(f'{{"fragments": ["{name}"]}}')
+                    BUILD.profile(arch, work)
+
     def test_cli_rejects_incomplete_or_invalid_requests(self):
         for args in (["--source", "src"], ["--git-url", "repo"],
                      ["--ref", "main"], ["--config", "config"],
@@ -600,6 +664,7 @@ class BuildTests(unittest.TestCase):
                      ["--sha256", "a" * 64],
                      ["--version", "7.3", "--sha256", "invalid"],
                      ["--archive", "input"], ["--url", "https://example.invalid/input"],
+                     ["--extra-config", "extra"],
                      ["--url", "file:///input", "--config", "config", "--output", "out"]):
             with self.subTest(args=args), mock.patch("sys.stderr"), \
                     self.assertRaises(SystemExit) as error:
