@@ -588,12 +588,6 @@ class BuildTests(unittest.TestCase):
                 BUILD.build(args)
             self.assertEqual(users, ["consumer", "consumer"])
 
-    def test_default_release_requires_a_profile_or_source(self):
-        with mock.patch("sys.stderr"), self.assertRaises(SystemExit) as error:
-            BUILD.parse_args(["--build-user", "rig-test", "--cache-dir", "/unused",
-                              "--config", "/unused", "--output", "/unused"])
-        self.assertEqual(error.exception.code, 2)
-
     def test_cli_rejects_incomplete_or_invalid_requests(self):
         for args in (["--source", "src"], ["--git-url", "repo"],
                      ["--ref", "main"], ["--config", "config"],

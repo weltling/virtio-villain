@@ -22,6 +22,7 @@ from rig.artifacts import sha256
 
 
 RELEASES_URL = "https://www.kernel.org/releases.json"
+PROFILE = Path(__file__).resolve().parents[3] / "kernel"
 RELEASE_VERSION = r"[1-9][0-9]*\.[0-9]+(?:\.[0-9]+)?"
 
 
@@ -36,6 +37,56 @@ def config_values(text):
         elif line.strip() and not line.startswith("#"):
             raise RuntimeError(f"Invalid configuration line: {line}")
     return values
+
+
+def _layer(directory, arch):
+    return [path for path in (directory / "common.config", directory / f"{arch}.config")
+            if path.is_file()]
+
+
+def fragments():
+    """Return the names of the optional config chunks Rig provides."""
+    return sorted(path.name for path in (PROFILE / "fragments").iterdir() if path.is_dir())
+
+
+def profile(arch, suite=None):
+    """Return the release manifest and config fragments of the profile.
+
+    The Rig base profile provides what the appliance harness needs and a
+    fallback release. A suite profile directory is layered on top. Its
+    manifest.json entries override the base and its fragments list
+    selects Rig chunks from kernel/fragments, applied in that order.
+    The suite common.config and ARCH.config come last. Chunks and suite
+    configs may add options and override chunk values but must not change
+    base values.
+    """
+    manifest = json.loads((PROFILE / "manifest.json").read_text())
+    base = _layer(PROFILE, arch)
+    if suite is None:
+        return manifest, base
+    suite = Path(suite).resolve()
+    if not suite.is_dir():
+        raise RuntimeError(f"Kernel profile directory not found: {suite}")
+    if (suite / "manifest.json").is_file():
+        manifest.update(json.loads((suite / "manifest.json").read_text()))
+    chunks = manifest.pop("fragments", [])
+    if not isinstance(chunks, list) or not all(isinstance(name, str) for name in chunks):
+        raise RuntimeError(f"{suite / 'manifest.json'} fragments must be a list of names")
+    layers = []
+    for name in chunks:
+        if name not in fragments():
+            raise RuntimeError(f"Unknown kernel fragment {name!r}. "
+                               f"Available: {', '.join(fragments())}")
+        layers += _layer(PROFILE / "fragments" / name, arch)
+    layers += _layer(suite, arch)
+    required = config_values(merge_configs(base))
+    added = config_values(merge_configs(layers))
+    changed = [f"{key}={added[key]}" for key in required
+               if key in added and added[key] != required[key]]
+    if changed:
+        raise RuntimeError(f"{suite} changes options the appliance harness needs: "
+                           f"{', '.join(changed)}. Use --config to replace the profile.")
+    return manifest, base + layers
 
 
 def merge_configs(paths):
@@ -107,8 +158,6 @@ def resolve_release(args, manifest):
                                "Use --pinned, --version with --sha256 or a local source.")
         release = latest_stable()
     elif selection == "pinned":
-        if not manifest:
-            raise RuntimeError("--pinned requires --profile-dir with a release manifest")
         release = {key: manifest[key] for key in
                    ("version", "sha256", "source_date_epoch")}
     elif selection == "version" and args.version:
@@ -236,12 +285,13 @@ def git_source(cache, url, ref):
 
 
 def build(args):
-    profile = args.profile_dir.resolve() if args.profile_dir is not None else None
-    manifest = json.loads((profile / "manifest.json").read_text()) if profile else {}
+    manifest, fragments = profile(args.arch, args.profile_dir)
     configs = ([args.base_config, *(args.config or [])] if args.base_config else
-               args.config or [profile / "common.config", profile / f"{args.arch}.config"])
+               args.config or fragments)
+    configs += args.extra_config or []
     requested = merge_configs(configs)
-    strict = merge_configs(args.config or []) if args.base_config else requested
+    strict = (merge_configs([*(args.config or []), *(args.extra_config or [])])
+              if args.base_config else requested)
     if not config_values(requested):
         raise RuntimeError("No configuration options were supplied")
     cache = args.cache_dir.resolve()
@@ -391,12 +441,16 @@ def parse_args(argv=None):
     parser.add_argument("--cache-dir", type=Path, required=True,
                         help="Writable source and download cache")
     parser.add_argument("--profile-dir", type=Path,
-                        help="Directory with common.config, ARCH.config and a release manifest")
+                        help="Suite profile with optional common.config, ARCH.config and "
+                        "manifest.json, layered on the Rig base profile")
     parser.add_argument("--build-user", required=True,
                         help="Reproducible kernel build user recorded in the image")
     parser.add_argument("--config", type=Path, action="append",
                         help="Config file or fragment. Repeat in order. "
                         "Later files override earlier values")
+    parser.add_argument("--extra-config", type=Path, action="append",
+                        help="Fragment applied after the profile or --config. "
+                        "Repeat in order")
     parser.add_argument("--base-config", type=Path,
                         help="Base config adapted by Kconfig with reported adjustments. "
                         "Explicit --config values remain strict and override the base")
@@ -420,16 +474,11 @@ def parse_args(argv=None):
     if args.ref and (args.ref.startswith("-") or re.search(r"\s", args.ref)):
         parser.error("--ref must be a branch, tag or commit without whitespace")
     custom = bool(args.source or args.git_url or args.archive or args.url)
-    if not args.profile_dir and not (args.config or args.base_config):
-        parser.error("supply --profile-dir or explicit --config or --base-config")
-    selected = custom or args.latest_stable or args.pinned or args.version
-    if not args.profile_dir and not selected:
-        parser.error("select a kernel source or supply --profile-dir with a default release")
     if not args.build_user.strip() or re.search(r"\s", args.build_user):
         parser.error("--build-user must be a nonempty name without whitespace")
     if custom and not (args.config or args.base_config):
         parser.error("custom sources require --config or --base-config")
-    if (custom or args.config or args.base_config) and not args.output:
+    if (custom or args.config or args.base_config or args.extra_config) and not args.output:
         parser.error("custom builds require --output")
     if args.version and not re.fullmatch(RELEASE_VERSION, args.version):
         parser.error("--version must be a released kernel version such as 7.2.12")
