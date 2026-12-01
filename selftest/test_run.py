@@ -4834,6 +4834,26 @@ def test_ring_plausible_rejects_a_broken_ring():
     assert FUZZ_MOD._blob_ring_plausible(blob) is False
 
 
+def test_fuzz_guest_builds_in_the_suite_root():
+    """The fuzz guest build works when run-fuzz starts elsewhere."""
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    calls = []
+
+    def make(command, **kwargs):
+        calls.append(kwargs.get("cwd"))
+        return subprocess.CompletedProcess(command, 1, "", "stop")
+
+    args = SimpleNamespace(vmm=sys.executable, blobs=[])
+    with patch.object(FUZZ_MOD.subprocess, "run", side_effect=make):
+        try:
+            FUZZ_MOD.cmd_replay(args)
+        except SystemExit as error:
+            assert "Build failed" in str(error.code)
+    assert calls == [FUZZ_MOD._SCRIPT_DIR]
+
+
 def test_fuzz_without_vmm_errors_clearly():
     """A real run still requires --vmm and says so."""
     r = subprocess.run([sys.executable, RUN_FUZZ, "fuzz", "-n", "1"],
