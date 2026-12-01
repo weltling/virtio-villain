@@ -545,7 +545,7 @@ def launch(appliance, args, selected, descriptions=None):
 
 
 def parse_args(appliance, argv):
-    parser = argparse.ArgumentParser(description=f"{appliance.name} appliance",
+    parser = argparse.ArgumentParser(description=f"{appliance.name} appliance suite",
                                      allow_abbrev=False)
     parser.add_argument("tests", nargs="*", help="Test IDs in any letter case. Defaults to all.")
     listing = parser.add_mutually_exclusive_group()
@@ -553,14 +553,14 @@ def parse_args(appliance, argv):
     listing.add_argument("--list-tsv", action="store_true",
                          help="Show the complete tab separated test catalog")
     parser.add_argument("--build", action="store_true",
-                        help="Build the appliance executable and initramfs before execution")
+                        help="Build the suite executable and initramfs before execution")
     parser.add_argument("--build-dir", type=Path,
-                        help="Build output root, relative to the source directory")
+                        help="Suite output root, relative to the suite source directory")
     parser.add_argument("-c", "--console", action="store_true",
                         help="Stream VM output directly to stdout (runs serially)")
     parser.add_argument("--binary", type=Path, default=appliance.binary)
     parser.add_argument("--kernel", type=Path, default=appliance.kernel,
-                        help="Kernel image override; defaults to the configured kernel image")
+                        help="Kernel image override; defaults to the suite image when configured")
     parser.add_argument("--initramfs", type=Path, default=appliance.initramfs)
     parser.add_argument("--control", help="External watchdog/recovery control executable")
     parser.add_argument("--timeout", type=float, default=120)
