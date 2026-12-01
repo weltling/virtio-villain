@@ -3,6 +3,7 @@
 """Host sidecar protocol checks without launching a VMM."""
 
 from pathlib import Path
+import importlib.util
 import subprocess
 import sys
 import tempfile
@@ -13,6 +14,12 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib/python"))
 from villain import msix_host  # noqa: E402
+
+sidecar_spec = importlib.util.spec_from_file_location(
+    "net_pause", Path(__file__).resolve().parent.parent
+    / "tests/net/n0203_tx_pause_resume.py")
+net_pause = importlib.util.module_from_spec(sidecar_spec)
+sidecar_spec.loader.exec_module(net_pause)
 
 
 class HostTests(unittest.TestCase):
@@ -116,6 +123,40 @@ class HostTests(unittest.TestCase):
             msix_host.restore_mapping(self.ctx)
         control.assert_called_once_with(self.ctx, "pulse-save-restore")
         token.assert_called_once_with(self.ctx, "vv-msix-restored")
+
+    def test_net_pause_acknowledges_only_after_host_action(self):
+        events = []
+        with mock.patch.object(net_pause, "wait_ready"), \
+                mock.patch.object(net_pause, "wait_phase",
+                                  side_effect=lambda ctx, marker:
+                                  events.append(marker) or True), \
+                mock.patch.object(net_pause, "pause_resume",
+                                  side_effect=lambda ctx: events.append("pause")), \
+                mock.patch.object(net_pause, "write_token",
+                                  side_effect=lambda ctx, token: events.append(token)):
+            net_pause.run(self.ctx)
+        self.assertEqual(events, [
+            "vv-net-pause-ready", "pause", "vv-net-pause-done",
+        ])
+
+    def test_net_pause_failure_does_not_acknowledge(self):
+        with mock.patch.object(net_pause, "wait_ready"), \
+                mock.patch.object(net_pause, "wait_phase", return_value=True), \
+                mock.patch.object(net_pause, "pause_resume",
+                                  side_effect=RuntimeError("resume failed")), \
+                mock.patch.object(net_pause, "write_token") as token:
+            with self.assertRaisesRegex(RuntimeError, "resume failed"):
+                net_pause.run(self.ctx)
+        token.assert_not_called()
+
+    def test_net_pause_requires_ready_guest(self):
+        with mock.patch.object(net_pause, "wait_ready"), \
+                mock.patch.object(net_pause, "wait_phase", return_value=False), \
+                mock.patch.object(net_pause, "pause_resume") as pause, \
+                mock.patch.object(net_pause, "write_token") as token:
+            net_pause.run(self.ctx)
+        pause.assert_not_called()
+        token.assert_not_called()
 
 
 if __name__ == "__main__":
