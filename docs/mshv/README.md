@@ -223,7 +223,7 @@ is an error, not a download trigger.
 Use `--firmware PATH` to select a local file explicitly. `--offline`
 forbids network access and permits installed firmware or the last verified
 cached release. The cache is under
-`target/virtio-villain/firmware` in the suite directory.
+`target/firmware` in the suite directory.
 Online fallback checks for the latest release. Download failures do not
 silently select an older version.
 

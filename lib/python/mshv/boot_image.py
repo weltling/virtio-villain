@@ -11,7 +11,7 @@ from . import TAG
 
 ROOT = Path(__file__).resolve().parents[3]
 FIRMWARE = boot.CLOUD_HYPERVISOR_FIRMWARE
-FIRMWARE_CACHE = Path("target/virtio-villain/firmware")
+FIRMWARE_CACHE = Path("target/firmware")
 IMAGE_TOOLS = boot.IMAGE_TOOLS
 LABEL = "MSHVBOOT"
 TITLE = "MSHV nested Hyper-V appliance"

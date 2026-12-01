@@ -121,7 +121,7 @@ class FirmwareTests(unittest.TestCase):
                     self.assertEqual(boot_image.resolve_firmware(offline=offline), selected)
                     fetch.assert_called_once_with(
                         "cloud-hypervisor/edk2", "CLOUDHV.fd",
-                        root / "target/virtio-villain/firmware", offline=offline)
+                        root / "target/firmware", offline=offline)
 
     def test_standalone_builder_passes_override_and_offline_policy(self):
         with tempfile.TemporaryDirectory() as work:
