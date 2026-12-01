@@ -63,8 +63,8 @@ without Rig.
 
 | Path | Contents |
 | --- | --- |
-| `include/rig` | Public C headers: result types, diagnostics, test registration and command line options |
-| `lib` | Shared appliance C sources: PID 1 startup and the test registry runner |
+| `include/rig` | Public C headers: result types, diagnostics, test registration, command line options and the guest library |
+| `lib` | Shared appliance C sources: PID 1 startup, the test registry runner and the optional guest library |
 | `lib/python/rig` | Python library |
 | `kernel` | Base kernel profile and the optional chunks in `kernel/fragments` |
 | `docs` | Detailed documentation |
@@ -269,6 +269,22 @@ selected IDs separated by `+`. Run IDs may contain letters, digits, `_` and
 for guests with their own runner.
 `include/rig/cmdline.h` reads `/proc/cmdline` and extracts `key=value`
 options for such guests.
+
+### Guest library
+
+Optional helpers for tests that drive devices from the guest. A suite
+includes the headers it needs and compiles the listed sources itself.
+
+| Header | Source | Provides |
+| --- | --- | --- |
+| `rig/util.h` | | Locked page allocation, physical addresses, RAM ranges, `rig_log` and `rig_die` |
+| `rig/mmio.h` | | MMIO accessors that keep the access width |
+| `rig/pci.h` | `lib/pci.c` | PCI config space, capabilities and BAR mapping through sysfs |
+| `rig/vfio.h` | | The VFIO userspace ABI subset the library uses |
+| `rig/irq.h` | `lib/irq.c` | MSI-X observation through VFIO without an IOMMU |
+
+Compile these sources and every source that includes `rig/util.h` with
+`-DRIG_TAG='"tag"'`. Log lines and diagnostics carry that tag.
 
 ## Result and process contract
 
