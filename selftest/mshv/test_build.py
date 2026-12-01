@@ -41,7 +41,7 @@ def install_suite(root):
             shutil.copyfile(source, package / source.name)
     install_shared_files(root)
     (root / "kernel").mkdir(exist_ok=True)
-    for source in (ROOT / "kernel").glob("*.config"):
+    for source in (*(ROOT / "kernel").glob("*.config"), ROOT / "kernel/manifest.json"):
         destination = root / "kernel" / source.name
         if not destination.exists():
             shutil.copyfile(source, destination)
@@ -67,37 +67,31 @@ def install_build_fixture(root, framework):
 
 
 class KernelConfigTests(unittest.TestCase):
-    def test_x86_fragments_preserve_required_appliance_options(self):
-        fragments = [
-            {line for line in (ROOT / "kernel" / name).read_text().splitlines()
-             if line.startswith("CONFIG_")}
-            for name in ("common.config", "x86_64.config")]
-        common, x86 = fragments
-        self.assertTrue(common.isdisjoint(x86))
-        self.assertEqual(x86, {
-            "CONFIG_EFI_HANDOVER_PROTOCOL=y", "CONFIG_SERIAL_8250_CONSOLE=y",
-            "CONFIG_DMI=y", "CONFIG_DMIID=y"})
-        self.assertEqual(common | x86, {
+    @staticmethod
+    def effective(arch):
+        from rig import kernel
+        _, configs = kernel.profile(arch, ROOT / "kernel")
+        return {f"{key}={value}" for key, value in
+                kernel.config_values(kernel.merge_configs(configs)).items()}
+
+    def test_x86_profile_preserves_required_appliance_options(self):
+        self.assertEqual(self.effective("x86_64"), {
             "CONFIG_64BIT=y", "CONFIG_MSHV_ROOT=y", "CONFIG_HYPERV=y",
             "CONFIG_HYPERV_VMBUS=y", "CONFIG_EFI_STUB=y",
             "CONFIG_EFI_HANDOVER_PROTOCOL=y", "CONFIG_BLK_DEV_INITRD=y",
             "CONFIG_RD_GZIP=y", "CONFIG_BINFMT_ELF=y",
             "CONFIG_SERIAL_8250_CONSOLE=y", "CONFIG_DEVTMPFS=y",
-            "CONFIG_PROC_FS=y", "CONFIG_SYSFS=y", "CONFIG_DMI=y", "CONFIG_DMIID=y"})
+            "CONFIG_PROC_FS=y", "CONFIG_SYSFS=y", "CONFIG_DMI=y", "CONFIG_DMIID=y",
+            "CONFIG_PRINTK=y", "CONFIG_TTY=y", "CONFIG_X86_64=y", "CONFIG_SERIAL_8250=y"})
 
-    def test_arm64_fragment_requires_4k_pages_without_x86_boot_options(self):
-        common, arm = [
-            {line for line in (ROOT / "kernel" / name).read_text().splitlines()
-             if line.startswith("CONFIG_")}
-            for name in ("common.config", "aarch64.config")]
-        self.assertTrue(common.isdisjoint(arm))
+    def test_arm64_profile_requires_4k_pages_without_x86_boot_options(self):
+        arm = self.effective("aarch64")
         self.assertTrue({
             "CONFIG_ARM64=y", "CONFIG_ARM64_4K_PAGES=y", "CONFIG_EFI=y",
             "CONFIG_ACPI=y", "CONFIG_SERIAL_AMBA_PL011=y",
-            "CONFIG_SERIAL_AMBA_PL011_CONSOLE=y"}.issubset(arm))
-        self.assertIn("CONFIG_MSHV_ROOT=y", common | arm)
-        self.assertNotIn("CONFIG_EFI_HANDOVER_PROTOCOL=y", common | arm)
-        self.assertNotIn("CONFIG_SERIAL_8250_CONSOLE=y", common | arm)
+            "CONFIG_SERIAL_AMBA_PL011_CONSOLE=y", "CONFIG_MSHV_ROOT=y"}.issubset(arm))
+        self.assertNotIn("CONFIG_EFI_HANDOVER_PROTOCOL=y", arm)
+        self.assertNotIn("CONFIG_SERIAL_8250_CONSOLE=y", arm)
 
 
 @unittest.skipUnless(shutil.which("make"), "Make required for build checks")
@@ -253,14 +247,18 @@ class BuildTests(unittest.TestCase):
             record = root / "kernel-command.json"
             install_build_fixture(root, framework)
             builder = framework / "lib/python/rig/kernel.py"
+            real = str(RIG / "lib/python/rig/kernel.py")
             builder.write_text(
                 "import json, os, runpy, sys\n"
                 "from pathlib import Path\n"
-                f"Path({str(record)!r}).write_text(json.dumps("
+                "if __name__ != '__main__':\n"
+                f"    globals().update(runpy.run_path({real!r}))\n"
+                "else:\n"
+                f"    Path({str(record)!r}).write_text(json.dumps("
                 "{'rustc': os.environ.get('RUSTC'), 'argv': sys.argv[1:]}))\n"
-                "for name in ('MAKEFLAGS', 'MAKEOVERRIDES'):\n"
-                "    os.environ.pop(name, None)\n"
-                f"runpy.run_path({str(RIG / 'lib/python/rig/kernel.py')!r}, run_name='__main__')\n")
+                "    for name in ('MAKEFLAGS', 'MAKEOVERRIDES'):\n"
+                "        os.environ.pop(name, None)\n"
+                f"    runpy.run_path({real!r}, run_name='__main__')\n")
             base, fragment, rust = (root / name for name in (
                 "base.config", "fragment.config", "rust.config"))
             base.write_text(config.read_text() + "CONFIG_FIXTURE=m\n")
@@ -299,9 +297,12 @@ class BuildTests(unittest.TestCase):
                     default_config = not any(
                         arg.startswith("KERNEL_CONFIGS=") and arg.split("=", 1)[1].strip()
                         for arg in overrides)
-                    expected_configs = ([root / "kernel/common.config",
-                                         root / "kernel/x86_64.config"]
-                                        if default_config else configs)
+                    profile = [RIG / "kernel/common.config", RIG / "kernel/x86_64.config",
+                               RIG / "kernel/fragments/hyperv/common.config",
+                              RIG / "kernel/fragments/efi/common.config",
+                              RIG / "kernel/fragments/efi/x86_64.config",
+                              root / "kernel/common.config"]
+                    expected_configs = profile if default_config else configs
                     self.assertEqual([
                         arguments[index + 1] for index, argument in enumerate(arguments)
                         if argument == "--config"], [str(path) for path in expected_configs])

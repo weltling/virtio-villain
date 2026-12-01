@@ -4,6 +4,7 @@
 import os
 from pathlib import Path
 import shlex
+from rig import kernel as rig_kernel
 from rig.build import BuildSpec
 from .sources import build_sources
 
@@ -23,8 +24,8 @@ def kernel(context):
     command = ["--source", source, "--arch", KERNEL_ARCH]
     if not configs:
         command.extend(["--base-config", source / "Microsoft/configs/x86/mshv_defconfig"])
-        configs = [str(context.root / "kernel/common.config"),
-                   str(context.root / f"kernel/{KERNEL_ARCH}.config")]
+        _, profile = rig_kernel.profile(KERNEL_ARCH, context.root / "kernel")
+        configs = [str(path) for path in profile]
     for config in configs:
         command.extend(["--config", config])
     command.extend([
