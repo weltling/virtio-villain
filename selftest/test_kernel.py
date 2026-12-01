@@ -41,8 +41,8 @@ def environment():
 class ProfileTests(unittest.TestCase):
     def test_bundled_profiles_enable_acpi_pci_hotplug(self):
         for arch in ("x86_64", "aarch64"):
-            values = kernel.config_values(kernel.merge_configs([
-                ROOT / "kernel/common.config", ROOT / f"kernel/{arch}.config"]))
+            _, configs = kernel.profile(arch, ROOT / "kernel")
+            values = kernel.config_values(kernel.merge_configs(configs))
             required = ("CONFIG_ACPI", "CONFIG_HOTPLUG_PCI", "CONFIG_HOTPLUG_PCI_ACPI")
             if arch == "aarch64":
                 required += ("CONFIG_EFI",)
@@ -72,10 +72,10 @@ class EntryPointTests(unittest.TestCase):
                     'cp "$(KCONFIG_ALLCONFIG)" "$(O)/.config"\n'
                     '\tprintf "%s" "$(KBUILD_BUILD_USER)" > "$(O)/user"\n'))
             output = root / "output"
+            _, configs = kernel.profile("x86_64", ROOT / "kernel")
             subprocess.run([
                 str(ROOT / "build-kernel"), "--source", str(source),
-                "--config", str(ROOT / "kernel/common.config"),
-                "--config", str(ROOT / "kernel/x86_64.config"),
+                *(argument for path in configs for argument in ("--config", str(path))),
                 "--output", str(output), "--cache-dir", str(root / "cache"),
                 "--offline", "--arch", "x86_64", "--jobs", "1"],
                 check=True, capture_output=True, text=True, env=environment(), timeout=30)
