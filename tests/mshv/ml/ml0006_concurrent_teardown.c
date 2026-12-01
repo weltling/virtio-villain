@@ -114,7 +114,7 @@ stop:
     atomic_store(&w.stop, true);
     rc = pthread_join(thread, NULL);
     if (rc != 0) {
-        printf("vv-fail %s:%d: pthread_join A worker: expected 0, actual %d (%s)\n",
+        printf(RIG_TAG "-fail %s:%d: pthread_join A worker: expected 0, actual %d (%s)\n",
                __FILE__, __LINE__, rc, strerror(rc));
         return TEST_FAIL;
     }

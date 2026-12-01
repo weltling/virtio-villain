@@ -28,8 +28,10 @@ ESP_COMPONENTS = {
 SHARED_CMDLINE = (
     "console=ttyS0,115200 rdinit=/init panic=-1 loglevel=3 "
     f"{appliance.host_shutdown_option(TAG)} {appliance.smbios_selection_option(TAG)}")
-BEFORE_LINUX = "  echo VV-BOOT-GRUB\n"
-AFTER_LINUX = "  echo VV-BOOT-LINUX\n"
+# Boot progress uses the diagnostic tag so it never resembles a protocol record.
+BOOT = f"{TAG}-boot"
+BEFORE_LINUX = f"  echo {BOOT}-grub\n"
+AFTER_LINUX = f"  echo {BOOT}-linux\n"
 # Start Hyper-V through HvLoader, which returns to GRUB to boot Linux as the root partition.
 HYPERV_CHAINLOAD = (
     "  search --no-floppy --set=root --file /HvLoader.efi\n"
@@ -38,16 +40,16 @@ HYPERV_CHAINLOAD = (
     "MSHV_X2APIC_POLICY=ENABLE "
     "MSHV_LOAD_OPTION=INCLUDETRACEMETADATA=1 MSHV_FORCE_NESTED=TRUE; then\n"
     "    if boot; then\n"
-    "      echo VV-BOOT-HYPERV-LOADER-SUCCESS\n"
+    f"      echo {BOOT}-hyperv-loader-success\n"
     "    else\n"
-    "      echo VV-BOOT-ERROR hyper-v-loader\n"
+    f"      echo {BOOT}-error hyper-v-loader\n"
     "      halt\n"
     "    fi\n"
     "  else\n"
-    "    echo VV-BOOT-ERROR chainloader\n"
+    f"    echo {BOOT}-error chainloader\n"
     "    halt\n"
     "  fi\n"
-    "  echo VV-BOOT-HYPERV-RETURNED\n"
+    f"  echo {BOOT}-hyperv-returned\n"
 )
 
 
@@ -98,7 +100,7 @@ def main():
                         help="Suite output root containing the selected build artifacts")
     parser.add_argument("--cmdline", default=(
         "console=ttyS0,115200 rdinit=/init panic=-1 loglevel=7 "
-        "no5lvl intel_iommu=off amd_iommu=off vv.run=image-probe vv.tests=ML0001"))
+        f"no5lvl intel_iommu=off amd_iommu=off {TAG}.run=image-probe {TAG}.tests=ML0001"))
     parser.add_argument("--esp", type=Path, required=True,
                         help="Directory containing extracted boot components")
     parser.add_argument("--firmware", type=Path,

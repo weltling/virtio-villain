@@ -3,5 +3,5 @@
 
 # Names the guest and the host exchange. They match RIG_TAG in mshv/mshv.h
 # and protocol_prefix in bin/mshv.c.
-TAG = "vv"
+TAG = "mshv"
 PROTOCOL_PREFIX = "MSHV"

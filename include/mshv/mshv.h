@@ -7,7 +7,7 @@
 #include <linux/types.h>
 #include <sys/ioctl.h>
 /* Diagnostic and command line tag shared with the host, mshv.TAG. */
-#define RIG_TAG "vv"
+#define RIG_TAG "mshv"
 #include "rig/appliance.h"
 
 #if !defined(__x86_64__)

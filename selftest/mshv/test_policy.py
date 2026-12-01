@@ -511,7 +511,7 @@ class PolicyTests(unittest.TestCase):
                     "--com1", "stderr",
                     "--uefi", "firmware=/shared/firmware.fd,console=com1",
                     "--disk", "file:/shared/boot.img,ro",
-                    "--smbios", f"type=1,serial={serial},version=vv:-1-ML0001,sku=ML0001",
+                    "--smbios", f"type=1,serial={serial},version=mshv:-1-ML0001,sku=ML0001",
                     "--guest-shutdown-action", "exit", "--guest-reset-action", "exit",
                     "--guest-crash-action", "exit:1", "--nested-virt",
                     "--pcie-root-complex", "rc0,segment=1"],

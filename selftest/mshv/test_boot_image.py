@@ -27,7 +27,7 @@ from rig.artifacts import sha256  # noqa: E402
 from rig.initramfs import archive as initramfs_archive  # noqa: E402
 from mshv.suite import create  # noqa: E402
 
-from mshv import boot_image  # noqa: E402
+from mshv import PROTOCOL_PREFIX, boot_image  # noqa: E402
 
 
 def load_policy(root):
@@ -204,16 +204,20 @@ class BootImageTests(unittest.TestCase):
             "--serial", "tty", "--console", "off",
             "--disk", "path=/shared/boot.img,image_type=raw,readonly=on",
             "--platform",
-            "system_serial_number=launcher-test,system_version=vv:,system_sku_number=ML001+MR001"])
+            "system_serial_number=launcher-test,system_version=mshv:,"
+            "system_sku_number=ML001+MR001"])
 
     def test_grub_chain_and_command_line(self):
-        config = boot_image.grub_config("vv.run=token vv.tests=ML001 rdinit=/init")
+        config = boot_image.grub_config("mshv.run=token mshv.tests=ML001 rdinit=/init")
         self.assertIn("chainloader /HvLoader.efi lxhvloader.dll", config)
         self.assertIn(r"MSHV_ROOT=\\Windows", config)
         self.assertIn("MSHV_FORCE_NESTED=TRUE", config)
         self.assertIn("if boot; then", config)
-        self.assertIn("VV-BOOT-ERROR hyper-v-loader", config)
-        self.assertIn("linux /boot/vmlinuz vv.run=token vv.tests=ML001 rdinit=/init", config)
+        self.assertIn("mshv-boot-error hyper-v-loader", config)
+        echoed = [line.split("echo ", 1)[1] for line in config.splitlines() if "echo " in line]
+        self.assertTrue(echoed)
+        self.assertFalse([line for line in echoed if line.startswith(PROTOCOL_PREFIX + "-")])
+        self.assertIn("linux /boot/vmlinuz mshv.run=token mshv.tests=ML001 rdinit=/init", config)
         self.assertIn("initrd /boot/initramfs.cpio.gz", config)
 
     @unittest.skipUnless(all(shutil.which(tool) for tool in boot_image.IMAGE_TOOLS),
@@ -239,15 +243,16 @@ class BootImageTests(unittest.TestCase):
                 "f'path={firmware.parent / \"boot.img\"},image_type=raw,readonly=on'\n"
                 "platform = sys.argv[sys.argv.index('--platform') + 1]\n"
                 "options = dict(word.split('=', 1) for word in platform.split(','))\n"
-                "assert options['system_version'].startswith('vv:')\n"
-                "token = options['system_serial_number'] + options['system_version'][3:]\n"
+                "assert options['system_version'].startswith('mshv:')\n"
+                "token = (options['system_serial_number']\n"
+                "         + options['system_version'].split(':', 1)[1])\n"
                 "name = options['system_sku_number'].replace('+', ',')\n"
                 "print(f'MSHV-BEGIN {token} mshv-uapi-v1')\n"
                 "print(f'MSHV-RUN {token} {name}')\n"
                 "print(f'MSHV-RESULT {token} {name} PASS')\n"
                 "print(f'MSHV-SUMMARY {token} 1 0 0 0')\n"
                 "print(f'MSHV-END {token} 0')\n"
-                "print(f'vv-appliance-stop {token}', flush=True)\n"
+                "print(f'mshv-appliance-stop {token}', flush=True)\n"
                 "signal.pause()\n")
             vmm.chmod(0o755)
             for mode in ("default", "build-dir", "output"):

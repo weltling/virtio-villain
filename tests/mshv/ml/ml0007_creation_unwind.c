@@ -113,7 +113,7 @@ static test_result_t creation_unwind(struct mshv_fixture *b)
     result = TEST_PASS;
 out:
     if (setrlimit(RLIMIT_NOFILE, &saved) != 0) {
-        printf("vv-fail %s:%d: final restore RLIMIT_NOFILE soft=%ju hard=%ju: "
+        printf(RIG_TAG "-fail %s:%d: final restore RLIMIT_NOFILE soft=%ju hard=%ju: "
                "actual -1 errno=%d (%s)\n",
                __FILE__, __LINE__, (uintmax_t)saved.rlim_cur, (uintmax_t)saved.rlim_max,
                errno, strerror(errno));

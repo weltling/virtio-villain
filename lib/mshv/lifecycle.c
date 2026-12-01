@@ -131,7 +131,7 @@ test_result_t mshv_check_fd(int fd, const char *operation, ...)
     }
     if (flags >= 0 && (flags & FD_CLOEXEC))
         return TEST_PASS;
-    printf("vv-fail %s:%d: ", __FILE__, __LINE__);
+    printf(RIG_TAG "-fail %s:%d: ", __FILE__, __LINE__);
     va_list args;
     va_start(args, operation);
     vprintf(operation, args);
