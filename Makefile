@@ -133,6 +133,15 @@ deps:
 
 $(OBJS) $(FUZZ_OBJS) $(PERF_OBJS) selftest/test_lib: | deps
 
+# Rewritten only when the Rig commit, tracked changes or path differ, so
+# switching Rig recompiles every object.
+RIG_STAMP = $(OBJDIR)/rig-revision.json
+$(RIG_STAMP): FORCE | deps
+	@mkdir -p $(OBJDIR)
+	$(Q)$(RIG_PYTHON) -m rig.revision record "$(OBJDIR)"
+
+$(OBJS) $(FUZZ_OBJS) $(PERF_OBJS): $(RIG_STAMP)
+
 clean:
 	@$(BOOTSTRAP) clean "$(TARGET)" "$(OBJDIR)" \
 	  selftest/test_lib selftest/test_irq selftest/cloud-hypervisor
@@ -238,4 +247,4 @@ help:
 	@echo "clean removes TARGET, custom object outputs and host test binaries."
 	@echo "Caches and results inside those output directories are removed too."
 
-.PHONY: deps release init fuzz perf initramfs fuzz-initramfs perf-initramfs clean clean-deps selftest flake8 flake8-deps-check help guest-kernel
+.PHONY: FORCE deps release init fuzz perf initramfs fuzz-initramfs perf-initramfs clean clean-deps selftest flake8 flake8-deps-check help guest-kernel
