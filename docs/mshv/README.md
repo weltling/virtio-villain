@@ -80,7 +80,8 @@ The default kernel config is `Microsoft/configs/x86/mshv_defconfig` under
 toolchain. Each changed value is reported with its effective value.
 Required appliance options remain strict, including MSHV root partition
 support, EFI handover, initramfs support and the serial console.
-These requirements are layered from `kernel/common.config` and
+These requirements come from the Rig base profile, the Rig `hyperv` chunk
+selected in `kernel/manifest.json` and `kernel/common.config` and
 `kernel/x86_64.config`.
 If using an existing kernel, omit `kernel` and `MSHV_SOURCE`
 from the build command. Add `--kernel /path/to/bzImage` to each run command.
@@ -255,7 +256,8 @@ Build the initramfs with the selected Rig checkout. The shared image requires it
 
 The suite currently builds and runs x86_64 appliances only.
 `kernel/aarch64.config` provides an ARM64 fragment for kernel configuration
-preparation. It requires 4 KiB pages for MSHV and selects the PL011 console.
+preparation. With the Rig base profile it requires 4 KiB pages for MSHV and
+selects the PL011 console.
 It does not enable ARM64 appliance builds or execution.
 
 `make init` builds the static test executable. `make initramfs` builds and
@@ -310,13 +312,16 @@ make kernel MSHV_SOURCE=/path/to/linux \
 ```
 
 `KERNEL_ARGS` adds generic kernel builder options after the standard
-arguments. Use a new output directory when changing the source, config or
+arguments. `--extra-config PATH` in `KERNEL_ARGS` changes single options
+on top of the default MSHV config. Use a new output directory when changing the source, config or
 toolchain. The builder rejects changed inputs in an existing output
 directory. Set `V=1` to print build commands.
 
 Kernel builds use `RUSTC=false` by default. For a compatible configuration
 requiring Rust, pass `RUSTC=rustc` or another compiler command to Make.
 Use `PYTHONPATH="$(PYTHONPATH=lib/python python3 -m mshv path)/lib/python" python3 -m rig.kernel --help` for all kernel builder options.
+The Rig [kernel build documentation](https://github.com/weltling/rig/blob/main/docs/kernel.md)
+describes profiles, chunks and configuration checks.
 
 Custom configurations must include MSHV root partition support and the
 features needed to boot the test initramfs. These include `CONFIG_MSHV_ROOT=y`,
