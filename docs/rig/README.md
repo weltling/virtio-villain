@@ -22,7 +22,7 @@ no files of any suite.
 | `lib/python/NAME/__main__.py` | `deps`, `path`, `clean` and `clean-deps` commands |
 | `bin` | C programs installed into the appliance |
 | `tests` | Test sources and sidecars |
-| `kernel` | Kernel configuration fragments |
+| `kernel` | Suite kernel profile and the Rig chunks it selects in `manifest.json` |
 | `selftest` | Host tests of the suite |
 | `target` | Build output, ignored by Git |
 | `.deps/rig/REVISION` | Managed Rig checkouts, ignored by Git |
@@ -66,6 +66,8 @@ without Rig.
 | `include/rig` | Public C headers: result types, diagnostics, test registration and command line options |
 | `lib` | Shared appliance C sources: PID 1 startup and the test registry runner |
 | `lib/python/rig` | Python library |
+| `kernel` | Base kernel profile and the optional chunks in `kernel/fragments` |
+| `docs` | Detailed documentation |
 | `Makefile` | Appliance link rule, host tests and lint |
 | `selftest` | Host tests |
 
@@ -160,7 +162,7 @@ prepare generated inputs and build a kernel. `rig.build.main(spec)` performs
 the requested actions given on its command line. Pass all goals of one Make
 invocation to a single call so they share one build. Command line variables
 named in `RIG_BUILD_OVERRIDES` override the build defaults. Appliance
-sources are linked with the guest harness in `guest`, and `include` is on
+sources are linked with the guest harness in `lib`, and `include` is on
 the include path.
 
 `BuildContext.build_kernel` runs `rig.kernel` and records the produced image
@@ -203,12 +205,14 @@ firmware.
 PYTHONPATH=/path/to/rig/lib/python python3 -m rig.kernel --help
 ```
 
-The builder merges ordered config files and fragments. Later values override
-earlier ones. Explicit configs are checked strictly. A base config may be
-adapted by Kconfig, and each adjustment is reported. `--cache-dir` and
-`--build-user` are required. `--profile-dir` selects a directory with
-`common.config`, `ARCH.config` and a `manifest.json` release pin for builds
-that do not supply their own configs and source.
+The builder layers the Rig base profile, the chunks a suite selects and the
+suite profile given with `--profile-dir`. Later values override earlier ones,
+but nothing may change a base option. `--config` replaces the profile and
+`--extra-config` adds fragments last. Requested values are checked strictly.
+A base config may be adapted by Kconfig, and each adjustment is reported.
+`--cache-dir` and `--build-user` are required. See
+[kernel builds](docs/kernel.md) for sources, profiles, offline use and
+outputs.
 
 ## Guest harness
 
