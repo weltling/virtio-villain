@@ -18,7 +18,7 @@ static test_result_t test_scsi_events_missed(struct virtio_dev *dev,
     if (!scsi_feature_offered(dev, VIRTIO_SCSI_F_HOTPLUG))
         TSKIP("hot plug feature not offered");
 
-    struct virtio_scsi_event *ev = vv_alloc_pages(1);
+    struct virtio_scsi_event *ev = rig_alloc_pages(1);
     uint16_t before = vr->used->idx;
 
     /* Arm with no buffer posted so the hot add event is dropped. */

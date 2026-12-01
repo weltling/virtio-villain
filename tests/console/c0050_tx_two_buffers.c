@@ -11,8 +11,8 @@
 static test_result_t test_console_tx_batch(struct virtio_dev *dev,
                                            struct vring *vr)
 {
-    uint8_t *buf1 = vv_alloc_pages(1);
-    uint8_t *buf2 = vv_alloc_pages(1);
+    uint8_t *buf1 = rig_alloc_pages(1);
+    uint8_t *buf2 = rig_alloc_pages(1);
 
     memcpy(buf1, "hello\n", 6);
     memcpy(buf2, "world\n", 6);

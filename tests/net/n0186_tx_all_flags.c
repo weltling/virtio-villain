@@ -11,7 +11,7 @@
 static test_result_t test_net_tx_all_flags(struct virtio_dev *dev,
                                            struct vring *vr)
 {
-    struct virtio_net_hdr *hdr = vv_alloc_pages(1);
+    struct virtio_net_hdr *hdr = rig_alloc_pages(1);
 
     vv_desc(vr, 0, hdr, sizeof(*hdr),
             VRING_DESC_F_NEXT | VRING_DESC_F_WRITE | VRING_DESC_F_INDIRECT, 1);

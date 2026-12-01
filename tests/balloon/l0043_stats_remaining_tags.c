@@ -40,7 +40,7 @@ static test_result_t test_balloon_stats_remaining_tags(struct virtio_dev *dev)
     };
     const unsigned n = sizeof(tags) / sizeof(tags[0]);
 
-    struct virtio_balloon_stat *entries = vv_alloc_pages(1);
+    struct virtio_balloon_stat *entries = rig_alloc_pages(1);
     for (unsigned i = 0; i < n; i++) {
         entries[i].tag = tags[i];
         entries[i].val = (uint64_t)(i + 1) << 12;

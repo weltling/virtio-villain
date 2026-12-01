@@ -13,7 +13,7 @@
 static test_result_t test_fs_read_zero_size(struct virtio_dev *dev,
                                             struct vring *vr)
 {
-    uint8_t *p1 = vv_alloc_pages(1);
+    uint8_t *p1 = rig_alloc_pages(1);
     struct fuse_in_header *h1 = (struct fuse_in_header *)p1;
     struct fuse_init_in   *i1 = (struct fuse_init_in *)(p1 + sizeof(*h1));
     h1->len    = sizeof(*h1) + sizeof(*i1);
@@ -23,12 +23,12 @@ static test_result_t test_fs_read_zero_size(struct virtio_dev *dev,
     i1->minor  = 31;
     i1->max_readahead = 4096;
 
-    uint64_t p1_phys = vv_virt_to_phys(p1);
+    uint64_t p1_phys = rig_virt_to_phys(p1);
     vring_raw_set_desc(vr, 0, p1_phys, h1->len, VRING_DESC_F_NEXT, 1);
     vring_raw_set_desc(vr, 1, p1_phys + 512, 512, VRING_DESC_F_WRITE, 0);
     VV_TRY(vv_submit_and_wait(dev, vr, 0));
 
-    uint8_t *p2 = vv_alloc_pages(1);
+    uint8_t *p2 = rig_alloc_pages(1);
     struct fuse_in_header *h2 = (struct fuse_in_header *)p2;
     struct fuse_read_in   *ri = (struct fuse_read_in *)(p2 + sizeof(*h2));
     h2->len    = sizeof(*h2) + sizeof(*ri);
@@ -39,7 +39,7 @@ static test_result_t test_fs_read_zero_size(struct virtio_dev *dev,
     ri->offset = 0;
     ri->size   = 0;
 
-    uint64_t p2_phys = vv_virt_to_phys(p2);
+    uint64_t p2_phys = rig_virt_to_phys(p2);
     vring_raw_set_desc(vr, 2, p2_phys, h2->len, VRING_DESC_F_NEXT, 3);
     vring_raw_set_desc(vr, 3, p2_phys + 512, 512, VRING_DESC_F_WRITE, 0);
     vring_raw_set_avail(vr, 1, 2);

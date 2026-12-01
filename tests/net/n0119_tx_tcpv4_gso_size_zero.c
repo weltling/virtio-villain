@@ -14,7 +14,7 @@
 static test_result_t test_net_tx_tcpv4_gso_zero(struct virtio_dev *dev,
                                                 struct vring *vr)
 {
-    uint8_t *pkt = vv_alloc_pages(1);
+    uint8_t *pkt = rig_alloc_pages(1);
     struct virtio_net_hdr_mrg *h = (struct virtio_net_hdr_mrg *)pkt;
 
     memset(pkt, 0, 4096);

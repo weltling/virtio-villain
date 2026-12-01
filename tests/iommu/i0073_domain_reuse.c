@@ -16,10 +16,10 @@
 static test_result_t test_iommu_domain_reuse(struct virtio_dev *dev,
                                              struct vring *vr)
 {
-    struct virtio_iommu_req_attach *a0 = vv_alloc_pages(1);
-    struct virtio_iommu_req_detach *d0 = vv_alloc_pages(1);
-    struct virtio_iommu_req_attach *a1 = vv_alloc_pages(1);
-    struct virtio_iommu_req_detach *d1 = vv_alloc_pages(1);
+    struct virtio_iommu_req_attach *a0 = rig_alloc_pages(1);
+    struct virtio_iommu_req_detach *d0 = rig_alloc_pages(1);
+    struct virtio_iommu_req_attach *a1 = rig_alloc_pages(1);
+    struct virtio_iommu_req_detach *d1 = rig_alloc_pages(1);
 
     a0->head.type = VIRTIO_IOMMU_T_ATTACH;
     a0->domain = 11;
@@ -41,10 +41,10 @@ static test_result_t test_iommu_domain_reuse(struct virtio_dev *dev,
     d1->endpoint = 1;
     d1->tail.status = 0xFF;
 
-    uint64_t a0p = vv_virt_to_phys(a0);
-    uint64_t d0p = vv_virt_to_phys(d0);
-    uint64_t a1p = vv_virt_to_phys(a1);
-    uint64_t d1p = vv_virt_to_phys(d1);
+    uint64_t a0p = rig_virt_to_phys(a0);
+    uint64_t d0p = rig_virt_to_phys(d0);
+    uint64_t a1p = rig_virt_to_phys(a1);
+    uint64_t d1p = rig_virt_to_phys(d1);
     size_t   ain = (size_t)((uint8_t *)&a0->tail - (uint8_t *)a0);
     size_t   din = (size_t)((uint8_t *)&d0->tail - (uint8_t *)d0);
 

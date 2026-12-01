@@ -13,7 +13,7 @@
 static test_result_t test_balloon_pfn_max(struct virtio_dev *dev,
                                           struct vring *vr)
 {
-    uint32_t *pfns = vv_alloc_pages(1);
+    uint32_t *pfns = rig_alloc_pages(1);
     pfns[0] = 0xFFFFFFFFu;
 
     vv_desc(vr, 0, pfns, sizeof(uint32_t), 0, 0);

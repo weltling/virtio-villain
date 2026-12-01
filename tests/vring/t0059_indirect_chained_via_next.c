@@ -13,31 +13,31 @@ static test_result_t test_indirect_chained(struct virtio_dev *dev,
                                            struct vring *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 
     /* First indirect table: just the header descriptor */
-    struct vring_desc *indirect1 = vv_alloc_pages(1);
-    indirect1[0].addr = vv_virt_to_phys(hdr);
+    struct vring_desc *indirect1 = rig_alloc_pages(1);
+    indirect1[0].addr = rig_virt_to_phys(hdr);
     indirect1[0].len = sizeof(*hdr);
     indirect1[0].flags = 0;
     indirect1[0].next = 0;
 
     /* Second indirect table: data + status */
-    struct vring_desc *indirect2 = vv_alloc_pages(1);
-    indirect2[0].addr = vv_virt_to_phys(data);
+    struct vring_desc *indirect2 = rig_alloc_pages(1);
+    indirect2[0].addr = rig_virt_to_phys(data);
     indirect2[0].len = 512;
     indirect2[0].flags = VRING_DESC_F_NEXT | VRING_DESC_F_WRITE;
     indirect2[0].next = 1;
-    indirect2[1].addr = vv_virt_to_phys(status);
+    indirect2[1].addr = rig_virt_to_phys(status);
     indirect2[1].len = 1;
     indirect2[1].flags = VRING_DESC_F_WRITE;
     indirect2[1].next = 0;
 
-    uint64_t ind1_phys = vv_virt_to_phys(indirect1);
-    uint64_t ind2_phys = vv_virt_to_phys(indirect2);
+    uint64_t ind1_phys = rig_virt_to_phys(indirect1);
+    uint64_t ind2_phys = rig_virt_to_phys(indirect2);
 
     /*
      * Ring descriptor 0: INDIRECT | NEXT -> points to indirect1

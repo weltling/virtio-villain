@@ -19,8 +19,8 @@ static test_result_t test_blk_any_layout_write_merged(struct virtio_dev *dev,
                                                      struct vring *vr)
 {
     /* One contiguous buffer: 16 byte header followed by 512 data bytes. */
-    uint8_t *buf = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     struct virtio_blk_outhdr *hdr = (struct virtio_blk_outhdr *)buf;
     hdr->type = VIRTIO_BLK_T_OUT;
@@ -29,7 +29,7 @@ static test_result_t test_blk_any_layout_write_merged(struct virtio_dev *dev,
     memset(buf + sizeof(*hdr), 0x5a, 512);
     *status = 0xFF;
 
-    uint64_t status_phys = vv_virt_to_phys(status);
+    uint64_t status_phys = rig_virt_to_phys(status);
 
     /*
      * desc 0: header + data in one readable descriptor (16 + 512 bytes)

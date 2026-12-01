@@ -19,7 +19,7 @@ static test_result_t test_console_tx_burst(struct virtio_dev *dev,
         return TEST_SKIP;
 
     for (int i = 0; i < n; i++) {
-        char *buf = (char *)vv_alloc_pages(1);
+        char *buf = (char *)rig_alloc_pages(1);
         buf[0] = 'a' + (i % 26);
         buf[1] = '\n';
         vv_desc(vr, i, buf, 2, 0, 0);

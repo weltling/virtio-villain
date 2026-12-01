@@ -25,7 +25,7 @@ static test_result_t test(struct virtio_dev *dev, struct vring *vr)
     if (vring_alloc(&rxctl, 16) < 0) return TEST_SKIP;
     vring_attach(dev, &rxctl, 3);
 
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
     vv_desc(&rxctl, 0, buf, 64, VRING_DESC_F_WRITE, 0);
     vring_raw_set_avail(&rxctl, 0, 0);
     vring_raw_set_avail_idx(&rxctl, 1);

@@ -25,12 +25,12 @@ static test_result_t one(struct virtio_dev *dev, struct vring *vr,
 
 static test_result_t test_mem_mixed(struct virtio_dev *dev, struct vring *vr)
 {
-    struct virtio_mem_req  *p  = vv_alloc_pages(1);
-    struct virtio_mem_resp *pr = vv_alloc_pages(1);
-    struct virtio_mem_req  *u  = vv_alloc_pages(1);
-    struct virtio_mem_resp *ur = vv_alloc_pages(1);
-    struct virtio_mem_req  *s  = vv_alloc_pages(1);
-    struct virtio_mem_resp *sr = vv_alloc_pages(1);
+    struct virtio_mem_req  *p  = rig_alloc_pages(1);
+    struct virtio_mem_resp *pr = rig_alloc_pages(1);
+    struct virtio_mem_req  *u  = rig_alloc_pages(1);
+    struct virtio_mem_resp *ur = rig_alloc_pages(1);
+    struct virtio_mem_req  *s  = rig_alloc_pages(1);
+    struct virtio_mem_resp *sr = rig_alloc_pages(1);
 
     memset(p, 0, sizeof(*p)); memset(u, 0, sizeof(*u)); memset(s, 0, sizeof(*s));
     p->type = VIRTIO_MEM_REQ_PLUG;   p->nb_blocks = 2;

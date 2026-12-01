@@ -11,7 +11,7 @@
 
 static test_result_t test_vsock_two_rw(struct virtio_dev *dev, struct vring *vr)
 {
-    struct virtio_vsock_hdr *conn = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *conn = rig_alloc_pages(1);
     conn->src_cid = 3; conn->dst_cid = 2;
     conn->src_port = 6600; conn->dst_port = 6600;
     conn->len = 0; conn->type = VIRTIO_VSOCK_TYPE_STREAM;
@@ -23,8 +23,8 @@ static test_result_t test_vsock_two_rw(struct virtio_dev *dev, struct vring *vr)
     if (r != TEST_PASS) return r;
 
     /* RW packet 1 */
-    struct virtio_vsock_hdr *rw1 = vv_alloc_pages(1);
-    uint8_t *p1 = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *rw1 = rig_alloc_pages(1);
+    uint8_t *p1 = rig_alloc_pages(1);
     rw1->src_cid = 3; rw1->dst_cid = 2;
     rw1->src_port = 6600; rw1->dst_port = 6600;
     rw1->len = 16; rw1->type = VIRTIO_VSOCK_TYPE_STREAM;
@@ -33,8 +33,8 @@ static test_result_t test_vsock_two_rw(struct virtio_dev *dev, struct vring *vr)
     memset(p1, 'A', 16);
 
     /* RW packet 2 */
-    struct virtio_vsock_hdr *rw2 = vv_alloc_pages(1);
-    uint8_t *p2 = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *rw2 = rig_alloc_pages(1);
+    uint8_t *p2 = rig_alloc_pages(1);
     rw2->src_cid = 3; rw2->dst_cid = 2;
     rw2->src_port = 6600; rw2->dst_port = 6600;
     rw2->len = 16; rw2->type = VIRTIO_VSOCK_TYPE_STREAM;

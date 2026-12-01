@@ -11,7 +11,7 @@
  */
 #include "villain/virtio_test.h"
 #include "villain/pci_hotplug.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 static test_result_t test_net_hotplug_add(struct virtio_dev *dev)
 {

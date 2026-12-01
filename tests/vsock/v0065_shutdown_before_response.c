@@ -30,8 +30,8 @@ static void fill(struct virtio_vsock_hdr *p, uint16_t op, uint32_t flags)
 static test_result_t test_vsock_shutdown_before_response(struct virtio_dev *dev,
                                                          struct vring *vr)
 {
-    struct virtio_vsock_hdr *req = vv_alloc_pages(1);
-    struct virtio_vsock_hdr *sd  = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *req = rig_alloc_pages(1);
+    struct virtio_vsock_hdr *sd  = rig_alloc_pages(1);
 
     fill(req, VIRTIO_VSOCK_OP_REQUEST, 0);
     fill(sd,  VIRTIO_VSOCK_OP_SHUTDOWN, VIRTIO_VSOCK_SHUTDOWN_BOTH);

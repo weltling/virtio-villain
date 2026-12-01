@@ -17,9 +17,9 @@
 static test_result_t test_iommu_map_after_detach(struct virtio_dev *dev,
                                                  struct vring *vr)
 {
-    struct virtio_iommu_req_attach *a = vv_alloc_pages(1);
-    struct virtio_iommu_req_detach *d = vv_alloc_pages(1);
-    struct virtio_iommu_req_map    *m = vv_alloc_pages(1);
+    struct virtio_iommu_req_attach *a = rig_alloc_pages(1);
+    struct virtio_iommu_req_detach *d = rig_alloc_pages(1);
+    struct virtio_iommu_req_map    *m = rig_alloc_pages(1);
 
     a->head.type = VIRTIO_IOMMU_T_ATTACH;
     a->domain    = 1;
@@ -39,9 +39,9 @@ static test_result_t test_iommu_map_after_detach(struct virtio_dev *dev,
     m->flags       = VIRTIO_IOMMU_MAP_F_READ;
     m->tail.status = 0xFF;
 
-    uint64_t a_phys = vv_virt_to_phys(a);
-    uint64_t d_phys = vv_virt_to_phys(d);
-    uint64_t m_phys = vv_virt_to_phys(m);
+    uint64_t a_phys = rig_virt_to_phys(a);
+    uint64_t d_phys = rig_virt_to_phys(d);
+    uint64_t m_phys = rig_virt_to_phys(m);
     size_t   a_in   = (size_t)((uint8_t *)&a->tail - (uint8_t *)a);
     size_t   d_in   = (size_t)((uint8_t *)&d->tail - (uint8_t *)d);
     size_t   m_in   = (size_t)((uint8_t *)&m->tail - (uint8_t *)m);

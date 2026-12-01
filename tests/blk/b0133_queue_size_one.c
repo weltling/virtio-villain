@@ -17,8 +17,8 @@ static test_result_t test_blk_queue_size_one(struct virtio_dev *dev,
      * With queue_size=1, only descriptor index 0 exists.
      */
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 

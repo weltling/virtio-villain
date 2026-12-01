@@ -15,7 +15,7 @@ static test_result_t test_net_hash_report_rx(struct virtio_dev *dev,
     if (!virtio_pci_feature_offered(dev, VIRTIO_NET_F_HASH_REPORT))
         return TEST_SKIP;
 
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
 
     /* Post a writable receive buffer large enough for hdr + data */
     vv_desc(vr, 0, buf, sizeof(struct virtio_net_hdr_hash) + 1500,

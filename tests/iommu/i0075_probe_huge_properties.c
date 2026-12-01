@@ -13,7 +13,7 @@
 static test_result_t test_iommu_probe_huge(struct virtio_dev *dev,
                                            struct vring *vr)
 {
-    struct virtio_iommu_req_probe *req = vv_alloc_pages(1);
+    struct virtio_iommu_req_probe *req = rig_alloc_pages(1);
 
     req->head.type = VIRTIO_IOMMU_T_PROBE;
     req->endpoint = 0;
@@ -23,7 +23,7 @@ static test_result_t test_iommu_probe_huge(struct virtio_dev *dev,
     size_t in_len = sizeof(req->head) + sizeof(req->endpoint)
                     + sizeof(req->reserved);
     uint64_t out_phys;
-    vv_alloc_page_high(&out_phys);
+    rig_alloc_page_high(&out_phys);
 
     vv_desc(vr, 0, req, (uint32_t)in_len, VRING_DESC_F_NEXT, 1);
     /* Output buffer with a comically large length */

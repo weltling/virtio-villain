@@ -17,8 +17,8 @@ static test_result_t test_pmem_fill_ring(struct virtio_dev *dev,
      * heads at even slots and continuations at odd slots: 8
      * requests, two slots per request.
      */
-    struct virtio_pmem_req *reqs = vv_alloc_pages(1);
-    struct virtio_pmem_resp *resps = vv_alloc_pages(1);
+    struct virtio_pmem_req *reqs = rig_alloc_pages(1);
+    struct virtio_pmem_resp *resps = rig_alloc_pages(1);
     uint16_t pairs = vr->size / 2;
 
     for (uint16_t i = 0; i < pairs; i++) {

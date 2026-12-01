@@ -13,9 +13,9 @@
 static test_result_t test_packed_avail_used(struct virtio_dev *dev,
                                             struct vring_packed *vr)
 {
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
 
-    vr->desc[0].addr = vv_virt_to_phys(buf);
+    vr->desc[0].addr = rig_virt_to_phys(buf);
     vr->desc[0].len = 512;
     vr->desc[0].id = 0;
     /* Both AVAIL and USED set: ambiguous ownership */

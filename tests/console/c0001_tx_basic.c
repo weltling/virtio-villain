@@ -14,7 +14,7 @@
 static test_result_t test_console_tx_basic(struct virtio_dev *dev,
                                            struct vring *vr)
 {
-    char *buf = (char *)vv_alloc_pages(1);
+    char *buf = (char *)rig_alloc_pages(1);
     memcpy(buf, "vv\n", 3);
 
     /* TX descriptor: read-only payload sent from guest to device */

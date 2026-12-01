@@ -30,7 +30,7 @@ static test_result_t test_balloon_report_zero_len(struct virtio_dev *dev,
     cfg->device_status |= VIRTIO_STATUS_DRIVER_OK;
     __sync_synchronize();
 
-    void *page = vv_alloc_pages(1);
+    void *page = rig_alloc_pages(1);
 
     /* Zero length report */
     vv_desc(&rq, 0, page, 0, 0, 0);

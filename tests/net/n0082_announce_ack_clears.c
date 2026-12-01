@@ -33,8 +33,8 @@ static test_result_t test_net_announce_ack_clears(struct virtio_dev *dev,
     /* control queue is the last queue */
     vring_attach(dev, &ctrl_vr, (uint16_t)(cfg->num_queues - 1));
 
-    struct virtio_net_ctrl_hdr *hdr = vv_alloc_pages(1);
-    uint8_t *ack = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *hdr = rig_alloc_pages(1);
+    uint8_t *ack = rig_alloc_pages(1);
 
     hdr->class = VIRTIO_NET_CTRL_ANNOUNCE;
     hdr->command = VIRTIO_NET_CTRL_ANNOUNCE_ACK;

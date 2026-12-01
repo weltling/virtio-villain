@@ -13,9 +13,9 @@ static test_result_t test_blk_write_scattered(struct virtio_dev *dev,
                                               struct vring *vr)
 {
     struct virtio_blk_outhdr *whdr = blk_hdr(VIRTIO_BLK_T_OUT, 0);
-    uint8_t *d1 = vv_alloc_pages(1);
-    uint8_t *d2 = vv_alloc_pages(1);
-    uint8_t *wst = vv_alloc_pages(1);
+    uint8_t *d1 = rig_alloc_pages(1);
+    uint8_t *d2 = rig_alloc_pages(1);
+    uint8_t *wst = rig_alloc_pages(1);
 
     for (int i = 0; i < 512; i++) d1[i] = (uint8_t)(i ^ 0xDE);
     for (int i = 0; i < 512; i++) d2[i] = (uint8_t)(i ^ 0xAD);
@@ -32,8 +32,8 @@ static test_result_t test_blk_write_scattered(struct virtio_dev *dev,
 
     /* Read 1024 bytes back in one descriptor */
     struct virtio_blk_outhdr *rhdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *rdata = vv_alloc_pages(1);
-    uint8_t *rst = vv_alloc_pages(1);
+    uint8_t *rdata = rig_alloc_pages(1);
+    uint8_t *rst = rig_alloc_pages(1);
 
     *rst = 0xFF;
 

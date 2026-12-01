@@ -30,9 +30,9 @@ static test_result_t test_net_ctrl_rx_allmulti(struct virtio_dev *dev,
     vring_alloc(&cvr, 16);
     vring_attach(dev, &cvr, ctrl_q);
 
-    struct virtio_net_ctrl_hdr *hdr = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *ack = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *hdr = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *ack = rig_alloc_pages(1);
 
     hdr->class = VIRTIO_NET_CTRL_RX;
     hdr->command = VIRTIO_NET_CTRL_RX_ALLMULTI;

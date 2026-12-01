@@ -13,7 +13,7 @@
 static test_result_t test_fs_getattr_before_init(struct virtio_dev *dev,
                                                  struct vring *vr)
 {
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
 
     struct fuse_in_header *hdr = (struct fuse_in_header *)page;
     struct fuse_getattr_in *ga = (struct fuse_getattr_in *)(page + sizeof(*hdr));
@@ -25,7 +25,7 @@ static test_result_t test_fs_getattr_before_init(struct virtio_dev *dev,
     ga->getattr_flags = 0;
     ga->fh = 0;
 
-    uint64_t phys = vv_virt_to_phys(page);
+    uint64_t phys = rig_virt_to_phys(page);
 
     vring_raw_set_desc(vr, 0, phys, hdr->len, VRING_DESC_F_NEXT, 1);
     vring_raw_set_desc(vr, 1, phys + 512, 512, VRING_DESC_F_WRITE, 0);

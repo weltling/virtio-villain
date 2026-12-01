@@ -12,17 +12,17 @@
 static test_result_t test_mem_huge_len_past_ram(struct virtio_dev *dev,
                                                 struct vring *vr)
 {
-    uint64_t ram_top = vv_parse_ram_top();
+    uint64_t ram_top = rig_parse_ram_top();
     if (ram_top == 0)
         return TEST_SKIP;
 
-    struct virtio_mem_req *req = vv_alloc_pages(1);
+    struct virtio_mem_req *req = rig_alloc_pages(1);
     req->type = VIRTIO_MEM_REQ_STATE;
     req->addr = 0;
     req->nb_blocks = 1;
 
     uint64_t resp_phys;
-    if (!vv_alloc_page_near_ram_top(ram_top, &resp_phys))
+    if (!rig_alloc_page_near_ram_top(ram_top, &resp_phys))
         return TEST_SKIP;
 
     uint64_t overshoot = (ram_top - resp_phys) + (1ULL << 30);

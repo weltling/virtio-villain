@@ -8,7 +8,7 @@
  * Vector 0 remains masked to prevent delivery without an IRQ handler.
  */
 #include "villain/virtio_test.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 #include <errno.h>
 
@@ -24,9 +24,9 @@ static test_result_t check_reset(struct virtio_dev *dev, struct vring *vr,
     pci_cfg_write32(fd, cap, control & ~MSIX_ENABLE);
     if (virtio_pci_init_features(dev, 1ULL << VIRTIO_F_VERSION_1) < 0)
         TFAIL("%s: device reset or feature negotiation failed", phase);
-    vv_mmio_write32(table + 12, vv_mmio_read32(table + 12) | 1u);
+    rig_mmio_write32(table + 12, rig_mmio_read32(table + 12) | 1u);
     __sync_synchronize();
-    if (!(vv_mmio_read32(table + 12) & 1u))
+    if (!(rig_mmio_read32(table + 12) & 1u))
         TFAIL("%s: MSI-X vector 0 mask was not retained", phase);
     pci_cfg_write32(fd, cap, (control | MSIX_ENABLE) & ~MSIX_FUNCTION_MASK);
     if (!(pci_cfg_read32(fd, cap) & MSIX_ENABLE))
@@ -73,7 +73,7 @@ static test_result_t check_reset(struct virtio_dev *dev, struct vring *vr,
     virtio_pci_reset(dev);
     if (cfg->device_status != 0)
         TWEDGED("%s: device reset did not complete", phase);
-    vv_mmio_write32(table + 12, vv_mmio_read32(table + 12) | 1u);
+    rig_mmio_write32(table + 12, rig_mmio_read32(table + 12) | 1u);
     __sync_synchronize();
     pci_cfg_write32(fd, cap, (control | MSIX_ENABLE) & ~MSIX_FUNCTION_MASK);
     if (!(pci_cfg_read32(fd, cap) & MSIX_ENABLE))
@@ -131,8 +131,8 @@ static test_result_t test_pci_msix_reset_unmaps(struct virtio_dev *dev,
         TFAIL("cannot map MSI-X table BAR %u", bir);
     }
     volatile uint8_t *table = bar + (location & ~7u);
-    uint32_t original_mask = vv_mmio_read32(table + 12);
-    vv_mmio_write32(table + 12, original_mask | 1u);
+    uint32_t original_mask = rig_mmio_read32(table + 12);
+    rig_mmio_write32(table + 12, original_mask | 1u);
     __sync_synchronize();
     test_result_t result = TEST_PASS;
     for (int active = 0; active <= 1; active++) {
@@ -153,7 +153,7 @@ static test_result_t test_pci_msix_reset_unmaps(struct virtio_dev *dev,
         close(fd);
         TFAIL("MSI-X remained enabled after reset vector test");
     }
-    vv_mmio_write32(table + 12, original_mask);
+    rig_mmio_write32(table + 12, original_mask);
     __sync_synchronize();
     close(fd);
     if (dev->common->device_status != 0)

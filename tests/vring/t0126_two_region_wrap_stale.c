@@ -19,11 +19,11 @@
 static test_result_t test_two_region_wrap_stale(struct virtio_dev *dev,
                                                 struct vring *vr)
 {
-    struct virtio_blk_outhdr *hdr = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *hdr = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     uint64_t good_phys;
-    uint8_t *good = vv_alloc_page_high(&good_phys);
+    uint8_t *good = rig_alloc_page_high(&good_phys);
     (void)good;
 
     hdr->type   = VIRTIO_BLK_T_IN;

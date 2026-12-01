@@ -4,8 +4,8 @@
 static test_result_t test_control_wrong_desc_order(struct virtio_dev *dev,
                                                    struct vring *vr)
 {
-    struct virtio_snd_query_info *req = vv_alloc_pages(1);
-    uint8_t *resp = vv_alloc_pages(1);
+    struct virtio_snd_query_info *req = rig_alloc_pages(1);
+    uint8_t *resp = rig_alloc_pages(1);
     uint16_t used_idx = vr->used->idx;
 
     req->hdr.code = VIRTIO_SND_R_PCM_INFO;

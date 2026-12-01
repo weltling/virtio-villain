@@ -88,12 +88,12 @@ static test_result_t test_feature_downgrade(struct virtio_dev *dev)
      * With zero features negotiated, flush should not be accepted.
      */
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_FLUSH, 0);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 
-    uint64_t hdr_phys = vv_virt_to_phys(hdr);
-    uint64_t status_phys = vv_virt_to_phys(status);
+    uint64_t hdr_phys = rig_virt_to_phys(hdr);
+    uint64_t status_phys = rig_virt_to_phys(status);
 
     vring_raw_set_desc(&vr3, 0, hdr_phys, sizeof(*hdr), VRING_DESC_F_NEXT, 1);
     vring_raw_set_desc(&vr3, 1, status_phys, 1, VRING_DESC_F_WRITE, 0);

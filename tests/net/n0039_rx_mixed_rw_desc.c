@@ -24,16 +24,16 @@ static test_result_t test_net_rx_mixed_rw(struct virtio_dev *dev,
     vring_alloc(&rxvr, 16);
     vring_attach(dev, &rxvr, 0);
 
-    uint8_t *buf0 = vv_alloc_pages(1);
-    uint8_t *buf1 = vv_alloc_pages(1);
-    uint8_t *buf2 = vv_alloc_pages(1);
+    uint8_t *buf0 = rig_alloc_pages(1);
+    uint8_t *buf1 = rig_alloc_pages(1);
+    uint8_t *buf2 = rig_alloc_pages(1);
 
     /*
      * Chain: [0] writable 512B -> [1] READABLE 512B -> [2] writable 512B
      * Descriptor 1 is wrong direction for an RX queue.
      */
     vv_desc(&rxvr, 0, buf0, 512, VRING_DESC_F_WRITE | VRING_DESC_F_NEXT, 1);
-    vring_raw_set_desc(&rxvr, 1, vv_virt_to_phys(buf1), 512,
+    vring_raw_set_desc(&rxvr, 1, rig_virt_to_phys(buf1), 512,
                        VRING_DESC_F_NEXT, 2); /* READABLE - wrong! */
     vv_desc(&rxvr, 2, buf2, 512, VRING_DESC_F_WRITE, 0);
 

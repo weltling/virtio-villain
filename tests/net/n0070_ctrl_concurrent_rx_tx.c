@@ -34,14 +34,14 @@ static test_result_t test_net_ctrl_concurrent(struct virtio_dev *dev,
     vring_attach(dev, &ctrlvr, 2);
 
     /* Post RX buffer */
-    uint8_t *rxbuf = vv_alloc_pages(1);
+    uint8_t *rxbuf = rig_alloc_pages(1);
     vv_desc(&rxvr, 0, rxbuf, 1526, VRING_DESC_F_WRITE, 0);
     vring_raw_set_avail(&rxvr, 0, 0);
     vring_raw_set_avail_idx(&rxvr, 1);
 
     /* Prepare TX packet */
-    struct virtio_net_hdr *txhdr = vv_alloc_pages(1);
-    uint8_t *frame = vv_alloc_pages(1);
+    struct virtio_net_hdr *txhdr = rig_alloc_pages(1);
+    uint8_t *frame = rig_alloc_pages(1);
     memset(frame, 0xFF, 6);
     memset(frame + 6, 0x02, 6);
     frame[12] = 0x08; frame[13] = 0x00;
@@ -53,9 +53,9 @@ static test_result_t test_net_ctrl_concurrent(struct virtio_dev *dev,
     vring_raw_set_avail_idx(&txvr, 1);
 
     /* Prepare ctrl command: set promiscuous mode */
-    struct virtio_net_ctrl_hdr *ctrl = vv_alloc_pages(1);
-    uint8_t *ctrl_data = vv_alloc_pages(1);
-    uint8_t *ctrl_ack = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *ctrl = rig_alloc_pages(1);
+    uint8_t *ctrl_data = rig_alloc_pages(1);
+    uint8_t *ctrl_ack = rig_alloc_pages(1);
 
     ctrl->class = VIRTIO_NET_CTRL_RX;
     ctrl->command = VIRTIO_NET_CTRL_RX_PROMISC;

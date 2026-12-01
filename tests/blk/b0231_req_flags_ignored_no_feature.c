@@ -22,8 +22,8 @@ static test_result_t test_blk_req_flags_ignored(struct virtio_dev *dev,
         return TEST_SKIP;
 
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_OUT, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *st = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *st = rig_alloc_pages(1);
     uint16_t ai = 0;
 
     /* Set the OUT_FUA bit pattern in the flags/ioprio field without

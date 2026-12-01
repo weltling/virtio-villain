@@ -13,14 +13,14 @@ static test_result_t test_packed_chain_too_long(struct virtio_dev *dev,
                                                 struct vring_packed *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
 
-    uint64_t data_phys = vv_virt_to_phys(data);
+    uint64_t data_phys = rig_virt_to_phys(data);
 
     uint16_t qsz = vr->size;
 
     /* Fill all slots with NEXT flag - creates chain of qsz descriptors */
-    vring_packed_set_desc(vr, 0, vv_virt_to_phys(hdr), sizeof(*hdr), 0,
+    vring_packed_set_desc(vr, 0, rig_virt_to_phys(hdr), sizeof(*hdr), 0,
                           VRING_PACKED_DESC_F_NEXT);
     vring_packed_advance(vr);
 

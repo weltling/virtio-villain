@@ -7,14 +7,13 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "villain/util.h"
+#include "rig/util.h"
 #include "villain/virtio_pci.h"
 #include "villain/virtio_mmio.h"
 #include "villain/vring.h"
 #include "villain/vring_packed.h"
 
-/* Diagnostic tag shared with the host, villain.TAG. */
-#define RIG_TAG "vv"
+/* The Makefile defines RIG_TAG as villain.TAG for every C source. */
 #include "rig/test.h"
 
 /* Return the result of expr from the calling test unless it is TEST_PASS. */
@@ -220,7 +219,7 @@ struct test_entry {
 static inline void vv_desc(struct vring *vr, uint16_t slot, void *buf,
                            uint32_t len, uint16_t flags, uint16_t next)
 {
-    vring_raw_set_desc(vr, slot, vv_virt_to_phys(buf), len, flags, next);
+    vring_raw_set_desc(vr, slot, rig_virt_to_phys(buf), len, flags, next);
 }
 
 /*
@@ -372,7 +371,7 @@ static inline test_result_t vv_kick_and_wait_packed(struct virtio_dev *dev,
 static inline struct virtio_blk_outhdr *blk_hdr(uint32_t type,
                                                 uint64_t sector)
 {
-    struct virtio_blk_outhdr *hdr = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *hdr = rig_alloc_pages(1);
 
     hdr->type = type;
     hdr->sector = sector;

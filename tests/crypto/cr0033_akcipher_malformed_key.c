@@ -30,9 +30,9 @@ static test_result_t test_crypto_akcipher_malformed_key(struct virtio_dev *dev)
     vring_alloc(&cvr, 16);
     vring_attach(dev, &cvr, (uint16_t)cfg->max_dataqueues);
 
-    struct virtio_crypto_op_ctrl_req *req = vv_alloc_pages(1);
-    uint8_t *key = vv_alloc_pages(1);
-    struct virtio_crypto_session_input *sin = vv_alloc_pages(1);
+    struct virtio_crypto_op_ctrl_req *req = rig_alloc_pages(1);
+    uint8_t *key = rig_alloc_pages(1);
+    struct virtio_crypto_session_input *sin = rig_alloc_pages(1);
     req->header.opcode = VIRTIO_CRYPTO_AKCIPHER_CREATE_SESSION;
     req->header.algo = VIRTIO_CRYPTO_AKCIPHER_RSA;
     req->u.akcipher_create.para.algo = VIRTIO_CRYPTO_AKCIPHER_RSA;

@@ -12,7 +12,7 @@
 static test_result_t test_pmem_no_resp(struct virtio_dev *dev,
                                        struct vring *vr)
 {
-    struct virtio_pmem_req *req = vv_alloc_pages(1);
+    struct virtio_pmem_req *req = rig_alloc_pages(1);
     req->type = VIRTIO_PMEM_REQ_TYPE_FLUSH;
 
     /* Only a read-only descriptor, no writable response */

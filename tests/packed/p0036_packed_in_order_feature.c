@@ -20,9 +20,9 @@ static test_result_t test_packed_in_order_feature(struct virtio_dev *dev,
     uint16_t chain_start[NUM_REQUESTS];
 
     for (int i = 0; i < NUM_REQUESTS; i++) {
-        hdrs[i] = vv_alloc_pages(1);
-        datas[i] = vv_alloc_pages(1);
-        sts[i] = vv_alloc_pages(1);
+        hdrs[i] = rig_alloc_pages(1);
+        datas[i] = rig_alloc_pages(1);
+        sts[i] = rig_alloc_pages(1);
 
         hdrs[i]->type = VIRTIO_BLK_T_IN;
         hdrs[i]->ioprio = 0;
@@ -36,18 +36,18 @@ static test_result_t test_packed_in_order_feature(struct virtio_dev *dev,
     for (int i = 0; i < NUM_REQUESTS; i++) {
         chain_start[i] = vr->next_avail;
 
-        vring_packed_set_desc(vr, vr->next_avail, vv_virt_to_phys(hdrs[i]),
+        vring_packed_set_desc(vr, vr->next_avail, rig_virt_to_phys(hdrs[i]),
                               sizeof(*hdrs[i]), (uint16_t)i,
                               VRING_PACKED_DESC_F_NEXT);
         vring_packed_advance(vr);
 
-        vring_packed_set_desc(vr, vr->next_avail, vv_virt_to_phys(datas[i]),
+        vring_packed_set_desc(vr, vr->next_avail, rig_virt_to_phys(datas[i]),
                               512, (uint16_t)i,
                               VRING_PACKED_DESC_F_NEXT |
                               VRING_PACKED_DESC_F_WRITE);
         vring_packed_advance(vr);
 
-        vring_packed_set_desc(vr, vr->next_avail, vv_virt_to_phys(sts[i]),
+        vring_packed_set_desc(vr, vr->next_avail, rig_virt_to_phys(sts[i]),
                               1, (uint16_t)i, VRING_PACKED_DESC_F_WRITE);
         vring_packed_advance(vr);
     }

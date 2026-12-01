@@ -15,9 +15,9 @@ static test_result_t test_net_ctrl_vlan_boundary(struct virtio_dev *dev,
         !virtio_pci_feature_offered(dev, VIRTIO_NET_F_CTRL_VLAN))
         return TEST_SKIP;
 
-    struct virtio_net_ctrl_hdr *ctrl = vv_alloc_pages(1);
-    uint16_t *vid = vv_alloc_pages(1);
-    uint8_t *ack = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *ctrl = rig_alloc_pages(1);
+    uint16_t *vid = rig_alloc_pages(1);
+    uint8_t *ack = rig_alloc_pages(1);
 
     /* First: vid = 4096 (invalid) */
     ctrl->class = VIRTIO_NET_CTRL_VLAN;

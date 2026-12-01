@@ -12,8 +12,8 @@
 static test_result_t test_rng_next_write_then_read(struct virtio_dev *dev,
                                                    struct vring *vr)
 {
-    uint8_t *out = vv_alloc_pages(1);
-    uint8_t *in = vv_alloc_pages(1);
+    uint8_t *out = rig_alloc_pages(1);
+    uint8_t *in = rig_alloc_pages(1);
 
     vv_desc(vr, 0, out, 64, VRING_DESC_F_WRITE | VRING_DESC_F_NEXT, 1);
     vv_desc(vr, 1, in, 16, 0, 0);

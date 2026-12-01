@@ -17,7 +17,7 @@
 static test_result_t test_console_tx_write_flag(struct virtio_dev *dev,
                                                 struct vring *vr)
 {
-    char *buf = (char *)vv_alloc_pages(1);
+    char *buf = (char *)rig_alloc_pages(1);
     memcpy(buf, "x\n", 2);
 
     vv_desc(vr, 0, buf, 2, VRING_DESC_F_WRITE, 0);

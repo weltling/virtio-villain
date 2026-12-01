@@ -8,7 +8,7 @@
  * Both vectors remain masked so no interrupt handler is needed.
  */
 #include "villain/virtio_test.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 #include <errno.h>
 
@@ -28,8 +28,8 @@ static test_result_t submit_read(struct virtio_dev *dev, struct vring *vr,
                                  uint16_t expected_idx, const char *phase)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
     *status = 0xff;
     vv_desc(vr, 0, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, 1);
     vv_desc(vr, 1, data, 512, VRING_DESC_F_NEXT | VRING_DESC_F_WRITE, 2);
@@ -66,7 +66,7 @@ static test_result_t check_live_vectors(struct virtio_dev *dev, struct vring *vr
     if (!(control & MSIX_ENABLE) || (control & MSIX_FUNCTION_MASK))
         TFAIL("MSI-X enable or function mask readback is incorrect");
     for (unsigned i = 0; i < 2; i++) {
-        if (!(vv_mmio_read32(table + i * 16 + 12) & 1u))
+        if (!(rig_mmio_read32(table + i * 16 + 12) & 1u))
             TFAIL("MSI-X vector %u is not masked", i);
     }
 
@@ -99,7 +99,7 @@ static test_result_t check_live_vectors(struct virtio_dev *dev, struct vring *vr
     vector = cfg->queue_msix_vector;
     if (vector != VIRTIO_MSI_NO_VECTOR)
         TFAIL("live queue unmap readback is 0x%04x, expected 0xffff", vector);
-    if (vv_mmio_read32(pba) & 3u)
+    if (rig_mmio_read32(pba) & 3u)
         TFAIL("MSI-X vectors are already pending before I/O");
     test_result_t result = submit_read(dev, vr, 1, "unmapped");
     if (result != TEST_PASS)
@@ -107,7 +107,7 @@ static test_result_t check_live_vectors(struct virtio_dev *dev, struct vring *vr
     int scale = vv_wait_scale > 0 ? vv_wait_scale : 1;
     for (int i = 0; i < VV_TIMEOUT_MS * scale; i++) {
         __sync_synchronize();
-        if (vv_mmio_read32(pba) & 3u)
+        if (rig_mmio_read32(pba) & 3u)
             TFAIL("unmapped queue request set an MSI-X pending bit");
         usleep(1000);
     }
@@ -124,7 +124,7 @@ static test_result_t check_live_vectors(struct virtio_dev *dev, struct vring *vr
         return result;
     for (int i = 0; i < VV_TIMEOUT_MS * scale; i++) {
         __sync_synchronize();
-        uint32_t pending = vv_mmio_read32(pba);
+        uint32_t pending = rig_mmio_read32(pba);
         if (pending & 1u)
             TFAIL("request interrupt still routed to old MSI-X vector 0");
         if (pending & 2u)
@@ -165,8 +165,8 @@ static test_result_t test_pci_live_msix_vector(struct virtio_dev *dev,
     }
     uint32_t original_masks[2];
     for (unsigned i = 0; i < 2; i++) {
-        original_masks[i] = vv_mmio_read32(table + i * 16 + 12);
-        vv_mmio_write32(table + i * 16 + 12, original_masks[i] | 1u);
+        original_masks[i] = rig_mmio_read32(table + i * 16 + 12);
+        rig_mmio_write32(table + i * 16 + 12, original_masks[i] | 1u);
     }
     __sync_synchronize();
     pci_cfg_write32(fd, cap, (original | MSIX_ENABLE) & ~MSIX_FUNCTION_MASK);
@@ -180,7 +180,7 @@ static test_result_t test_pci_live_msix_vector(struct virtio_dev *dev,
         TFAIL("MSI-X remained enabled after live vector test");
     }
     for (unsigned i = 0; i < 2; i++)
-        vv_mmio_write32(table + i * 16 + 12, original_masks[i]);
+        rig_mmio_write32(table + i * 16 + 12, original_masks[i]);
     __sync_synchronize();
     close(fd);
     if (dev->common->device_status != 0)

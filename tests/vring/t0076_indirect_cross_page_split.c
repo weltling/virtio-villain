@@ -13,8 +13,8 @@ static test_result_t test_indirect_cross_page_split(struct virtio_dev *dev,
                                                     struct vring *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 
@@ -23,26 +23,26 @@ static test_result_t test_indirect_cross_page_split(struct virtio_dev *dev,
      * starting at offset 4080 (16 bytes before page boundary).
      * Each desc is 16 bytes, so desc[0] is in page 1, desc[1+] in page 2.
      */
-    uint8_t *pages = vv_alloc_pages(2);
+    uint8_t *pages = rig_alloc_pages(2);
     struct vring_desc *indirect = (struct vring_desc *)(pages + 4096 - 16);
 
     /* 3 descriptors = 48 bytes, crossing the page boundary */
-    indirect[0].addr = vv_virt_to_phys(hdr);
+    indirect[0].addr = rig_virt_to_phys(hdr);
     indirect[0].len = sizeof(*hdr);
     indirect[0].flags = VRING_DESC_F_NEXT;
     indirect[0].next = 1;
 
-    indirect[1].addr = vv_virt_to_phys(data);
+    indirect[1].addr = rig_virt_to_phys(data);
     indirect[1].len = 512;
     indirect[1].flags = VRING_DESC_F_WRITE | VRING_DESC_F_NEXT;
     indirect[1].next = 2;
 
-    indirect[2].addr = vv_virt_to_phys(status);
+    indirect[2].addr = rig_virt_to_phys(status);
     indirect[2].len = 1;
     indirect[2].flags = VRING_DESC_F_WRITE;
     indirect[2].next = 0;
 
-    uint64_t indirect_phys = vv_virt_to_phys(indirect);
+    uint64_t indirect_phys = rig_virt_to_phys(indirect);
 
     vring_raw_set_desc(vr, 0, indirect_phys, 3 * sizeof(struct vring_desc),
                        VRING_DESC_F_INDIRECT, 0);

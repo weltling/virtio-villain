@@ -21,8 +21,8 @@ static test_result_t test_packed_used_bit_set(struct virtio_dev *dev,
         return TEST_SKIP;
 
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 
@@ -32,7 +32,7 @@ static test_result_t test_packed_used_bit_set(struct virtio_dev *dev,
 
     /* Head descriptor with the USED bit forged by the guest. */
     uint16_t i0 = a0;
-    vr->desc[i0].addr = vv_virt_to_phys(hdr);
+    vr->desc[i0].addr = rig_virt_to_phys(hdr);
     vr->desc[i0].len = sizeof(*hdr);
     vr->desc[i0].id = a0;
     __sync_synchronize();
@@ -42,7 +42,7 @@ static test_result_t test_packed_used_bit_set(struct virtio_dev *dev,
 
     uint16_t i1 = vr->next_avail;
     avail = vr->wrap_counter ? VRING_PACKED_DESC_F_AVAIL : 0;
-    vr->desc[i1].addr = vv_virt_to_phys(data);
+    vr->desc[i1].addr = rig_virt_to_phys(data);
     vr->desc[i1].len = 512;
     vr->desc[i1].id = a0;
     __sync_synchronize();
@@ -52,7 +52,7 @@ static test_result_t test_packed_used_bit_set(struct virtio_dev *dev,
 
     uint16_t i2 = vr->next_avail;
     avail = vr->wrap_counter ? VRING_PACKED_DESC_F_AVAIL : 0;
-    vr->desc[i2].addr = vv_virt_to_phys(status);
+    vr->desc[i2].addr = rig_virt_to_phys(status);
     vr->desc[i2].len = 1;
     vr->desc[i2].id = a0;
     __sync_synchronize();

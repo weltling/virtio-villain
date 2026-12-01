@@ -18,8 +18,8 @@ static test_result_t test_blk_discard_then_read_safe(struct virtio_dev *dev,
 
     /* DISCARD sectors 8..15 */
     struct virtio_blk_outhdr *dhdr = blk_hdr(VIRTIO_BLK_T_DISCARD, 0);
-    struct virtio_blk_discard_write_zeroes *seg = vv_alloc_pages(1);
-    uint8_t *dst = vv_alloc_pages(1);
+    struct virtio_blk_discard_write_zeroes *seg = rig_alloc_pages(1);
+    uint8_t *dst = rig_alloc_pages(1);
 
     seg->sector = 8;
     seg->num_sectors = 8;
@@ -35,8 +35,8 @@ static test_result_t test_blk_discard_then_read_safe(struct virtio_dev *dev,
 
     /* READ sector 8, accept any content */
     struct virtio_blk_outhdr *rhdr = blk_hdr(VIRTIO_BLK_T_IN, 8);
-    uint8_t *rdata = vv_alloc_pages(1);
-    uint8_t *rst = vv_alloc_pages(1);
+    uint8_t *rdata = rig_alloc_pages(1);
+    uint8_t *rst = rig_alloc_pages(1);
 
     *rst = 0xFF;
 

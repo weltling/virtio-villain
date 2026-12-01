@@ -12,10 +12,10 @@
 static test_result_t test_mem_short_req(struct virtio_dev *dev,
                                         struct vring *vr)
 {
-    void *buf = vv_alloc_pages(1);
+    void *buf = rig_alloc_pages(1);
 
     vv_desc(vr, 0, buf, 2, VRING_DESC_F_NEXT, 1);
-    vring_raw_set_desc(vr, 1, vv_virt_to_phys(buf) + 64,
+    vring_raw_set_desc(vr, 1, rig_virt_to_phys(buf) + 64,
                        sizeof(struct virtio_mem_resp),
                        VRING_DESC_F_WRITE, 0);
     return vv_submit_and_wait(dev, vr, 0);

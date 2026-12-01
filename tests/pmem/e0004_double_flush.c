@@ -12,10 +12,10 @@
 static test_result_t test_pmem_double_flush(struct virtio_dev *dev,
                                             struct vring *vr)
 {
-    struct virtio_pmem_req *req1 = vv_alloc_pages(1);
-    struct virtio_pmem_resp *resp1 = vv_alloc_pages(1);
-    struct virtio_pmem_req *req2 = vv_alloc_pages(1);
-    struct virtio_pmem_resp *resp2 = vv_alloc_pages(1);
+    struct virtio_pmem_req *req1 = rig_alloc_pages(1);
+    struct virtio_pmem_resp *resp1 = rig_alloc_pages(1);
+    struct virtio_pmem_req *req2 = rig_alloc_pages(1);
+    struct virtio_pmem_resp *resp2 = rig_alloc_pages(1);
 
     req1->type = VIRTIO_PMEM_REQ_TYPE_FLUSH;
     req2->type = VIRTIO_PMEM_REQ_TYPE_FLUSH;

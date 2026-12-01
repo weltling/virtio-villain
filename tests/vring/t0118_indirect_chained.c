@@ -22,24 +22,24 @@ static test_result_t test_indirect_single(struct virtio_dev *dev,
     if (!virtio_pci_feature_offered(dev, VIRTIO_F_INDIRECT_DESC))
         return TEST_SKIP;
 
-    struct virtio_blk_outhdr *hdr = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *st = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *hdr = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *st = rig_alloc_pages(1);
 
     hdr->type = VIRTIO_BLK_T_IN; hdr->ioprio = 0; hdr->sector = 0;
     *st = 0xFF;
 
     /* Indirect table with 3 chained entries */
-    struct idesc *itbl = vv_alloc_pages(1);
-    itbl[0].addr = vv_virt_to_phys(hdr);
+    struct idesc *itbl = rig_alloc_pages(1);
+    itbl[0].addr = rig_virt_to_phys(hdr);
     itbl[0].len = sizeof(*hdr);
     itbl[0].flags = VRING_DESC_F_NEXT;
     itbl[0].next = 1;
-    itbl[1].addr = vv_virt_to_phys(data);
+    itbl[1].addr = rig_virt_to_phys(data);
     itbl[1].len = 512;
     itbl[1].flags = VRING_DESC_F_NEXT | VRING_DESC_F_WRITE;
     itbl[1].next = 2;
-    itbl[2].addr = vv_virt_to_phys(st);
+    itbl[2].addr = rig_virt_to_phys(st);
     itbl[2].len = 1;
     itbl[2].flags = VRING_DESC_F_WRITE;
     itbl[2].next = 0;

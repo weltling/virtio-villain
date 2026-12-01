@@ -12,8 +12,8 @@
 static test_result_t test_net_tx_num_buffers(struct virtio_dev *dev,
                                              struct vring *vr)
 {
-    struct virtio_net_hdr_mrg *hdr = vv_alloc_pages(1);
-    uint8_t *frame = vv_alloc_pages(1);
+    struct virtio_net_hdr_mrg *hdr = rig_alloc_pages(1);
+    uint8_t *frame = rig_alloc_pages(1);
 
     hdr->flags = 0;
     hdr->gso_type = VIRTIO_NET_HDR_GSO_NONE;
@@ -29,7 +29,7 @@ static test_result_t test_net_tx_num_buffers(struct virtio_dev *dev,
     frame[12] = 0x08; frame[13] = 0x00; /* EtherType: IPv4 */
     memset(frame + 14, 0, 46); /* payload to reach min frame size */
 
-    uint64_t hdr_phys = vv_virt_to_phys(hdr);
+    uint64_t hdr_phys = rig_virt_to_phys(hdr);
 
     vring_raw_set_desc(vr, 0, hdr_phys, sizeof(*hdr), VRING_DESC_F_NEXT, 1);
     vv_desc(vr, 1, frame, 60, 0, 0);

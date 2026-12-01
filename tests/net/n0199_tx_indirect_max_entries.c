@@ -17,17 +17,17 @@ static test_result_t test_net_tx_indirect_max_entries(struct virtio_dev *dev,
     if (!virtio_pci_feature_offered(dev, VIRTIO_F_INDIRECT_DESC))
         return TEST_SKIP;
 
-    struct virtio_net_hdr *hdr = vv_alloc_pages(1);
-    uint8_t *frag = vv_alloc_pages(1);
-    struct vring_desc *indirect = vv_alloc_pages(1);
+    struct virtio_net_hdr *hdr = rig_alloc_pages(1);
+    uint8_t *frag = rig_alloc_pages(1);
+    struct vring_desc *indirect = rig_alloc_pages(1);
     memset(frag, 0x5a, 128);
 
-    indirect[0].addr = vv_virt_to_phys(hdr);
+    indirect[0].addr = rig_virt_to_phys(hdr);
     indirect[0].len = sizeof(*hdr);
     indirect[0].flags = VRING_DESC_F_NEXT;
     indirect[0].next = 1;
     for (int i = 1; i < ENTRIES; i++) {
-        indirect[i].addr = vv_virt_to_phys(frag + (i * 128 % 4096));
+        indirect[i].addr = rig_virt_to_phys(frag + (i * 128 % 4096));
         indirect[i].len = 128;
         indirect[i].flags = i == ENTRIES - 1 ? 0 : VRING_DESC_F_NEXT;
         indirect[i].next = i == ENTRIES - 1 ? 0 : i + 1;

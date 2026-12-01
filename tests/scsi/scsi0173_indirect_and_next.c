@@ -14,24 +14,24 @@ static test_result_t test_scsi_indirect_next(struct virtio_dev *dev,
     if (!virtio_pci_feature_offered(dev, VIRTIO_F_INDIRECT_DESC))
         TSKIP("indirect descriptors not offered");
 
-    struct virtio_scsi_cmd_req *req = vv_alloc_pages(1);
-    struct virtio_scsi_cmd_resp *resp = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
-    struct vring_desc *tbl = vv_alloc_pages(1);
+    struct virtio_scsi_cmd_req *req = rig_alloc_pages(1);
+    struct virtio_scsi_cmd_resp *resp = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    struct vring_desc *tbl = rig_alloc_pages(1);
 
     scsi_set_lun(req->lun, 0, 0);
     req->cdb[0] = 0x28;
     req->cdb[8] = 1;
 
-    tbl[0].addr = vv_virt_to_phys(req);
+    tbl[0].addr = rig_virt_to_phys(req);
     tbl[0].len = sizeof(*req);
     tbl[0].flags = VRING_DESC_F_NEXT;
     tbl[0].next = 1;
-    tbl[1].addr = vv_virt_to_phys(resp);
+    tbl[1].addr = rig_virt_to_phys(resp);
     tbl[1].len = sizeof(*resp);
     tbl[1].flags = VRING_DESC_F_NEXT | VRING_DESC_F_WRITE;
     tbl[1].next = 2;
-    tbl[2].addr = vv_virt_to_phys(data);
+    tbl[2].addr = rig_virt_to_phys(data);
     tbl[2].len = 512;
     tbl[2].flags = VRING_DESC_F_WRITE;
     tbl[2].next = 0;

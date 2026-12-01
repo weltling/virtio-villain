@@ -14,8 +14,8 @@ static test_result_t test_admin_zero_cmd_len(struct virtio_dev *dev)
     vring_alloc(&avr, 16);
     vring_attach(dev, &avr, 0);
 
-    uint8_t *cmd = vv_alloc_pages(1);
-    uint8_t *result = vv_alloc_pages(1);
+    uint8_t *cmd = rig_alloc_pages(1);
+    uint8_t *result = rig_alloc_pages(1);
 
     memset(result, 0xFF, 64);
 

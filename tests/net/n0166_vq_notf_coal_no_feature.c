@@ -23,10 +23,10 @@ static test_result_t test_net_vq_notf_coal_no_feature(struct virtio_dev *dev,
     if (virtio_pci_feature_offered(dev, VIRTIO_NET_F_VQ_NOTF_COAL))
         return TEST_SKIP;
 
-    struct virtio_net_ctrl_hdr *ctrl = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *ctrl = rig_alloc_pages(1);
     struct virtio_net_ctrl_coal_vq *cvq =
         (struct virtio_net_ctrl_coal_vq *)((uint8_t *)ctrl + sizeof(*ctrl));
-    uint8_t *ack = vv_alloc_pages(1);
+    uint8_t *ack = rig_alloc_pages(1);
 
     ctrl->class = VIRTIO_NET_CTRL_NOTF_COAL;
     ctrl->command = VIRTIO_NET_CTRL_NOTF_COAL_VQ_SET;
@@ -36,7 +36,7 @@ static test_result_t test_net_vq_notf_coal_no_feature(struct virtio_dev *dev,
     cvq->max_usecs = 250;
     *ack = 0xFF;
 
-    uint64_t ctrl_phys = vv_virt_to_phys(ctrl);
+    uint64_t ctrl_phys = rig_virt_to_phys(ctrl);
 
     vring_raw_set_desc(vr, 0, ctrl_phys, sizeof(*ctrl),
                        VRING_DESC_F_NEXT, 1);

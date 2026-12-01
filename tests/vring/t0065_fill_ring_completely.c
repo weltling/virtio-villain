@@ -18,10 +18,10 @@ static test_result_t test_fill_ring_completely(struct virtio_dev *dev,
      * Use indirect descriptors so each avail ring entry only
      * consumes 1 descriptor slot. This lets us fill all qsz slots.
      */
-    struct vring_desc *tables = vv_alloc_pages(16);
-    struct virtio_blk_outhdr *hdrs = vv_alloc_pages(4);
-    uint8_t *datas = vv_alloc_pages(qsz);
-    uint8_t *statuses = vv_alloc_pages(1);
+    struct vring_desc *tables = rig_alloc_pages(16);
+    struct virtio_blk_outhdr *hdrs = rig_alloc_pages(4);
+    uint8_t *datas = rig_alloc_pages(qsz);
+    uint8_t *statuses = rig_alloc_pages(1);
 
     for (uint16_t i = 0; i < qsz; i++) {
         struct virtio_blk_outhdr *h = &hdrs[i];
@@ -35,17 +35,17 @@ static test_result_t test_fill_ring_completely(struct virtio_dev *dev,
 
         /* Each request gets its own 3-entry indirect table */
         struct vring_desc *tbl = &tables[i * 3];
-        tbl[0].addr = vv_virt_to_phys(h);
+        tbl[0].addr = rig_virt_to_phys(h);
         tbl[0].len = sizeof(*h);
         tbl[0].flags = VRING_DESC_F_NEXT;
         tbl[0].next = 1;
 
-        tbl[1].addr = vv_virt_to_phys(d);
+        tbl[1].addr = rig_virt_to_phys(d);
         tbl[1].len = 512;
         tbl[1].flags = VRING_DESC_F_NEXT | VRING_DESC_F_WRITE;
         tbl[1].next = 2;
 
-        tbl[2].addr = vv_virt_to_phys(s);
+        tbl[2].addr = rig_virt_to_phys(s);
         tbl[2].len = 1;
         tbl[2].flags = VRING_DESC_F_WRITE;
         tbl[2].next = 0;

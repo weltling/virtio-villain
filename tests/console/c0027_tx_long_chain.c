@@ -21,9 +21,9 @@ static test_result_t test_console_tx_long_chain(struct virtio_dev *dev,
     if ((int)vr->size < CHAIN_LEN + 1)
         return TEST_SKIP;
 
-    char *buf = (char *)vv_alloc_pages(1);
+    char *buf = (char *)rig_alloc_pages(1);
     memset(buf, 'y', 4096);
-    uint64_t pa = vv_virt_to_phys(buf);
+    uint64_t pa = rig_virt_to_phys(buf);
 
     for (uint16_t i = 0; i < CHAIN_LEN; i++) {
         uint16_t flags = (i + 1 < CHAIN_LEN) ? VRING_DESC_F_NEXT : 0;

@@ -10,10 +10,10 @@
 static test_result_t test_scsi_multiblock_rt(struct virtio_dev *dev,
                                              struct vring *vr)
 {
-    struct virtio_scsi_cmd_req *req = vv_alloc_pages(1);
-    struct virtio_scsi_cmd_resp *resp = vv_alloc_pages(1);
-    uint8_t *wbuf = vv_alloc_pages(1);
-    uint8_t *rbuf = vv_alloc_pages(1);
+    struct virtio_scsi_cmd_req *req = rig_alloc_pages(1);
+    struct virtio_scsi_cmd_resp *resp = rig_alloc_pages(1);
+    uint8_t *wbuf = rig_alloc_pages(1);
+    uint8_t *rbuf = rig_alloc_pages(1);
 
     for (int i = 0; i < 4096; i++)
         wbuf[i] = (uint8_t)(i * 7 + 1);

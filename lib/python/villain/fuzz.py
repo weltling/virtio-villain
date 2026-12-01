@@ -1813,9 +1813,9 @@ static const uint8_t fuzz_payload[{payload_bytes_total}] = {{
 static test_result_t {func_name}(struct virtio_dev *dev, struct vring *vr)
 {{
     uint32_t pages = ({payload_bytes_total} + 4095) / 4096;
-    uint8_t *payload = vv_alloc_pages(pages);
+    uint8_t *payload = rig_alloc_pages(pages);
     memcpy(payload, fuzz_payload, sizeof(fuzz_payload));
-    uint64_t payload_phys = vv_virt_to_phys(payload);
+    uint64_t payload_phys = rig_virt_to_phys(payload);
 
 {chr(10).join(desc_lines)}
 

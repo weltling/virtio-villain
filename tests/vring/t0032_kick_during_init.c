@@ -32,7 +32,7 @@ static test_result_t test_kick_during_init(struct virtio_dev *dev)
     __sync_synchronize();
 
     if (!(dev->common->device_status & VIRTIO_STATUS_FEATURES_OK)) {
-        vv_log("device not responsive after kick during init");
+        rig_log("device not responsive after kick during init");
         TFAIL("!(dev->common->device_status & VIRTIO_STATUS_FEATURES_OK)");
     }
 

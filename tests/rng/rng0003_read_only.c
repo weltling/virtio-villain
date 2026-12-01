@@ -12,7 +12,7 @@
 static test_result_t test_rng_read_only(struct virtio_dev *dev,
                                         struct vring *vr)
 {
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
 
     vv_desc(vr, 0, buf, 64, 0, 0);
     return vv_submit_and_wait(dev, vr, 0);

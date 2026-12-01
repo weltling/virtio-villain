@@ -11,7 +11,7 @@
  * Skips when the device does not offer the feature.
  */
 #include "villain/virtio_test.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 #define PCIE_EXT_CAP_START     0x100
 #define PCIE_EXT_CAP_ID_SRIOV  0x0010

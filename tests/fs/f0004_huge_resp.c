@@ -13,16 +13,16 @@
 static test_result_t test_fs_huge_resp(struct virtio_dev *dev,
                                        struct vring *vr)
 {
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
     struct fuse_in_header_min *hdr = (struct fuse_in_header_min *)page;
     memset(page, 0, 4096);
     hdr->len    = sizeof(*hdr) + 16;
     hdr->opcode = FUSE_INIT;
     hdr->unique = 1;
 
-    uint64_t hdr_phys  = vv_virt_to_phys(page);
+    uint64_t hdr_phys  = rig_virt_to_phys(page);
     uint64_t resp_phys;
-    vv_alloc_page_high(&resp_phys);
+    rig_alloc_page_high(&resp_phys);
 
     vring_raw_set_desc(vr, 0, hdr_phys, hdr->len, VRING_DESC_F_NEXT, 1);
     vring_raw_set_desc(vr, 1, resp_phys, 1u << 30, VRING_DESC_F_WRITE, 0);

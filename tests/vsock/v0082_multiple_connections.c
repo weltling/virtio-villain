@@ -11,8 +11,8 @@
 static test_result_t test_vsock_multi_conn(struct virtio_dev *dev,
                                            struct vring *vr)
 {
-    struct virtio_vsock_hdr *c1 = vv_alloc_pages(1);
-    struct virtio_vsock_hdr *c2 = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *c1 = rig_alloc_pages(1);
+    struct virtio_vsock_hdr *c2 = rig_alloc_pages(1);
 
     c1->src_cid = 3; c1->dst_cid = 2;
     c1->src_port = 2000; c1->dst_port = 2000;

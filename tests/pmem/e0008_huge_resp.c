@@ -12,10 +12,10 @@
 static test_result_t test_pmem_huge_resp(struct virtio_dev *dev,
                                          struct vring *vr)
 {
-    struct virtio_pmem_req *req = vv_alloc_pages(1);
+    struct virtio_pmem_req *req = rig_alloc_pages(1);
     req->type = VIRTIO_PMEM_REQ_TYPE_FLUSH;
     uint64_t r_phys;
-    vv_alloc_page_high(&r_phys);
+    rig_alloc_page_high(&r_phys);
 
     vv_desc(vr, 0, req, sizeof(*req), VRING_DESC_F_NEXT, 1);
     vring_raw_set_desc(vr, 1, r_phys, 1u << 30,

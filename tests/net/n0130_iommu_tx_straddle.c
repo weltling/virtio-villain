@@ -287,12 +287,12 @@ static test_result_t test_net_iommu_tx_straddle(struct virtio_dev *dev,
      * throwaway page between them so the kernel page allocator cannot
      * place them adjacently in GPA.
      */
-    struct virtio_iommu_req_attach *a = vv_alloc_pages(1);
-    struct virtio_iommu_req_map    *m1 = vv_alloc_pages(1);
-    struct virtio_iommu_req_map    *m2 = vv_alloc_pages(1);
-    uint8_t *page_a = vv_alloc_pages(1);
-    (void)vv_alloc_pages(1); /* gap to prevent physical contiguity */
-    uint8_t *page_b = vv_alloc_pages(1);
+    struct virtio_iommu_req_attach *a = rig_alloc_pages(1);
+    struct virtio_iommu_req_map    *m1 = rig_alloc_pages(1);
+    struct virtio_iommu_req_map    *m2 = rig_alloc_pages(1);
+    uint8_t *page_a = rig_alloc_pages(1);
+    (void)rig_alloc_pages(1); /* gap to prevent physical contiguity */
+    uint8_t *page_b = rig_alloc_pages(1);
     memset(page_a, 0xAA, 4096);
     memset(page_b, 0xBB, 4096);
 
@@ -305,7 +305,7 @@ static test_result_t test_net_iommu_tx_straddle(struct virtio_dev *dev,
     m1->domain = TX_DOMAIN;
     m1->virt_start = TX_IOVA_BASE;
     m1->virt_end = TX_IOVA_BASE + 0xFFF;
-    m1->phys_start = vv_virt_to_phys(page_a);
+    m1->phys_start = rig_virt_to_phys(page_a);
     m1->flags = VIRTIO_IOMMU_MAP_F_READ | VIRTIO_IOMMU_MAP_F_WRITE;
     m1->tail.status = 0xFF;
 
@@ -313,13 +313,13 @@ static test_result_t test_net_iommu_tx_straddle(struct virtio_dev *dev,
     m2->domain = TX_DOMAIN;
     m2->virt_start = TX_IOVA_BASE + 0x1000;
     m2->virt_end = TX_IOVA_BASE + 0x1FFF;
-    m2->phys_start = vv_virt_to_phys(page_b);
+    m2->phys_start = rig_virt_to_phys(page_b);
     m2->flags = VIRTIO_IOMMU_MAP_F_READ | VIRTIO_IOMMU_MAP_F_WRITE;
     m2->tail.status = 0xFF;
 
-    uint64_t a_phys = vv_virt_to_phys(a);
-    uint64_t m1_phys = vv_virt_to_phys(m1);
-    uint64_t m2_phys = vv_virt_to_phys(m2);
+    uint64_t a_phys = rig_virt_to_phys(a);
+    uint64_t m1_phys = rig_virt_to_phys(m1);
+    uint64_t m2_phys = rig_virt_to_phys(m2);
     size_t a_in = (size_t)((uint8_t *)&a->tail - (uint8_t *)a);
     size_t m_in = (size_t)((uint8_t *)&m1->tail - (uint8_t *)m1);
 

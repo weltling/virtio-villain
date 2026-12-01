@@ -22,7 +22,7 @@ static test_result_t test_scsi_unplug_event(struct virtio_dev *dev,
     struct virtio_scsi_event *ev[NBUF];
     uint16_t before = vr->used->idx;
     for (int i = 0; i < NBUF; i++) {
-        ev[i] = vv_alloc_pages(1);
+        ev[i] = rig_alloc_pages(1);
         memset(ev[i], 0, sizeof(*ev[i]));
         vv_desc(vr, i, ev[i], sizeof(*ev[i]), VRING_DESC_F_WRITE, 0);
         vring_raw_set_avail(vr, i, (uint16_t)i);

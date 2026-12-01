@@ -14,9 +14,9 @@ static test_result_t test_blk_seq_rw(struct virtio_dev *dev, struct vring *vr)
         (volatile struct virtio_blk_config_head *)dev->device_cfg;
     if (!bcfg || bcfg->capacity < 4) return TEST_SKIP;
 
-    struct virtio_blk_outhdr *hdr = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *st = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *hdr = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *st = rig_alloc_pages(1);
     uint16_t avail_idx = 0;
 
     /* Write sectors 0..3 */

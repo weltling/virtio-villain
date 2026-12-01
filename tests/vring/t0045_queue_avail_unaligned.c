@@ -21,8 +21,8 @@ static test_result_t test_queue_avail_unaligned(struct virtio_dev *dev)
     dev->common->device_status |= VIRTIO_STATUS_FEATURES_OK;
     __sync_synchronize();
 
-    void *page = vv_alloc_pages(1);
-    uint64_t phys = vv_virt_to_phys(page);
+    void *page = rig_alloc_pages(1);
+    uint64_t phys = rig_virt_to_phys(page);
 
     dev->common->queue_select = 0;
     __sync_synchronize();
@@ -42,7 +42,7 @@ static test_result_t test_queue_avail_unaligned(struct virtio_dev *dev)
     virtio_pci_reset(dev);
 
     if (virtio_pci_init(dev) < 0) {
-        vv_log("unaligned queue_avail made device unresponsive");
+        rig_log("unaligned queue_avail made device unresponsive");
         TFAIL("!(dev->common->device_status & VIRTIO_STATUS_FEATURES_OK)");
     }
 

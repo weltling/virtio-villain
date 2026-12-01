@@ -13,23 +13,23 @@
 static test_result_t test_packed_cross_format_indirect(struct virtio_dev *dev,
                                                       struct vring_packed *vr)
 {
-    struct vring_desc *tab = vv_alloc_pages(1);
+    struct vring_desc *tab = rig_alloc_pages(1);
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 
     /* Build a valid blk chain, but in split descriptor layout. */
-    tab[0].addr = vv_virt_to_phys(hdr);
+    tab[0].addr = rig_virt_to_phys(hdr);
     tab[0].len = sizeof(*hdr);
     tab[0].flags = VRING_DESC_F_NEXT;
     tab[0].next = 1;
-    tab[1].addr = vv_virt_to_phys(data);
+    tab[1].addr = rig_virt_to_phys(data);
     tab[1].len = 512;
     tab[1].flags = VRING_DESC_F_NEXT | VRING_DESC_F_WRITE;
     tab[1].next = 2;
-    tab[2].addr = vv_virt_to_phys(status);
+    tab[2].addr = rig_virt_to_phys(status);
     tab[2].len = 1;
     tab[2].flags = VRING_DESC_F_WRITE;
     tab[2].next = 0;
@@ -37,7 +37,7 @@ static test_result_t test_packed_cross_format_indirect(struct virtio_dev *dev,
     uint16_t a0 = vr->next_avail;
     uint8_t w0 = vr->wrap_counter;
 
-    pk_append(vr, vv_virt_to_phys(tab), 3 * sizeof(struct vring_desc), a0,
+    pk_append(vr, rig_virt_to_phys(tab), 3 * sizeof(struct vring_desc), a0,
               VRING_PACKED_DESC_F_INDIRECT);
 
     return vv_kick_and_wait_packed(dev, vr, 0, a0, w0, VV_TIMEOUT_MS);

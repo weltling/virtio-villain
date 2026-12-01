@@ -12,12 +12,12 @@
 static test_result_t test_packed_indirect_len_zero(struct virtio_dev *dev,
                                                   struct vring_packed *vr)
 {
-    struct vring_packed_desc *tab = vv_alloc_pages(1);
+    struct vring_packed_desc *tab = rig_alloc_pages(1);
 
     uint16_t a0 = vr->next_avail;
     uint8_t w0 = vr->wrap_counter;
 
-    pk_append(vr, vv_virt_to_phys(tab), 0, a0,
+    pk_append(vr, rig_virt_to_phys(tab), 0, a0,
               VRING_PACKED_DESC_F_INDIRECT);
 
     return vv_kick_and_wait_packed(dev, vr, 0, a0, w0, VV_TIMEOUT_MS);

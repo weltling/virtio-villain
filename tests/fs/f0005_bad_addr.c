@@ -12,8 +12,8 @@
 static test_result_t test_fs_bad_addr(struct virtio_dev *dev,
                                       struct vring *vr)
 {
-    uint8_t *page = vv_alloc_pages(1);
-    uint64_t resp_phys = vv_virt_to_phys(page);
+    uint8_t *page = rig_alloc_pages(1);
+    uint64_t resp_phys = rig_virt_to_phys(page);
 
     vring_raw_set_desc(vr, 0, 0xFFFFFFFFFFFF0000ULL, 64,
                        VRING_DESC_F_NEXT, 1);

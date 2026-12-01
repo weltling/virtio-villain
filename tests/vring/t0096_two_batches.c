@@ -17,8 +17,8 @@ static int submit_batch(struct virtio_dev *dev, struct vring *vr,
 {
     for (int i = 0; i < count; i++) {
         struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, i);
-        uint8_t *data = vv_alloc_pages(1);
-        uint8_t *st = vv_alloc_pages(1);
+        uint8_t *data = rig_alloc_pages(1);
+        uint8_t *st = rig_alloc_pages(1);
         *st = 0xFF;
 
         uint16_t s = base_slot + i * 3;

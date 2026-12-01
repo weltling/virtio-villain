@@ -32,9 +32,9 @@ static test_result_t test_crypto_reuse_after_destroy(struct virtio_dev *dev,
     vring_alloc(&cvr, 16);
     vring_attach(dev, &cvr, (uint16_t)cfg->max_dataqueues);
 
-    struct virtio_crypto_op_ctrl_req *creq = vv_alloc_pages(1);
-    uint8_t *key = vv_alloc_pages(1);
-    struct virtio_crypto_session_input *sin = vv_alloc_pages(1);
+    struct virtio_crypto_op_ctrl_req *creq = rig_alloc_pages(1);
+    uint8_t *key = rig_alloc_pages(1);
+    struct virtio_crypto_session_input *sin = rig_alloc_pages(1);
     creq->header.opcode = VIRTIO_CRYPTO_CIPHER_CREATE_SESSION;
     creq->header.algo = VIRTIO_CRYPTO_CIPHER_AES_CBC;
     creq->u.sym_create.para.algo = VIRTIO_CRYPTO_CIPHER_AES_CBC;
@@ -62,7 +62,7 @@ static test_result_t test_crypto_reuse_after_destroy(struct virtio_dev *dev,
     uint64_t session_id = sin->session_id;
 
     /* Destroy the session before using it. */
-    struct virtio_crypto_inhdr *dinhdr = vv_alloc_pages(1);
+    struct virtio_crypto_inhdr *dinhdr = rig_alloc_pages(1);
     memset(creq, 0, sizeof(*creq));
     creq->header.opcode = VIRTIO_CRYPTO_CIPHER_DESTROY_SESSION;
     creq->u.destroy.session_id = session_id;
@@ -78,11 +78,11 @@ static test_result_t test_crypto_reuse_after_destroy(struct virtio_dev *dev,
         TFAIL("destroy status %u, expected OK", dinhdr->status);
 
     /* Encrypt using the stale session id, which must be rejected. */
-    struct virtio_crypto_op_data_req *dreq = vv_alloc_pages(1);
-    uint8_t *iv = vv_alloc_pages(1);
-    uint8_t *src = vv_alloc_pages(1);
-    uint8_t *dst = vv_alloc_pages(1);
-    struct virtio_crypto_inhdr *inhdr = vv_alloc_pages(1);
+    struct virtio_crypto_op_data_req *dreq = rig_alloc_pages(1);
+    uint8_t *iv = rig_alloc_pages(1);
+    uint8_t *src = rig_alloc_pages(1);
+    uint8_t *dst = rig_alloc_pages(1);
+    struct virtio_crypto_inhdr *inhdr = rig_alloc_pages(1);
 
     dreq->header.opcode = VIRTIO_CRYPTO_CIPHER_ENCRYPT;
     dreq->header.algo = VIRTIO_CRYPTO_CIPHER_AES_CBC;

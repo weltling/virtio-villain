@@ -14,9 +14,9 @@
 static test_result_t test_blk_zoned_no_feature(struct virtio_dev *dev,
                                                struct vring *vr)
 {
-    struct virtio_blk_req *hdr = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    struct virtio_blk_req *hdr = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     /* Zone report command without ZONED feature negotiated */
     hdr->type = VIRTIO_BLK_T_ZONE_REPORT;

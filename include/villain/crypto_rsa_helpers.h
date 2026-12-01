@@ -19,9 +19,9 @@ static inline uint64_t crypto_rsa_create_session(struct virtio_dev *dev,
                                                  uint32_t hash,
                                                  int *ok, int *notsupp)
 {
-    struct virtio_crypto_op_ctrl_req *req = vv_alloc_pages(1);
-    uint8_t *key = vv_alloc_pages(1);
-    struct virtio_crypto_session_input *sin = vv_alloc_pages(1);
+    struct virtio_crypto_op_ctrl_req *req = rig_alloc_pages(1);
+    uint8_t *key = rig_alloc_pages(1);
+    struct virtio_crypto_session_input *sin = rig_alloc_pages(1);
     req->header.opcode = VIRTIO_CRYPTO_AKCIPHER_CREATE_SESSION;
     req->header.algo = VIRTIO_CRYPTO_AKCIPHER_RSA;
     req->u.akcipher_create.para.algo = VIRTIO_CRYPTO_AKCIPHER_RSA;

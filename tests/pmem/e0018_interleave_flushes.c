@@ -13,8 +13,8 @@
 static int do_flush(struct virtio_dev *dev, struct vring *vr,
                     uint16_t base, uint16_t avail_slot)
 {
-    struct virtio_pmem_req *req = vv_alloc_pages(1);
-    struct virtio_pmem_resp *resp = vv_alloc_pages(1);
+    struct virtio_pmem_req *req = rig_alloc_pages(1);
+    struct virtio_pmem_resp *resp = rig_alloc_pages(1);
     req->type = VIRTIO_PMEM_REQ_TYPE_FLUSH;
     resp->ret = 0xDEADBEEF;
 

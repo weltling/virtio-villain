@@ -21,7 +21,7 @@ static test_result_t test_fs_interrupt_inflight(struct virtio_dev *dev,
         return TEST_SKIP;
 
     /* Phase 1: FUSE_INIT on requestq (vr = queue 1) */
-    uint8_t *init_page = vv_alloc_pages(1);
+    uint8_t *init_page = rig_alloc_pages(1);
 
     struct fuse_in_header *ihdr = (struct fuse_in_header *)init_page;
     struct fuse_init_in *init =
@@ -34,7 +34,7 @@ static test_result_t test_fs_interrupt_inflight(struct virtio_dev *dev,
     init->minor  = 31;
     init->max_readahead = 65536;
 
-    uint64_t init_phys = vv_virt_to_phys(init_page);
+    uint64_t init_phys = rig_virt_to_phys(init_page);
 
     vring_raw_set_desc(vr, 0, init_phys, ihdr->len,
                        VRING_DESC_F_NEXT, 1);
@@ -46,7 +46,7 @@ static test_result_t test_fs_interrupt_inflight(struct virtio_dev *dev,
     VV_TRY(vv_kick_and_wait(dev, vr, 0, VV_TIMEOUT_MS));
 
     /* Phase 2: Submit GETATTR for root inode as the inflight request */
-    uint8_t *ga_page = vv_alloc_pages(1);
+    uint8_t *ga_page = rig_alloc_pages(1);
 
     struct fuse_in_header *ghdr = (struct fuse_in_header *)ga_page;
     struct fuse_getattr_in *ga =
@@ -59,7 +59,7 @@ static test_result_t test_fs_interrupt_inflight(struct virtio_dev *dev,
     ga->getattr_flags = 0;
     ga->fh = 0;
 
-    uint64_t ga_phys = vv_virt_to_phys(ga_page);
+    uint64_t ga_phys = rig_virt_to_phys(ga_page);
 
     vring_raw_set_desc(vr, 2, ga_phys, ghdr->len,
                        VRING_DESC_F_NEXT, 3);
@@ -76,7 +76,7 @@ static test_result_t test_fs_interrupt_inflight(struct virtio_dev *dev,
     vring_alloc(&hiprio, 16);
     vring_attach(dev, &hiprio, 0);
 
-    uint8_t *intr_page = vv_alloc_pages(1);
+    uint8_t *intr_page = rig_alloc_pages(1);
 
     struct fuse_in_header *intr_hdr = (struct fuse_in_header *)intr_page;
     struct fuse_interrupt_in *intr =
@@ -87,7 +87,7 @@ static test_result_t test_fs_interrupt_inflight(struct virtio_dev *dev,
     intr_hdr->unique = 0;
     intr->unique     = 77; /* target the GETATTR request */
 
-    uint64_t intr_phys = vv_virt_to_phys(intr_page);
+    uint64_t intr_phys = rig_virt_to_phys(intr_page);
 
     vring_raw_set_desc(&hiprio, 0, intr_phys, intr_hdr->len, 0, 0);
     vring_raw_set_avail(&hiprio, 0, 0);

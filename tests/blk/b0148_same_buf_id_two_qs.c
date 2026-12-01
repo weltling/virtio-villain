@@ -15,8 +15,8 @@
 static int build_read(struct vring *vr, uint64_t sector, uint8_t **st_out)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, sector);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *st = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *st = rig_alloc_pages(1);
     *st = 0xFF;
     vv_desc(vr, 0, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, 1);
     vv_desc(vr, 1, data, 512, VRING_DESC_F_NEXT | VRING_DESC_F_WRITE, 2);

@@ -26,14 +26,14 @@ static int submit_pair(struct vring *vr, uint16_t slot, uint64_t req_phys,
 static test_result_t test_iommu_domain_reuse(struct virtio_dev *dev,
                                              struct vring *vr)
 {
-    struct virtio_iommu_req_attach *a0 = vv_alloc_pages(1);
-    struct virtio_iommu_req_map    *m0 = vv_alloc_pages(1);
-    struct virtio_iommu_req_unmap  *u0 = vv_alloc_pages(1);
-    struct virtio_iommu_req_detach *d0 = vv_alloc_pages(1);
-    struct virtio_iommu_req_attach *a1 = vv_alloc_pages(1);
-    struct virtio_iommu_req_map    *m1 = vv_alloc_pages(1);
-    struct virtio_iommu_req_unmap  *u1 = vv_alloc_pages(1);
-    struct virtio_iommu_req_detach *d1 = vv_alloc_pages(1);
+    struct virtio_iommu_req_attach *a0 = rig_alloc_pages(1);
+    struct virtio_iommu_req_map    *m0 = rig_alloc_pages(1);
+    struct virtio_iommu_req_unmap  *u0 = rig_alloc_pages(1);
+    struct virtio_iommu_req_detach *d0 = rig_alloc_pages(1);
+    struct virtio_iommu_req_attach *a1 = rig_alloc_pages(1);
+    struct virtio_iommu_req_map    *m1 = rig_alloc_pages(1);
+    struct virtio_iommu_req_unmap  *u1 = rig_alloc_pages(1);
+    struct virtio_iommu_req_detach *d1 = rig_alloc_pages(1);
     memset(a0, 0, sizeof(*a0)); memset(m0, 0, sizeof(*m0));
     memset(u0, 0, sizeof(*u0)); memset(d0, 0, sizeof(*d0));
     memset(a1, 0, sizeof(*a1)); memset(m1, 0, sizeof(*m1));
@@ -85,7 +85,7 @@ static test_result_t test_iommu_domain_reuse(struct virtio_dev *dev,
         return TEST_SKIP;
 
     for (int i = 0; i < 8; i++) {
-        uint64_t phys = vv_virt_to_phys(steps[i].p);
+        uint64_t phys = rig_virt_to_phys(steps[i].p);
         submit_pair(vr, (uint16_t)(i * 2), phys, steps[i].in,
                     steps[i].in, (uint16_t)i);
     }

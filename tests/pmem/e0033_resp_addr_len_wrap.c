@@ -17,7 +17,7 @@
 static test_result_t test_pmem_resp_addr_len_wrap(struct virtio_dev *dev,
                                                   struct vring *vr)
 {
-    struct virtio_pmem_req *req = vv_alloc_pages(1);
+    struct virtio_pmem_req *req = rig_alloc_pages(1);
     req->type = VIRTIO_PMEM_REQ_TYPE_FLUSH;
 
     vv_desc(vr, 0, req, sizeof(*req), VRING_DESC_F_NEXT, 1);

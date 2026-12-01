@@ -25,7 +25,7 @@ static test_result_t test_vdpa_bypass(struct virtio_dev *iommu, struct vring *rq
         TFAIL("unexpected PCI address %s", bdf_of(hot_disk));
     uint32_t endpoint = segment << 16 | bus << 8 | slot << 3 | function;
 
-    struct virtio_iommu_req_attach *attach = vv_alloc_pages(1);
+    struct virtio_iommu_req_attach *attach = rig_alloc_pages(1);
     *attach = (struct virtio_iommu_req_attach){
         .head.type = VIRTIO_IOMMU_T_ATTACH,
         .domain = 1,
@@ -59,8 +59,8 @@ static test_result_t test_vdpa_bypass(struct virtio_dev *iommu, struct vring *rq
 
     /* No MAP request is sent. The queue and buffers use guest physical addresses. */
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
     *status = 0xff;
     vv_desc(&q, 0, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, 1);
     vv_desc(&q, 1, data, 512, VRING_DESC_F_NEXT | VRING_DESC_F_WRITE, 2);

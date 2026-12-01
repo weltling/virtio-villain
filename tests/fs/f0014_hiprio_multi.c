@@ -12,11 +12,11 @@
 static test_result_t test_fs_hiprio_multi(struct virtio_dev *dev,
                                           struct vring *vr)
 {
-    uint8_t *buf1 = vv_alloc_pages(1);
-    uint8_t *buf2 = vv_alloc_pages(1);
+    uint8_t *buf1 = rig_alloc_pages(1);
+    uint8_t *buf2 = rig_alloc_pages(1);
 
-    uint64_t phys1 = vv_virt_to_phys(buf1);
-    uint64_t phys2 = vv_virt_to_phys(buf2);
+    uint64_t phys1 = rig_virt_to_phys(buf1);
+    uint64_t phys2 = rig_virt_to_phys(buf2);
 
     vring_raw_set_desc(vr, 0, phys1, 256, VRING_DESC_F_WRITE, 0);
     vring_raw_set_desc(vr, 1, phys2, 256, VRING_DESC_F_WRITE, 0);

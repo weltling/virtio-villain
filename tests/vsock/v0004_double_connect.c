@@ -10,8 +10,8 @@
 static test_result_t test_vsock_double_connect(struct virtio_dev *dev,
                                                struct vring *vr)
 {
-    struct virtio_vsock_hdr *pkt1 = vv_alloc_pages(1);
-    struct virtio_vsock_hdr *pkt2 = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *pkt1 = rig_alloc_pages(1);
+    struct virtio_vsock_hdr *pkt2 = rig_alloc_pages(1);
 
     /* First CONNECT */
     pkt1->src_cid = 3;

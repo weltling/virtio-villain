@@ -14,8 +14,8 @@ static test_result_t test_net_ctrl_empty_data(struct virtio_dev *dev,
     if (!virtio_pci_feature_offered(dev, VIRTIO_NET_F_CTRL_VQ))
         return TEST_SKIP;
 
-    struct virtio_net_ctrl_hdr *ctrl = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *ctrl = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     /*
      * CTRL_RX PROMISC normally expects a 1-byte on/off data payload.

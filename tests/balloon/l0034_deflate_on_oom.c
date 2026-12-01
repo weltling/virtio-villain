@@ -16,9 +16,9 @@ static test_result_t test_balloon_deflate_on_oom(struct virtio_dev *dev,
     if (!virtio_pci_feature_offered(dev, VIRTIO_BALLOON_F_DEFLATE_ON_OOM))
         return TEST_SKIP;
 
-    void *pages = vv_alloc_pages(2);
-    uint64_t base = vv_virt_to_phys(pages);
-    uint32_t *pfns = vv_alloc_pages(1);
+    void *pages = rig_alloc_pages(2);
+    uint64_t base = rig_virt_to_phys(pages);
+    uint32_t *pfns = rig_alloc_pages(1);
     pfns[0] = (uint32_t)((base >> VIRTIO_BALLOON_PFN_SHIFT) + 0);
     pfns[1] = (uint32_t)((base >> VIRTIO_BALLOON_PFN_SHIFT) + 1);
 

@@ -12,9 +12,9 @@ static test_result_t test_blk_get_id_no_status(struct virtio_dev *dev,
                                                struct vring *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_GET_ID, 0);
-    uint8_t *data = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
 
-    uint64_t hdr_phys = vv_virt_to_phys(hdr);
+    uint64_t hdr_phys = rig_virt_to_phys(hdr);
 
     /* Header (readable) -> 20-byte data (writable) but NO status desc */
     vring_raw_set_desc(vr, 0, hdr_phys, sizeof(*hdr), VRING_DESC_F_NEXT, 1);

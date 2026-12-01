@@ -14,7 +14,7 @@ static test_result_t test_rng_concurrent(struct virtio_dev *dev,
 {
     uint8_t *bufs[4];
     for (int i = 0; i < 4; i++) {
-        bufs[i] = vv_alloc_pages(1);
+        bufs[i] = rig_alloc_pages(1);
         memset(bufs[i], 0, 64);
         vv_desc(vr, (uint16_t)i, bufs[i], 64, VRING_DESC_F_WRITE, 0);
         vring_raw_set_avail(vr, (uint16_t)i, (uint16_t)i);

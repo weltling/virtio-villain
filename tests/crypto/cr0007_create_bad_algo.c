@@ -26,9 +26,9 @@ static test_result_t test_crypto_create_bad_algo(struct virtio_dev *dev)
     vring_alloc(&cvr, 16);
     vring_attach(dev, &cvr, (uint16_t)cfg->max_dataqueues);
 
-    struct virtio_crypto_op_ctrl_req *req = vv_alloc_pages(1);
-    uint8_t *key = vv_alloc_pages(1);
-    struct virtio_crypto_session_input *sin = vv_alloc_pages(1);
+    struct virtio_crypto_op_ctrl_req *req = rig_alloc_pages(1);
+    uint8_t *key = rig_alloc_pages(1);
+    struct virtio_crypto_session_input *sin = rig_alloc_pages(1);
     req->header.opcode = VIRTIO_CRYPTO_CIPHER_CREATE_SESSION;
     req->header.algo = BOGUS_CIPHER_ALGO;
     req->u.sym_create.para.algo = BOGUS_CIPHER_ALGO;

@@ -10,9 +10,9 @@
 static test_result_t test_blk_header_oversized(struct virtio_dev *dev,
                                                struct vring *vr)
 {
-    uint8_t *hdr_buf = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *hdr_buf = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     struct virtio_blk_outhdr *hdr = (struct virtio_blk_outhdr *)hdr_buf;
     hdr->type = VIRTIO_BLK_T_IN;

@@ -21,7 +21,7 @@ static test_result_t test_net_rx_indirect_write(struct virtio_dev *dev,
         return TEST_SKIP;
 
     /* RX on queue 0 */
-    uint8_t *rxbuf = vv_alloc_pages(1);
+    uint8_t *rxbuf = rig_alloc_pages(1);
 
     /* Build indirect descriptor table: one writable entry */
     struct {
@@ -29,9 +29,9 @@ static test_result_t test_net_rx_indirect_write(struct virtio_dev *dev,
         uint32_t len;
         uint16_t flags;
         uint16_t next;
-    } __attribute__((packed)) *indirect = vv_alloc_pages(1);
+    } __attribute__((packed)) *indirect = rig_alloc_pages(1);
 
-    indirect[0].addr = vv_virt_to_phys(rxbuf);
+    indirect[0].addr = rig_virt_to_phys(rxbuf);
     indirect[0].len = 1514;
     indirect[0].flags = VRING_DESC_F_WRITE;
     indirect[0].next = 0;

@@ -12,7 +12,7 @@
 static test_result_t test_balloon_inflate_alias(struct virtio_dev *dev,
                                                 struct vring *vr)
 {
-    uint32_t *pfns = vv_alloc_pages(1);
+    uint32_t *pfns = rig_alloc_pages(1);
 
     /* Alias the descriptor table page */
     pfns[0] = (uint32_t)(vr->desc_phys >> VIRTIO_BALLOON_PFN_SHIFT);

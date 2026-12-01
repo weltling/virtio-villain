@@ -17,9 +17,9 @@ static test_result_t test_pci_msix_pba_read(struct virtio_dev *dev,
     uint8_t *sts[4];
 
     for (int i = 0; i < 4; i++) {
-        hdrs[i] = vv_alloc_pages(1);
-        datas[i] = vv_alloc_pages(1);
-        sts[i] = vv_alloc_pages(1);
+        hdrs[i] = rig_alloc_pages(1);
+        datas[i] = rig_alloc_pages(1);
+        sts[i] = rig_alloc_pages(1);
 
         hdrs[i]->type = VIRTIO_BLK_T_IN;
         hdrs[i]->ioprio = 0;

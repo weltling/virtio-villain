@@ -7,8 +7,8 @@ static test_result_t capacity(struct msix_test *ctx, uint64_t *value,
     for (unsigned attempt = 0; attempt < 100; attempt++) {
         uint8_t before = ctx->dev->common->config_generation;
         __sync_synchronize();
-        *value = vv_mmio_read32(ctx->dev->device_cfg);
-        *value |= (uint64_t)vv_mmio_read32(
+        *value = rig_mmio_read32(ctx->dev->device_cfg);
+        *value |= (uint64_t)rig_mmio_read32(
             (volatile uint8_t *)ctx->dev->device_cfg + 4) << 32;
         __sync_synchronize();
         *generation = ctx->dev->common->config_generation;

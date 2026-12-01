@@ -11,10 +11,10 @@
 static test_result_t test_scsi_two_an(struct virtio_dev *dev,
                                       struct vring *vr)
 {
-    struct virtio_scsi_ctrl_an_req *req0 = vv_alloc_pages(1);
-    struct virtio_scsi_ctrl_an_req *req1 = vv_alloc_pages(1);
-    struct virtio_scsi_ctrl_an_resp *resp0 = vv_alloc_pages(1);
-    struct virtio_scsi_ctrl_an_resp *resp1 = vv_alloc_pages(1);
+    struct virtio_scsi_ctrl_an_req *req0 = rig_alloc_pages(1);
+    struct virtio_scsi_ctrl_an_req *req1 = rig_alloc_pages(1);
+    struct virtio_scsi_ctrl_an_resp *resp0 = rig_alloc_pages(1);
+    struct virtio_scsi_ctrl_an_resp *resp1 = rig_alloc_pages(1);
 
     req0->type = VIRTIO_SCSI_T_AN_QUERY;
     scsi_set_lun(req0->lun, 0, 0);

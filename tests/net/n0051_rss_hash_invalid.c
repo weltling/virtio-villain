@@ -34,11 +34,11 @@ static test_result_t test_net_rss_hash_invalid(struct virtio_dev *dev,
      * Use a header with garbage in the extended hash fields.
      * Allocate extra bytes to cover hash_value, hash_report_type.
      */
-    uint8_t *rawhdr = vv_alloc_pages(1);
+    uint8_t *rawhdr = rig_alloc_pages(1);
     /* Set hash_report_type (offset 13 in extended header) to invalid */
     rawhdr[13] = 0xFF;
 
-    uint8_t *frame = vv_alloc_pages(1);
+    uint8_t *frame = rig_alloc_pages(1);
     memset(frame, 0xFF, 6);
     memset(frame + 6, 0x02, 6);
     frame[12] = 0x08; frame[13] = 0x00;

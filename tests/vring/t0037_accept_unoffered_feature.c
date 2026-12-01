@@ -61,7 +61,7 @@ static test_result_t test_accept_unoffered_feature(struct virtio_dev *dev)
     __sync_synchronize();
 
     if (!(dev->common->device_status & VIRTIO_STATUS_FEATURES_OK)) {
-        vv_log("device unresponsive after unoffered feature negotiation");
+        rig_log("device unresponsive after unoffered feature negotiation");
         TFAIL("!(dev->common->device_status & VIRTIO_STATUS_FEATURES_OK)");
     }
 

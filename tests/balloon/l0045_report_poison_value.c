@@ -47,7 +47,7 @@ static test_result_t test_balloon_report_poison(struct virtio_dev *dev)
     cfg->device_status |= VIRTIO_STATUS_DRIVER_OK;
     __sync_synchronize();
 
-    uint32_t *page = vv_alloc_pages(1);
+    uint32_t *page = rig_alloc_pages(1);
     for (unsigned i = 0; i < 4096 / sizeof(uint32_t); i++)
         page[i] = FILL_PATTERN;
 

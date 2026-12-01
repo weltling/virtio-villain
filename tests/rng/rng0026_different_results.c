@@ -11,8 +11,8 @@
 
 static test_result_t test_rng_different(struct virtio_dev *dev, struct vring *vr)
 {
-    uint8_t *buf1 = vv_alloc_pages(1);
-    uint8_t *buf2 = vv_alloc_pages(1);
+    uint8_t *buf1 = rig_alloc_pages(1);
+    uint8_t *buf2 = rig_alloc_pages(1);
 
     /* Request 1 */
     vv_desc(vr, 0, buf1, 32, VRING_DESC_F_WRITE, 0);

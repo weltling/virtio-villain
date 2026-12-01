@@ -18,7 +18,7 @@
  * vendor ID.
  */
 #include "villain/virtio_test.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 static test_result_t test_pci_subsystem(struct virtio_dev *dev,
                                         struct vring *vr)

@@ -4,7 +4,7 @@
 static test_result_t test_info_response_addr_wrap(struct virtio_dev *dev,
                                                   struct vring *vr)
 {
-    struct virtio_snd_query_info *req = vv_alloc_pages(1);
+    struct virtio_snd_query_info *req = rig_alloc_pages(1);
 
     req->hdr.code = VIRTIO_SND_R_PCM_INFO;
     req->start_id = 0;

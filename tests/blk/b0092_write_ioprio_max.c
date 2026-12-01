@@ -11,8 +11,8 @@ static test_result_t test_blk_write_ioprio_max(struct virtio_dev *dev,
                                                struct vring *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_OUT, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     hdr->ioprio = UINT32_MAX;
     memset(data, 0xAA, 512);

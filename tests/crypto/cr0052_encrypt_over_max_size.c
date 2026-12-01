@@ -29,11 +29,11 @@ static test_result_t test_crypto_over_max_size(struct virtio_dev *dev,
         return TEST_SKIP;
     uint32_t over = (uint32_t)max_size + 1u;
 
-    struct virtio_crypto_op_data_req *dreq = vv_alloc_pages(1);
-    uint8_t *iv = vv_alloc_pages(1);
-    uint8_t *src = vv_alloc_pages(1);
-    uint8_t *dst = vv_alloc_pages(1);
-    struct virtio_crypto_inhdr *inhdr = vv_alloc_pages(1);
+    struct virtio_crypto_op_data_req *dreq = rig_alloc_pages(1);
+    uint8_t *iv = rig_alloc_pages(1);
+    uint8_t *src = rig_alloc_pages(1);
+    uint8_t *dst = rig_alloc_pages(1);
+    struct virtio_crypto_inhdr *inhdr = rig_alloc_pages(1);
 
     dreq->header.opcode = VIRTIO_CRYPTO_CIPHER_ENCRYPT;
     dreq->header.algo = VIRTIO_CRYPTO_CIPHER_AES_CBC;

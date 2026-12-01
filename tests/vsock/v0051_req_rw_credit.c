@@ -29,10 +29,10 @@ static void fill(struct virtio_vsock_hdr *h, uint16_t op, uint32_t len)
 static test_result_t test_vsock_req_rw_credit(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    struct virtio_vsock_hdr *p0 = vv_alloc_pages(1);
-    struct virtio_vsock_hdr *p1 = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *p0 = rig_alloc_pages(1);
+    struct virtio_vsock_hdr *p1 = rig_alloc_pages(1);
     uint8_t *payload = (uint8_t *)p1 + sizeof(*p1);
-    struct virtio_vsock_hdr *p2 = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *p2 = rig_alloc_pages(1);
 
     fill(p0, VIRTIO_VSOCK_OP_REQUEST, 0);
     fill(p1, VIRTIO_VSOCK_OP_RW, 16);

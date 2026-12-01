@@ -19,8 +19,8 @@ static test_result_t test_blk_read_sector_offset(struct virtio_dev *dev,
 
     /* Write to sector 2 */
     struct virtio_blk_outhdr *whdr = blk_hdr(VIRTIO_BLK_T_OUT, 2);
-    uint8_t *wdata = vv_alloc_pages(1);
-    uint8_t *wst = vv_alloc_pages(1);
+    uint8_t *wdata = rig_alloc_pages(1);
+    uint8_t *wst = rig_alloc_pages(1);
 
     for (int i = 0; i < 512; i++)
         wdata[i] = (uint8_t)(i ^ 0x77);
@@ -35,8 +35,8 @@ static test_result_t test_blk_read_sector_offset(struct virtio_dev *dev,
 
     /* Read sector 2 back */
     struct virtio_blk_outhdr *rhdr = blk_hdr(VIRTIO_BLK_T_IN, 2);
-    uint8_t *rdata = vv_alloc_pages(1);
-    uint8_t *rst = vv_alloc_pages(1);
+    uint8_t *rdata = rig_alloc_pages(1);
+    uint8_t *rst = rig_alloc_pages(1);
 
     *rst = 0xFF;
 

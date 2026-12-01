@@ -13,20 +13,20 @@
 static test_result_t test_fs_resp_huge_len_past_ram(struct virtio_dev *dev,
                                                     struct vring *vr)
 {
-    uint64_t ram_top = vv_parse_ram_top();
+    uint64_t ram_top = rig_parse_ram_top();
     if (ram_top == 0)
         return TEST_SKIP;
 
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
     struct fuse_in_header_min *hdr = (struct fuse_in_header_min *)page;
     memset(page, 0, 4096);
     hdr->len    = sizeof(*hdr) + 16;
     hdr->opcode = FUSE_INIT;
     hdr->unique = 1;
 
-    uint64_t hdr_phys  = vv_virt_to_phys(page);
+    uint64_t hdr_phys  = rig_virt_to_phys(page);
     uint64_t resp_phys;
-    if (!vv_alloc_page_near_ram_top(ram_top, &resp_phys))
+    if (!rig_alloc_page_near_ram_top(ram_top, &resp_phys))
         return TEST_SKIP;
 
     uint64_t overshoot = (ram_top - resp_phys) + (1ULL << 30);

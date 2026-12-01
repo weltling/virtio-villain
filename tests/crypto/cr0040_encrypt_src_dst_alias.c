@@ -25,10 +25,10 @@ static test_result_t test_crypto_src_dst_alias(struct virtio_dev *dev,
     if (!(cfg->crypto_services & (1u << VIRTIO_CRYPTO_SERVICE_CIPHER)))
         return TEST_SKIP;
 
-    struct virtio_crypto_op_data_req *dreq = vv_alloc_pages(1);
-    uint8_t *iv = vv_alloc_pages(1);
-    uint8_t *buf = vv_alloc_pages(1);
-    struct virtio_crypto_inhdr *inhdr = vv_alloc_pages(1);
+    struct virtio_crypto_op_data_req *dreq = rig_alloc_pages(1);
+    uint8_t *iv = rig_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
+    struct virtio_crypto_inhdr *inhdr = rig_alloc_pages(1);
 
     dreq->header.opcode = VIRTIO_CRYPTO_CIPHER_ENCRYPT;
     dreq->header.algo = VIRTIO_CRYPTO_CIPHER_AES_CBC;
@@ -41,7 +41,7 @@ static test_result_t test_crypto_src_dst_alias(struct virtio_dev *dev,
     inhdr->status = 0xFF;
 
     /* Source and destination point at the same buffer. */
-    uint64_t buf_phys = vv_virt_to_phys(buf);
+    uint64_t buf_phys = rig_virt_to_phys(buf);
     vv_desc(vr, 0, dreq, sizeof(*dreq), VRING_DESC_F_NEXT, 1);
     vv_desc(vr, 1, iv, 16, VRING_DESC_F_NEXT, 2);
     vring_raw_set_desc(vr, 2, buf_phys, 16,

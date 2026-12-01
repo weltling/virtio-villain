@@ -23,7 +23,7 @@ static test_result_t test_admin_resp_addr_len_wrap(struct virtio_dev *dev,
     vring_alloc(&avr, 16);
     vring_attach(dev, &avr, 0);
 
-    struct virtio_admin_cmd_hdr *cmd = vv_alloc_pages(1);
+    struct virtio_admin_cmd_hdr *cmd = rig_alloc_pages(1);
     cmd->opcode = VIRTIO_ADMIN_CMD_LIST_QUERY;
     cmd->group_type = 0;
     cmd->group_member_id = 0;

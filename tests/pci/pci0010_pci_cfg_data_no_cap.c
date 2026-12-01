@@ -10,7 +10,7 @@
  * This exercises the VMM's PCI config space access capability handling.
  */
 #include "villain/virtio_test.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 static test_result_t test_pci_cfg_data_no_cap(struct virtio_dev *dev,
                                               struct vring *vr)

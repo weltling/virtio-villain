@@ -13,8 +13,8 @@ static test_result_t test_blk_multi_sector(struct virtio_dev *dev,
 {
     /* Write 4K */
     struct virtio_blk_outhdr *whdr = blk_hdr(VIRTIO_BLK_T_OUT, 0);
-    uint8_t *wdata = vv_alloc_pages(1);
-    uint8_t *wst = vv_alloc_pages(1);
+    uint8_t *wdata = rig_alloc_pages(1);
+    uint8_t *wst = rig_alloc_pages(1);
 
     for (int i = 0; i < 4096; i++)
         wdata[i] = (uint8_t)((i * 7 + 13) & 0xFF);
@@ -29,8 +29,8 @@ static test_result_t test_blk_multi_sector(struct virtio_dev *dev,
 
     /* Read 4K */
     struct virtio_blk_outhdr *rhdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *rdata = vv_alloc_pages(1);
-    uint8_t *rst = vv_alloc_pages(1);
+    uint8_t *rdata = rig_alloc_pages(1);
+    uint8_t *rst = rig_alloc_pages(1);
 
     *rst = 0xFF;
 

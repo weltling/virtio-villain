@@ -35,7 +35,7 @@ static test_result_t test_kick_after_reset(struct virtio_dev *dev)
     __sync_synchronize();
 
     if (!(dev->common->device_status & VIRTIO_STATUS_FEATURES_OK)) {
-        vv_log("device not responsive after kick-after-reset");
+        rig_log("device not responsive after kick-after-reset");
         TFAIL("!(dev->common->device_status & VIRTIO_STATUS_FEATURES_OK)");
     }
 

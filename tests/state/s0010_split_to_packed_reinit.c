@@ -22,8 +22,8 @@ static test_result_t test_split_to_packed_reinit(struct virtio_dev *dev,
      * Phase 1: Do a valid I/O on the split queue (already set up by harness).
      */
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 
@@ -77,19 +77,19 @@ static test_result_t test_split_to_packed_reinit(struct virtio_dev *dev,
      * Phase 3: Submit a request via packed layout on the same queue.
      */
     struct virtio_blk_outhdr *hdr2 = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data2 = vv_alloc_pages(1);
-    uint8_t *status2 = vv_alloc_pages(1);
+    uint8_t *data2 = rig_alloc_pages(1);
+    uint8_t *status2 = rig_alloc_pages(1);
 
     *status2 = 0xFF;
 
     /* Descriptor 0: header (readable) */
-    vring_packed_set_desc(&pvr, 0, vv_virt_to_phys(hdr2), sizeof(*hdr2),
+    vring_packed_set_desc(&pvr, 0, rig_virt_to_phys(hdr2), sizeof(*hdr2),
                           0, VRING_PACKED_DESC_F_NEXT);
     /* Descriptor 1: data (writable) */
-    vring_packed_set_desc(&pvr, 1, vv_virt_to_phys(data2), 512,
+    vring_packed_set_desc(&pvr, 1, rig_virt_to_phys(data2), 512,
                           1, VRING_PACKED_DESC_F_NEXT | VRING_PACKED_DESC_F_WRITE);
     /* Descriptor 2: status (writable) */
-    vring_packed_set_desc(&pvr, 2, vv_virt_to_phys(status2), 1,
+    vring_packed_set_desc(&pvr, 2, rig_virt_to_phys(status2), 1,
                           2, VRING_PACKED_DESC_F_WRITE);
 
     return vv_kick_and_wait_packed(dev, &pvr, 0, 2, pvr.wrap_counter, VV_TIMEOUT_MS);

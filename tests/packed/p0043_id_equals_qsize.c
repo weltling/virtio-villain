@@ -12,11 +12,11 @@
 static test_result_t test_packed_id_oob(struct virtio_dev *dev,
                                         struct vring_packed *vr)
 {
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
 
     uint16_t qsz = dev->common->queue_size;
 
-    vr->desc[0].addr = vv_virt_to_phys(buf);
+    vr->desc[0].addr = rig_virt_to_phys(buf);
     vr->desc[0].len = 512;
     vr->desc[0].id = qsz;  /* OOB: valid range is 0..qsz-1 */
     vr->desc[0].flags = VRING_PACKED_DESC_F_AVAIL;

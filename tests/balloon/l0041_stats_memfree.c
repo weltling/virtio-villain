@@ -30,7 +30,7 @@ static test_result_t test_balloon_stat_memfree(struct virtio_dev *dev)
     cfg->device_status |= VIRTIO_STATUS_DRIVER_OK;
     __sync_synchronize();
 
-    struct virtio_balloon_stat *entry = vv_alloc_pages(1);
+    struct virtio_balloon_stat *entry = rig_alloc_pages(1);
     entry->tag = VIRTIO_BALLOON_S_MEMFREE;
     entry->val = 1024 * 1024;  /* 1MB free, arbitrary */
 

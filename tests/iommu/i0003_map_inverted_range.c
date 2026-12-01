@@ -13,7 +13,7 @@
 static test_result_t test_iommu_map_inverted_range(struct virtio_dev *dev,
                                                    struct vring *vr)
 {
-    struct virtio_iommu_req_map *req = vv_alloc_pages(1);
+    struct virtio_iommu_req_map *req = rig_alloc_pages(1);
 
     req->head.type   = VIRTIO_IOMMU_T_MAP;
     req->domain      = 0;
@@ -23,7 +23,7 @@ static test_result_t test_iommu_map_inverted_range(struct virtio_dev *dev,
     req->flags       = VIRTIO_IOMMU_MAP_F_READ;
     req->tail.status = 0xFF;
 
-    uint64_t req_phys = vv_virt_to_phys(req);
+    uint64_t req_phys = rig_virt_to_phys(req);
     size_t   in_len   = (size_t)((uint8_t *)&req->tail - (uint8_t *)req);
     uint64_t tail_phys = req_phys + in_len;
 

@@ -38,8 +38,8 @@ static test_result_t test_net_ctrl_promisc_during_tx(struct virtio_dev *dev,
     vring_attach(dev, &cvr, ctrl_q);
 
     /* Submit TX */
-    struct virtio_net_hdr *txhdr = vv_alloc_pages(1);
-    uint8_t *frame = vv_alloc_pages(1);
+    struct virtio_net_hdr *txhdr = rig_alloc_pages(1);
+    uint8_t *frame = rig_alloc_pages(1);
     memset(frame, 0xFF, 6);
     memset(frame + 6, 0x02, 6);
     frame[12] = 0x08; frame[13] = 0x00;
@@ -51,9 +51,9 @@ static test_result_t test_net_ctrl_promisc_during_tx(struct virtio_dev *dev,
     vring_raw_set_avail_idx(&txvr, 1);
 
     /* Submit CTRL promisc=ON at the same time */
-    struct virtio_net_ctrl_hdr *chdr = vv_alloc_pages(1);
-    uint8_t *on_off = vv_alloc_pages(1);
-    uint8_t *ack = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *chdr = rig_alloc_pages(1);
+    uint8_t *on_off = rig_alloc_pages(1);
+    uint8_t *ack = rig_alloc_pages(1);
 
     chdr->class = VIRTIO_NET_CTRL_RX;
     chdr->command = VIRTIO_NET_CTRL_RX_PROMISC;

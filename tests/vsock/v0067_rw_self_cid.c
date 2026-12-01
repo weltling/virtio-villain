@@ -13,8 +13,8 @@
 static test_result_t test_vsock_rw_self_cid(struct virtio_dev *dev,
                                             struct vring *vr)
 {
-    struct virtio_vsock_hdr *hdr = vv_alloc_pages(1);
-    uint8_t *payload = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *hdr = rig_alloc_pages(1);
+    uint8_t *payload = rig_alloc_pages(1);
 
     hdr->src_cid   = 3;
     hdr->dst_cid   = 3;

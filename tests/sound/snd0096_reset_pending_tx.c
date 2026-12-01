@@ -15,9 +15,9 @@ static test_result_t test_reset_pending_tx(struct virtio_dev *dev,
     if (result != TEST_PASS)
         return result;
 
-    struct virtio_snd_pcm_xfer *xfer = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
-    struct virtio_snd_pcm_status *status = vv_alloc_pages(1);
+    struct virtio_snd_pcm_xfer *xfer = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    struct virtio_snd_pcm_status *status = rig_alloc_pages(1);
     volatile struct vring_used *old_used = tx_vr->used;
     xfer->stream_id = stream_id;
     memset(status, 0xff, sizeof(*status));

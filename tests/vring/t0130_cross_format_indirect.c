@@ -21,24 +21,24 @@ static test_result_t test_cross_format_indirect(struct virtio_dev *dev,
         return TEST_SKIP;
 
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
-    struct vring_packed_desc *table = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
+    struct vring_packed_desc *table = rig_alloc_pages(1);
 
     *status = 0xFF;
 
     /* Build a blk read chain, but in packed descriptor layout. */
-    table[0].addr = vv_virt_to_phys(hdr);
+    table[0].addr = rig_virt_to_phys(hdr);
     table[0].len = sizeof(*hdr);
     table[0].id = 0;
     table[0].flags = VRING_PACKED_DESC_F_NEXT;
 
-    table[1].addr = vv_virt_to_phys(data);
+    table[1].addr = rig_virt_to_phys(data);
     table[1].len = 512;
     table[1].id = 1;
     table[1].flags = VRING_PACKED_DESC_F_NEXT | VRING_PACKED_DESC_F_WRITE;
 
-    table[2].addr = vv_virt_to_phys(status);
+    table[2].addr = rig_virt_to_phys(status);
     table[2].len = 1;
     table[2].id = 2;
     table[2].flags = VRING_PACKED_DESC_F_WRITE;

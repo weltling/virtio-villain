@@ -11,8 +11,8 @@
 static test_result_t test_rtc_indirect_no_feature(struct virtio_dev *dev,
                                                   struct vring *vr)
 {
-    struct vring_desc *itab = vv_alloc_pages(1);
-    uint64_t itab_phys = vv_virt_to_phys(itab);
+    struct vring_desc *itab = rig_alloc_pages(1);
+    uint64_t itab_phys = rig_virt_to_phys(itab);
     uint64_t payload_phys = itab_phys + 256;
     struct rtc_req_head *req = (void *)((uint8_t *)itab + 256);
     req->msg_type = VIRTIO_RTC_REQ_CFG;

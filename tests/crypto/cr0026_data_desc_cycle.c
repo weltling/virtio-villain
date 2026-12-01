@@ -23,8 +23,8 @@ static test_result_t test_crypto_data_desc_cycle(struct virtio_dev *dev,
     if (!(cfg->crypto_services & (1u << VIRTIO_CRYPTO_SERVICE_CIPHER)))
         return TEST_SKIP;
 
-    struct virtio_crypto_op_data_req *dreq = vv_alloc_pages(1);
-    uint8_t *buf = vv_alloc_pages(1);
+    struct virtio_crypto_op_data_req *dreq = rig_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
 
     dreq->header.opcode = VIRTIO_CRYPTO_CIPHER_ENCRYPT;
     dreq->header.algo = VIRTIO_CRYPTO_CIPHER_AES_CBC;

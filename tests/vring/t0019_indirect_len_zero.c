@@ -10,7 +10,7 @@
 static test_result_t test_indirect_len_zero(struct virtio_dev *dev,
                                             struct vring *vr)
 {
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
 
     /*
      * Main descriptor: INDIRECT with len = 0 (empty table).

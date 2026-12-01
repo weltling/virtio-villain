@@ -12,7 +12,7 @@
  * feature-gated config fields prior to feature acceptance.
  */
 #include "villain/virtio_test.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 static test_result_t test_config_read_during_negotiation(struct virtio_dev *dev,
                                                          struct vring *vr)
@@ -109,13 +109,13 @@ static test_result_t test_config_read_during_negotiation(struct virtio_dev *dev,
     __sync_synchronize();
 
     /* Quick I/O to confirm device is alive */
-    uint8_t *buf = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
     struct {
         uint32_t type;
         uint32_t ioprio;
         uint64_t sector;
-    } __attribute__((packed)) *hdr = vv_alloc_pages(1);
+    } __attribute__((packed)) *hdr = rig_alloc_pages(1);
 
     hdr->type = VIRTIO_BLK_T_IN;
     hdr->sector = 0;

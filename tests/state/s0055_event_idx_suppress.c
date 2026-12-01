@@ -17,8 +17,8 @@ static int submit_one(struct virtio_dev *dev, struct vring *vr,
                       uint16_t base, uint16_t avail_slot)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *st = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *st = rig_alloc_pages(1);
     *st = 0xFF;
     vv_desc(vr, base, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, base + 1);
     vv_desc(vr, base + 1, data, 512, VRING_DESC_F_NEXT | VRING_DESC_F_WRITE,

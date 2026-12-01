@@ -40,9 +40,9 @@ static test_result_t test_net_speed_no_feature(struct virtio_dev *dev,
         uint16_t gso_size;
         uint16_t csum_start;
         uint16_t csum_offset;
-    } __attribute__((packed)) *hdr = vv_alloc_pages(1);
+    } __attribute__((packed)) *hdr = rig_alloc_pages(1);
 
-    uint8_t *frame = vv_alloc_pages(1);
+    uint8_t *frame = rig_alloc_pages(1);
     hdr->flags = 0;
     hdr->gso_type = VIRTIO_NET_HDR_GSO_NONE;
     hdr->hdr_len = 0;

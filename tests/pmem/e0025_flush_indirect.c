@@ -15,19 +15,19 @@
 static test_result_t test_pmem_flush_indirect(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    struct virtio_pmem_req  *req  = vv_alloc_pages(1);
-    struct virtio_pmem_resp *resp = vv_alloc_pages(1);
-    struct ind_desc *itab = vv_alloc_pages(1);
+    struct virtio_pmem_req  *req  = rig_alloc_pages(1);
+    struct virtio_pmem_resp *resp = rig_alloc_pages(1);
+    struct ind_desc *itab = rig_alloc_pages(1);
 
     req->type = VIRTIO_PMEM_REQ_TYPE_FLUSH;
     resp->ret = 0xFFFFFFFFU;
     memset(itab, 0, sizeof(*itab) * 2);
 
-    itab[0].addr  = vv_virt_to_phys(req);
+    itab[0].addr  = rig_virt_to_phys(req);
     itab[0].len   = sizeof(*req);
     itab[0].flags = VRING_DESC_F_NEXT;
     itab[0].next  = 1;
-    itab[1].addr  = vv_virt_to_phys(resp);
+    itab[1].addr  = rig_virt_to_phys(resp);
     itab[1].len   = sizeof(*resp);
     itab[1].flags = VRING_DESC_F_WRITE;
     itab[1].next  = 0;

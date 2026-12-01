@@ -33,11 +33,11 @@ static test_result_t test_blk_wce_toggle_flush_inflight(struct virtio_dev *dev,
     __sync_synchronize();
 
     struct virtio_blk_outhdr *whdr = blk_hdr(VIRTIO_BLK_T_OUT, 0);
-    uint8_t *wdata = vv_alloc_pages(1);
-    uint8_t *wstatus = vv_alloc_pages(1);
+    uint8_t *wdata = rig_alloc_pages(1);
+    uint8_t *wstatus = rig_alloc_pages(1);
 
     struct virtio_blk_outhdr *fhdr = blk_hdr(VIRTIO_BLK_T_FLUSH, 0);
-    uint8_t *fstatus = vv_alloc_pages(1);
+    uint8_t *fstatus = rig_alloc_pages(1);
 
     /* WRITE request: sector 0, 512 bytes */
     memset(wdata, 0x42, 512);

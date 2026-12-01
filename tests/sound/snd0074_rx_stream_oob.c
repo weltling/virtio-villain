@@ -10,8 +10,8 @@ static test_result_t test_rx_stream_oob(struct virtio_dev *dev,
     if (!cfg)
         return TEST_SKIP;
 
-    struct virtio_snd_pcm_xfer *xfer = vv_alloc_pages(1);
-    uint8_t *response = vv_alloc_pages(1);
+    struct virtio_snd_pcm_xfer *xfer = rig_alloc_pages(1);
+    uint8_t *response = rig_alloc_pages(1);
     uint16_t used_idx = rx_vr->used->idx;
     xfer->stream_id = cfg->streams;
     memset(response, 0xff, 1032);

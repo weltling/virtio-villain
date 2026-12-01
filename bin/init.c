@@ -13,7 +13,7 @@
 #include <termios.h>
 #include <unistd.h>
 
-#include "villain/util.h"
+#include "rig/util.h"
 #include "villain/virtio_pci.h"
 #include "villain/virtio_mmio.h"
 #include "villain/vring.h"

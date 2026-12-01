@@ -24,7 +24,7 @@ static test_result_t test_watchdog_ping_after_reset(struct virtio_dev *dev,
         TWEDGED("cfg->device_status != 0");
 
     /* Try to kick the old queue without reinit */
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
     *buf = 0;
 
     vv_desc(vr, 0, buf, 1, VRING_DESC_F_WRITE, 0);

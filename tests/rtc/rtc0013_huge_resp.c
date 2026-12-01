@@ -11,11 +11,11 @@
 static test_result_t test_rtc_huge_resp(struct virtio_dev *dev,
                                         struct vring *vr)
 {
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
     struct rtc_req_read *req = (void *)buf;
     req->msg_type = VIRTIO_RTC_REQ_READ;
     uint64_t resp_phys;
-    vv_alloc_page_high(&resp_phys);
+    rig_alloc_page_high(&resp_phys);
 
     vv_desc(vr, 0, buf, sizeof(*req), VRING_DESC_F_NEXT, 1);
     vring_raw_set_desc(vr, 1, resp_phys, 1u << 30,

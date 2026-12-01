@@ -11,9 +11,9 @@
 static test_result_t test_blk_zone_concurrent(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    struct virtio_blk_req *hdr1 = vv_alloc_pages(1);
-    struct virtio_blk_req *hdr2 = vv_alloc_pages(1);
-    uint8_t *status1 = vv_alloc_pages(1);
+    struct virtio_blk_req *hdr1 = rig_alloc_pages(1);
+    struct virtio_blk_req *hdr2 = rig_alloc_pages(1);
+    uint8_t *status1 = rig_alloc_pages(1);
     uint8_t *status2 = (uint8_t *)status1 + 64;
 
     hdr1->type = VIRTIO_BLK_T_ZONE_OPEN;

@@ -11,7 +11,7 @@
 static test_result_t test_vsock_data_reserved_flags(struct virtio_dev *dev,
                                                     struct vring *vr)
 {
-    struct virtio_vsock_hdr *pkt = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *pkt = rig_alloc_pages(1);
     uint8_t *payload = (uint8_t *)pkt + sizeof(*pkt);
 
     pkt->src_cid = 3;

@@ -11,8 +11,8 @@
 static test_result_t test_mem_unplug_all(struct virtio_dev *dev,
                                          struct vring *vr)
 {
-    struct virtio_mem_req *req = vv_alloc_pages(1);
-    struct virtio_mem_resp *resp = vv_alloc_pages(1);
+    struct virtio_mem_req *req = rig_alloc_pages(1);
+    struct virtio_mem_resp *resp = rig_alloc_pages(1);
 
     req->type = VIRTIO_MEM_REQ_UNPLUG_ALL;
     req->addr = 0;

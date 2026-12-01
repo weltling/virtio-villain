@@ -20,8 +20,8 @@ static test_result_t test_queue_size_change(struct virtio_dev *dev,
      * Phase 1: Do I/O on current queue (size=16, set by harness).
      */
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 
@@ -82,8 +82,8 @@ static test_result_t test_queue_size_change(struct virtio_dev *dev,
      * If VMM still uses old size=16, it may read past our size=8 arrays.
      */
     struct virtio_blk_outhdr *hdr2 = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data2 = vv_alloc_pages(1);
-    uint8_t *status2 = vv_alloc_pages(1);
+    uint8_t *data2 = rig_alloc_pages(1);
+    uint8_t *status2 = rig_alloc_pages(1);
 
     *status2 = 0xFF;
 

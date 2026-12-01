@@ -13,14 +13,14 @@ static test_result_t test_desc_no_status(struct virtio_dev *dev,
                                          struct vring *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
 
     /*
      * Descriptor chain: header -> data, NO status descriptor.
      * The chain ends at [1] (no NEXT flag).
      */
     vv_desc(vr, 0, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, 1);
-    vring_raw_set_desc(vr, 1, vv_virt_to_phys(data), 512,
+    vring_raw_set_desc(vr, 1, rig_virt_to_phys(data), 512,
                        VRING_DESC_F_WRITE, 0); /* no NEXT -> chain ends */
 
     return vv_submit_and_wait(dev, vr, 0);

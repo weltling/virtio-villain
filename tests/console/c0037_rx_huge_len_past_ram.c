@@ -12,12 +12,12 @@
 static test_result_t test_console_rx_huge_len_past_ram(struct virtio_dev *dev,
                                                        struct vring *vr)
 {
-    uint64_t ram_top = vv_parse_ram_top();
+    uint64_t ram_top = rig_parse_ram_top();
     if (ram_top == 0)
         return TEST_SKIP;
 
     uint64_t buf_phys;
-    uint8_t *buf = vv_alloc_page_near_ram_top(ram_top, &buf_phys);
+    uint8_t *buf = rig_alloc_page_near_ram_top(ram_top, &buf_phys);
     if (!buf)
         return TEST_SKIP;
 

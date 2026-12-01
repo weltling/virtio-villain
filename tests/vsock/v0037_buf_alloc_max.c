@@ -20,7 +20,7 @@ static test_result_t test_vsock_buf_alloc_max(struct virtio_dev *dev,
     vring_alloc(&txvr, 16);
     vring_attach(dev, &txvr, 1);
 
-    struct virtio_vsock_hdr *pkt = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *pkt = rig_alloc_pages(1);
     pkt->src_cid = 3;
     pkt->dst_cid = 2;
     pkt->src_port = 7000;

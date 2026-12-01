@@ -10,11 +10,11 @@
 static test_result_t test_scsi_overwrite(struct virtio_dev *dev,
                                          struct vring *vr)
 {
-    struct virtio_scsi_cmd_req *req = vv_alloc_pages(1);
-    struct virtio_scsi_cmd_resp *resp = vv_alloc_pages(1);
-    uint8_t *a = vv_alloc_pages(1);
-    uint8_t *b = vv_alloc_pages(1);
-    uint8_t *rbuf = vv_alloc_pages(1);
+    struct virtio_scsi_cmd_req *req = rig_alloc_pages(1);
+    struct virtio_scsi_cmd_resp *resp = rig_alloc_pages(1);
+    uint8_t *a = rig_alloc_pages(1);
+    uint8_t *b = rig_alloc_pages(1);
+    uint8_t *rbuf = rig_alloc_pages(1);
 
     for (int i = 0; i < 512; i++) {
         a[i] = (uint8_t)(i + 1);

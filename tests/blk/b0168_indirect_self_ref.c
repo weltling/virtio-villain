@@ -17,7 +17,7 @@
 static test_result_t test_blk_indirect_self_ref(struct virtio_dev *dev,
                                                 struct vring *vr)
 {
-    uint64_t desc_phys = vv_virt_to_phys((void *)vr->desc);
+    uint64_t desc_phys = rig_virt_to_phys((void *)vr->desc);
 
     vring_raw_set_desc(vr, 0, desc_phys, 16 * sizeof(vr->desc[0]),
                        VRING_DESC_F_INDIRECT, 0);

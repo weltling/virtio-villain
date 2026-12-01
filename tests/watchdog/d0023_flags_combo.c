@@ -12,12 +12,12 @@
 static test_result_t test_watchdog_flags_combo(struct virtio_dev *dev,
                                                struct vring *vr)
 {
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
     memset(buf, 0xAA, 8);
 
     /* Descriptor 0: readable (no WRITE flag) chained to writable */
     vv_desc(vr, 0, buf, 4, VRING_DESC_F_NEXT, 1);
-    vring_raw_set_desc(vr, 1, vv_virt_to_phys(buf) + 4, 4,
+    vring_raw_set_desc(vr, 1, rig_virt_to_phys(buf) + 4, 4,
                        VRING_DESC_F_WRITE, 0);
 
     return vv_submit_and_wait(dev, vr, 0);

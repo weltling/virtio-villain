@@ -61,8 +61,8 @@ static test_result_t test_blk_write_then_read_xq(struct virtio_dev *dev,
 
     /* Write known pattern on queue 0 */
     struct virtio_blk_outhdr *whdr = blk_hdr(VIRTIO_BLK_T_OUT, 100);
-    uint8_t *wdata = vv_alloc_pages(1);
-    uint8_t *wst = vv_alloc_pages(1);
+    uint8_t *wdata = rig_alloc_pages(1);
+    uint8_t *wst = rig_alloc_pages(1);
     memset(wdata, 0xC3, 512);
     *wst = 0xFF;
     vv_desc(&q0, 0, whdr, sizeof(*whdr), VRING_DESC_F_NEXT, 1);
@@ -78,8 +78,8 @@ static test_result_t test_blk_write_then_read_xq(struct virtio_dev *dev,
 
     /* Read on queue 1 */
     struct virtio_blk_outhdr *rhdr = blk_hdr(VIRTIO_BLK_T_IN, 100);
-    uint8_t *rdata = vv_alloc_pages(1);
-    uint8_t *rst = vv_alloc_pages(1);
+    uint8_t *rdata = rig_alloc_pages(1);
+    uint8_t *rst = rig_alloc_pages(1);
     *rst = 0xFF;
     vv_desc(&q1, 0, rhdr, sizeof(*rhdr), VRING_DESC_F_NEXT, 1);
     vv_desc(&q1, 1, rdata, 512, VRING_DESC_F_NEXT | VRING_DESC_F_WRITE, 2);

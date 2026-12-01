@@ -14,9 +14,9 @@ static test_result_t test_blk_wfr(struct virtio_dev *dev, struct vring *vr)
     if (!virtio_pci_feature_offered(dev, VIRTIO_BLK_F_FLUSH))
         return TEST_SKIP;
 
-    struct virtio_blk_outhdr *hdr = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *st = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *hdr = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *st = rig_alloc_pages(1);
     uint16_t ai = 0;
 
     /* WRITE */

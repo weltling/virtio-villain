@@ -12,12 +12,12 @@
 static test_result_t test_balloon_dup_pfn(struct virtio_dev *dev,
                                           struct vring *vr)
 {
-    uint32_t *pfns = vv_alloc_pages(1);
-    uint64_t base = vv_virt_to_phys(vv_alloc_pages(1));
+    uint32_t *pfns = rig_alloc_pages(1);
+    uint64_t base = rig_virt_to_phys(rig_alloc_pages(1));
     uint32_t pfn = (uint32_t)(base >> VIRTIO_BALLOON_PFN_SHIFT);
     for (int i = 0; i < 8; i++)
         pfns[i] = pfn;
-    uint64_t pfns_phys = vv_virt_to_phys(pfns);
+    uint64_t pfns_phys = rig_virt_to_phys(pfns);
 
     vring_raw_set_desc(vr, 0, pfns_phys, 8 * sizeof(uint32_t), 0, 0);
     return vv_submit_and_wait(dev, vr, 0);

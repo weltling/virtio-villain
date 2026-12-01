@@ -16,8 +16,8 @@
 static test_result_t test_iommu_unmap_partial_start(struct virtio_dev *dev,
                                                     struct vring *vr)
 {
-    struct virtio_iommu_req_map   *m = vv_alloc_pages(1);
-    struct virtio_iommu_req_unmap *u = vv_alloc_pages(1);
+    struct virtio_iommu_req_map   *m = rig_alloc_pages(1);
+    struct virtio_iommu_req_unmap *u = rig_alloc_pages(1);
 
     m->head.type   = VIRTIO_IOMMU_T_MAP;
     m->domain      = 0;
@@ -33,8 +33,8 @@ static test_result_t test_iommu_unmap_partial_start(struct virtio_dev *dev,
     u->virt_end    = 0xA0FFF;            /* inside mapping */
     u->tail.status = 0xFF;
 
-    uint64_t m_phys = vv_virt_to_phys(m);
-    uint64_t u_phys = vv_virt_to_phys(u);
+    uint64_t m_phys = rig_virt_to_phys(m);
+    uint64_t u_phys = rig_virt_to_phys(u);
     size_t   m_in   = (size_t)((uint8_t *)&m->tail - (uint8_t *)m);
     size_t   u_in   = (size_t)((uint8_t *)&u->tail - (uint8_t *)u);
 

@@ -15,8 +15,8 @@ static test_result_t test_net_tx_fill_ring(struct virtio_dev *dev,
     /* Each frame needs 2 descriptors: hdr + payload */
     uint16_t max_frames = qsz / 2;
 
-    struct virtio_net_hdr *hdrs = vv_alloc_pages(4);
-    uint8_t *frames = vv_alloc_pages(4);
+    struct virtio_net_hdr *hdrs = rig_alloc_pages(4);
+    uint8_t *frames = rig_alloc_pages(4);
 
     for (uint16_t i = 0; i < max_frames; i++) {
         uint16_t base = i * 2;

@@ -11,7 +11,7 @@
 static test_result_t test_vsock_impersonate_host(struct virtio_dev *dev,
                                                  struct vring *vr)
 {
-    struct virtio_vsock_hdr *pkt = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *pkt = rig_alloc_pages(1);
 
     pkt->src_cid = 2;  /* HOST CID - impersonation! */
     pkt->dst_cid = 2;  /* also host - loopback attempt */

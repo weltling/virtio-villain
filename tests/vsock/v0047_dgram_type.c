@@ -22,8 +22,8 @@ static test_result_t test_vsock_dgram_type(struct virtio_dev *dev,
     vring_alloc(&txvr, 16);
     vring_attach(dev, &txvr, 1);
 
-    struct virtio_vsock_hdr *pkt = vv_alloc_pages(1);
-    uint8_t *payload = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *pkt = rig_alloc_pages(1);
+    uint8_t *payload = rig_alloc_pages(1);
 
     pkt->src_cid = 3;
     pkt->dst_cid = 2;

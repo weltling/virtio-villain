@@ -16,12 +16,12 @@ static test_result_t test_rng_indirect_max_entries(struct virtio_dev *dev,
     if (!virtio_pci_feature_offered(dev, VIRTIO_F_INDIRECT_DESC))
         return TEST_SKIP;
 
-    struct vring_desc *itab = vv_alloc_pages(1);
-    uint8_t *buf = vv_alloc_pages(1);
+    struct vring_desc *itab = rig_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
 
     for (int i = 0; i < ENTRIES; i++) {
         uint16_t last = i == ENTRIES - 1;
-        itab[i].addr = vv_virt_to_phys(buf + (i * 128 % 4096));
+        itab[i].addr = rig_virt_to_phys(buf + (i * 128 % 4096));
         itab[i].len = 128;
         itab[i].flags = VRING_DESC_F_WRITE | (last ? 0 : VRING_DESC_F_NEXT);
         itab[i].next = last ? 0 : i + 1;

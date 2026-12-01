@@ -16,7 +16,7 @@ static test_result_t test_packed_desc_addr_pci_bar(struct virtio_dev *dev,
                                                    struct vring_packed *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 
@@ -24,7 +24,7 @@ static test_result_t test_packed_desc_addr_pci_bar(struct virtio_dev *dev,
 
     uint16_t head = vr->next_avail;
     uint8_t wrap = vr->wrap_counter;
-    vring_packed_set_desc(vr, head, vv_virt_to_phys(hdr), sizeof(*hdr),
+    vring_packed_set_desc(vr, head, rig_virt_to_phys(hdr), sizeof(*hdr),
                           head, VRING_PACKED_DESC_F_NEXT);
     vring_packed_advance(vr);
     /* Device writable data descriptor pointing into PCI BAR MMIO. */
@@ -32,7 +32,7 @@ static test_result_t test_packed_desc_addr_pci_bar(struct virtio_dev *dev,
                           VRING_PACKED_DESC_F_NEXT |
                           VRING_PACKED_DESC_F_WRITE);
     vring_packed_advance(vr);
-    vring_packed_set_desc(vr, vr->next_avail, vv_virt_to_phys(status),
+    vring_packed_set_desc(vr, vr->next_avail, rig_virt_to_phys(status),
                           1, head, VRING_PACKED_DESC_F_WRITE);
     vring_packed_advance(vr);
 

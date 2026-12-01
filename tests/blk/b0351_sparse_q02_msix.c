@@ -12,7 +12,7 @@
  * control.
  */
 #include "villain/virtio_test.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 #define MSIX_ENABLE        (1u << 31)
 #define MSIX_FUNCTION_MASK (1u << 30)
@@ -32,8 +32,8 @@ static test_result_t sparse_q02_read(struct virtio_dev *dev,
     if (cfg->num_queues < 3)
         TSKIP("need three queues");
     /* PBA bit n is set while vector n is pending. */
-    if (vv_mmio_read32(pbits) & 7u)
-        TSKIP("PBA bits already set: 0x%x", vv_mmio_read32(pbits));
+    if (rig_mmio_read32(pbits) & 7u)
+        TSKIP("PBA bits already set: 0x%x", rig_mmio_read32(pbits));
 
     struct vring q[NVEC];
     for (unsigned i = 0; i < NVEC; i++) {
@@ -56,8 +56,8 @@ static test_result_t sparse_q02_read(struct virtio_dev *dev,
     /* One read on queue 2, then look at the PBA. */
     struct vring *vr = &q[2];
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *st = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *st = rig_alloc_pages(1);
     /* Not a valid status, so a byte the device never wrote stays visible. */
     *st = 0xff;
     vv_desc(vr, 0, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, 1);
@@ -68,7 +68,7 @@ static test_result_t sparse_q02_read(struct virtio_dev *dev,
     if (*st != VIRTIO_BLK_S_OK)
         TFAIL("read status 0x%02x", *st);
     usleep(50000);
-    uint32_t bits = vv_mmio_read32(pbits) & 7u;
+    uint32_t bits = rig_mmio_read32(pbits) & 7u;
     printf("vv-info PBA after queue 2 completion: 0x%x\n", bits);
     if (bits != 4u)
         TFAIL("queue 2 completion set PBA 0x%x, expected 0x4 (vector 2)",
@@ -116,8 +116,8 @@ static test_result_t test_blk_sparse_q02_msix(struct virtio_dev *dev,
     uint32_t masks[NVEC];
     for (unsigned v = 0; v < NVEC; v++) {
         volatile uint8_t *vc = table + v * 16 + 12;
-        masks[v] = vv_mmio_read32(vc);
-        vv_mmio_write32(vc, masks[v] | 1u);
+        masks[v] = rig_mmio_read32(vc);
+        rig_mmio_write32(vc, masks[v] | 1u);
     }
     __sync_synchronize();
     pci_cfg_write32(fd, cap, (ctl | MSIX_ENABLE) & ~MSIX_FUNCTION_MASK);
@@ -133,7 +133,7 @@ static test_result_t test_blk_sparse_q02_msix(struct virtio_dev *dev,
         TFAIL("MSI-X remained enabled after the test");
     }
     for (unsigned v = 0; v < NVEC; v++)
-        vv_mmio_write32(table + v * 16 + 12, masks[v]);
+        rig_mmio_write32(table + v * 16 + 12, masks[v]);
     __sync_synchronize();
     close(fd);
     if (dev->common->device_status != 0)

@@ -39,7 +39,7 @@ static test_result_t test_queue_addr_outside_ram(struct virtio_dev *dev)
     virtio_pci_reset(dev);
 
     if (virtio_pci_init(dev) < 0) {
-        vv_log("queue address beyond RAM made device unresponsive");
+        rig_log("queue address beyond RAM made device unresponsive");
         TFAIL("!(dev->common->device_status & VIRTIO_STATUS_FEATURES_OK)");
     }
 

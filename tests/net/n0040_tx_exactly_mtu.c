@@ -11,9 +11,9 @@
 static test_result_t test_net_tx_exactly_mtu(struct virtio_dev *dev,
                                              struct vring *vr)
 {
-    struct virtio_net_hdr *hdr = vv_alloc_pages(1);
+    struct virtio_net_hdr *hdr = rig_alloc_pages(1);
     /* Ethernet header (14) + payload = MTU (1500) total = 1514 bytes */
-    uint8_t *frame = vv_alloc_pages(1); /* 4096 > 1514 */
+    uint8_t *frame = rig_alloc_pages(1); /* 4096 > 1514 */
 
     hdr->flags = 0;
     hdr->gso_type = VIRTIO_NET_HDR_GSO_NONE;
@@ -28,7 +28,7 @@ static test_result_t test_net_tx_exactly_mtu(struct virtio_dev *dev,
     frame[12] = 0x08; frame[13] = 0x00; /* EtherType: IPv4 */
     memset(frame + 14, 0x42, 1500); /* payload = MTU */
 
-    uint64_t hdr_phys = vv_virt_to_phys(hdr);
+    uint64_t hdr_phys = rig_virt_to_phys(hdr);
 
     vring_raw_set_desc(vr, 0, hdr_phys, sizeof(*hdr), VRING_DESC_F_NEXT, 1);
     vv_desc(vr, 1, frame, 1514, 0, 0);

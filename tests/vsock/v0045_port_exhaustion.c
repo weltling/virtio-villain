@@ -29,7 +29,7 @@ static test_result_t test_vsock_port_exhaustion(struct virtio_dev *dev,
      * each from a different src_port.
      */
     for (int i = 0; i < NUM_PORTS; i++) {
-        struct virtio_vsock_hdr *pkt = vv_alloc_pages(1);
+        struct virtio_vsock_hdr *pkt = rig_alloc_pages(1);
 
         pkt->src_cid = 3;
         pkt->dst_cid = 2;

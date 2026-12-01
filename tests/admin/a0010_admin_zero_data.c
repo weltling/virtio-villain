@@ -11,8 +11,8 @@
 static test_result_t test_admin_zero_data(struct virtio_dev *dev,
                                           struct vring *vr)
 {
-    struct virtio_admin_cmd_hdr *cmd = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    struct virtio_admin_cmd_hdr *cmd = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     cmd->opcode = VIRTIO_ADMIN_CMD_LIST_QUERY;
     cmd->group_type = 0;

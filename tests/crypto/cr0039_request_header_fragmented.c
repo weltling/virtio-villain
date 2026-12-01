@@ -25,11 +25,11 @@ static test_result_t test_crypto_header_fragmented(struct virtio_dev *dev,
     if (!(cfg->crypto_services & (1u << VIRTIO_CRYPTO_SERVICE_CIPHER)))
         return TEST_SKIP;
 
-    struct virtio_crypto_op_data_req *dreq = vv_alloc_pages(1);
-    uint8_t *iv = vv_alloc_pages(1);
-    uint8_t *src = vv_alloc_pages(1);
-    uint8_t *dst = vv_alloc_pages(1);
-    struct virtio_crypto_inhdr *inhdr = vv_alloc_pages(1);
+    struct virtio_crypto_op_data_req *dreq = rig_alloc_pages(1);
+    uint8_t *iv = rig_alloc_pages(1);
+    uint8_t *src = rig_alloc_pages(1);
+    uint8_t *dst = rig_alloc_pages(1);
+    struct virtio_crypto_inhdr *inhdr = rig_alloc_pages(1);
 
     dreq->header.opcode = VIRTIO_CRYPTO_CIPHER_ENCRYPT;
     dreq->header.algo = VIRTIO_CRYPTO_CIPHER_AES_CBC;
@@ -44,7 +44,7 @@ static test_result_t test_crypto_header_fragmented(struct virtio_dev *dev,
     /* Fragment the request struct across four contiguous descriptors. */
     uint32_t total = (uint32_t)sizeof(*dreq);
     uint32_t chunk = total / 4;
-    uint64_t base = vv_virt_to_phys(dreq);
+    uint64_t base = rig_virt_to_phys(dreq);
     vring_raw_set_desc(vr, 0, base, chunk, VRING_DESC_F_NEXT, 1);
     vring_raw_set_desc(vr, 1, base + chunk, chunk, VRING_DESC_F_NEXT, 2);
     vring_raw_set_desc(vr, 2, base + 2 * chunk, chunk, VRING_DESC_F_NEXT, 3);

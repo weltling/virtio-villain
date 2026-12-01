@@ -10,8 +10,8 @@
 static test_result_t test_scsi_tmf_clear_task_set(struct virtio_dev *dev,
                                                   struct vring *vr)
 {
-    struct virtio_scsi_ctrl_tmf_req *req = vv_alloc_pages(1);
-    struct virtio_scsi_ctrl_tmf_resp *resp = vv_alloc_pages(1);
+    struct virtio_scsi_ctrl_tmf_req *req = rig_alloc_pages(1);
+    struct virtio_scsi_ctrl_tmf_resp *resp = rig_alloc_pages(1);
 
     req->type = VIRTIO_SCSI_T_TMF;
     req->subtype = VIRTIO_SCSI_T_TMF_CLEAR_TASK_SET;

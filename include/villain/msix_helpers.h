@@ -3,11 +3,11 @@
 #define VV_MSIX_HELPERS_H
 
 #include "villain/virtio_test.h"
-#include "villain/irq.h"
+#include "rig/irq.h"
 
 struct msix_test {
     struct virtio_dev *dev;
-    struct vv_irq irq;
+    struct rig_irq irq;
     struct vring queue[2];
     struct virtio_blk_outhdr *header[2];
     uint8_t *data[2];

@@ -23,8 +23,8 @@ static inline test_result_t blk_mmio_read(struct virtio_mmio_dev *dev,
                                          struct vring *ring, uint64_t sector)
 {
     struct virtio_blk_outhdr *header = blk_hdr(VIRTIO_BLK_T_IN, sector);
-    void *data = vv_alloc_pages(1);
-    volatile uint8_t *status = vv_alloc_pages(1);
+    void *data = rig_alloc_pages(1);
+    volatile uint8_t *status = rig_alloc_pages(1);
     *status = 0xff;
     vv_desc(ring, 0, header, sizeof(*header), VRING_DESC_F_NEXT, 1);
     vv_desc(ring, 1, data, 512, VRING_DESC_F_NEXT | VRING_DESC_F_WRITE, 2);

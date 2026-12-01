@@ -15,8 +15,8 @@
 static test_result_t test_pmem_many_flushes(struct virtio_dev *dev,
                                             struct vring *vr)
 {
-    struct virtio_pmem_req *req = vv_alloc_pages(1);
-    struct virtio_pmem_resp *resp = vv_alloc_pages(1);
+    struct virtio_pmem_req *req = rig_alloc_pages(1);
+    struct virtio_pmem_resp *resp = rig_alloc_pages(1);
 
     req->type = VIRTIO_PMEM_REQ_TYPE_FLUSH;
 

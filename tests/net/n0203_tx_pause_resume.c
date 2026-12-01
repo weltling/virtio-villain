@@ -43,8 +43,8 @@ static test_result_t wait_host(struct virtio_dev *block, struct vring *ring)
 {
     const char token[] = "vv-net-pause-done";
     struct virtio_blk_outhdr *header = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
     vv_desc(ring, 0, header, sizeof(*header), VRING_DESC_F_NEXT, 1);
     vv_desc(ring, 1, data, 512, VRING_DESC_F_NEXT | VRING_DESC_F_WRITE, 2);
     vv_desc(ring, 2, status, 1, VRING_DESC_F_WRITE, 0);
@@ -99,7 +99,7 @@ static test_result_t check(struct virtio_dev *dev, struct vring *vr,
 
     for (uint16_t head = 0; head < 2; head++) {
         /* Modern net headers include num_buffers without MRG_RXBUF. */
-        struct virtio_net_hdr_mrg *header = vv_alloc_pages(1);
+        struct virtio_net_hdr_mrg *header = rig_alloc_pages(1);
         uint8_t *frame = (uint8_t *)(header + 1);
         memset(frame, 0xff, 6);
         memset(frame + 6, 0x02, 6);

@@ -37,9 +37,9 @@ static test_result_t test_net_ctrl_offloads(struct virtio_dev *dev,
         (1U << VIRTIO_NET_F_GUEST_UFO);
     int offloads_supported = (feat0 & guest_offload_bits) != 0;
 
-    struct virtio_net_ctrl_hdr *hdr = vv_alloc_pages(1);
-    uint64_t *offloads = vv_alloc_pages(1);
-    uint8_t *ack = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *hdr = rig_alloc_pages(1);
+    uint64_t *offloads = rig_alloc_pages(1);
+    uint8_t *ack = rig_alloc_pages(1);
 
     hdr->class = VIRTIO_NET_CTRL_GUEST_OFFLOADS;
     hdr->command = VIRTIO_NET_CTRL_GUEST_OFFLOADS_SET;

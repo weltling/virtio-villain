@@ -13,14 +13,14 @@ static test_result_t test_desc_spanning_hole(struct virtio_dev *dev,
                                              struct vring *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 
-    uint64_t ram_top = vv_parse_ram_top();
+    uint64_t ram_top = rig_parse_ram_top();
     uint64_t data_phys;
     if (!ram_top ||
-        !vv_alloc_page_near_ram_top(ram_top, &data_phys))
+        !rig_alloc_page_near_ram_top(ram_top, &data_phys))
         return TEST_SKIP;
     uint64_t span = ram_top - data_phys + PAGE_SIZE;
     if (span > UINT32_MAX)

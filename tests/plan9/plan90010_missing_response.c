@@ -14,7 +14,7 @@ static test_result_t test(struct virtio_dev *dev, struct vring *vr)
         TFAIL("test buffer exhausted");
 
     struct plan9_chain_desc desc = {
-        .addr = vv_virt_to_phys(request),
+        .addr = rig_virt_to_phys(request),
         .len = sizeof(*request),
         .flags = 0,
     };

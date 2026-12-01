@@ -14,7 +14,7 @@
 static test_result_t test_vsock_rw_addr_len_wrap(struct virtio_dev *dev,
                                                  struct vring *vr)
 {
-    struct virtio_vsock_hdr *conn = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *conn = rig_alloc_pages(1);
     conn->src_cid = 3; conn->dst_cid = 2;
     conn->src_port = 4200; conn->dst_port = 4200;
     conn->len = 0;
@@ -28,7 +28,7 @@ static test_result_t test_vsock_rw_addr_len_wrap(struct virtio_dev *dev,
     if (r != TEST_PASS)
         return r;
 
-    struct virtio_vsock_hdr *rw = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *rw = rig_alloc_pages(1);
     rw->src_cid = 3; rw->dst_cid = 2;
     rw->src_port = 4200; rw->dst_port = 4200;
     rw->len = 0x2000;

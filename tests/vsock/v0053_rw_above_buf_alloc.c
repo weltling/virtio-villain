@@ -12,7 +12,7 @@
 static test_result_t test_vsock_rw_above_buf_alloc(struct virtio_dev *dev,
                                                    struct vring *vr)
 {
-    uint8_t *page = vv_alloc_pages(2);
+    uint8_t *page = rig_alloc_pages(2);
     struct virtio_vsock_hdr *pkt = (void *)page;
 
     pkt->src_cid = 3;

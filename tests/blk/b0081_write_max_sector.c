@@ -14,8 +14,8 @@ static test_result_t test_blk_write_max_sector(struct virtio_dev *dev,
                                                struct vring *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_OUT, UINT64_MAX);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     memset(data, 0xEE, 512);
     *status = 0xFF;

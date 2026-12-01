@@ -11,7 +11,7 @@
 static test_result_t test_net_rx_one_byte(struct virtio_dev *dev,
                                           struct vring *vr)
 {
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
     *buf = 0xCC;
 
     /* Single 1-byte writable descriptor on RX queue */

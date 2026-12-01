@@ -26,9 +26,9 @@ static test_result_t test_balloon_deflate_valid(struct virtio_dev *dev)
     __sync_synchronize();
 
     /* Submit one PFN to deflate */
-    uint32_t *pfn_buf = vv_alloc_pages(1);
-    void *page = vv_alloc_pages(1);
-    pfn_buf[0] = (uint32_t)(vv_virt_to_phys(page) >> VIRTIO_BALLOON_PFN_SHIFT);
+    uint32_t *pfn_buf = rig_alloc_pages(1);
+    void *page = rig_alloc_pages(1);
+    pfn_buf[0] = (uint32_t)(rig_virt_to_phys(page) >> VIRTIO_BALLOON_PFN_SHIFT);
 
     vv_desc(&dq, 0, pfn_buf, 4, 0, 0);
     vring_raw_set_avail(&dq, 0, 0);

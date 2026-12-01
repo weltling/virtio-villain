@@ -12,8 +12,8 @@ static test_result_t test_blk_get_id(struct virtio_dev *dev,
                                      struct vring *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_GET_ID, 0);
-    uint8_t *id_buf = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *id_buf = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     memset(id_buf, 0xFF, VIRTIO_BLK_ID_BYTES);
     *status = 0xFF;

@@ -29,7 +29,7 @@ static test_result_t test_console_port_ready_unannounced(struct virtio_dev *dev)
     cfg->device_status |= VIRTIO_STATUS_DRIVER_OK;
     __sync_synchronize();
 
-    struct virtio_console_control *msg = vv_alloc_pages(1);
+    struct virtio_console_control *msg = rig_alloc_pages(1);
     msg->id    = 7;    /* never received DEVICE_ADD for this id */
     msg->event = VIRTIO_CONSOLE_PORT_READY;
     msg->value = 1;

@@ -56,8 +56,8 @@ static test_result_t test_queue_setup_after_driver_ok(struct virtio_dev *dev,
      * from late queue enablement.
      */
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 
@@ -76,8 +76,8 @@ static test_result_t test_queue_setup_after_driver_ok(struct virtio_dev *dev,
      * Also verify queue 0 still works after this abuse.
      */
     struct virtio_blk_outhdr *hdr0 = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data0 = vv_alloc_pages(1);
-    uint8_t *status0 = vv_alloc_pages(1);
+    uint8_t *data0 = rig_alloc_pages(1);
+    uint8_t *status0 = rig_alloc_pages(1);
 
     *status0 = 0xFF;
 

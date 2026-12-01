@@ -16,9 +16,9 @@
 static test_result_t test_iommu_map_after_unmap(struct virtio_dev *dev,
                                                 struct vring *vr)
 {
-    struct virtio_iommu_req_map   *m1 = vv_alloc_pages(1);
-    struct virtio_iommu_req_unmap *u  = vv_alloc_pages(1);
-    struct virtio_iommu_req_map   *m2 = vv_alloc_pages(1);
+    struct virtio_iommu_req_map   *m1 = rig_alloc_pages(1);
+    struct virtio_iommu_req_unmap *u  = rig_alloc_pages(1);
+    struct virtio_iommu_req_map   *m2 = rig_alloc_pages(1);
     memset(u,  0, sizeof(*u));
 
     m1->head.type   = VIRTIO_IOMMU_T_MAP;
@@ -38,9 +38,9 @@ static test_result_t test_iommu_map_after_unmap(struct virtio_dev *dev,
     *m2 = *m1;
     m2->phys_start = 0x90000;
 
-    uint64_t m1p = vv_virt_to_phys(m1);
-    uint64_t up  = vv_virt_to_phys(u);
-    uint64_t m2p = vv_virt_to_phys(m2);
+    uint64_t m1p = rig_virt_to_phys(m1);
+    uint64_t up  = rig_virt_to_phys(u);
+    uint64_t m2p = rig_virt_to_phys(m2);
     size_t   m_in = (size_t)((uint8_t *)&m1->tail - (uint8_t *)m1);
     size_t   u_in = (size_t)((uint8_t *)&u->tail  - (uint8_t *)u);
 

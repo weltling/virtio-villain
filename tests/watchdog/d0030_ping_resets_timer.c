@@ -23,7 +23,7 @@ static test_result_t one_ping(struct virtio_dev *dev, struct vring *vr,
 static test_result_t test_watchdog_ping_resets_timer(struct virtio_dev *dev,
                                                      struct vring *vr)
 {
-    uint8_t *resp = vv_alloc_pages(1);
+    uint8_t *resp = rig_alloc_pages(1);
     test_result_t r;
 
     r = one_ping(dev, vr, resp, 0);

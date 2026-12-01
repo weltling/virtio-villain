@@ -16,7 +16,7 @@
 static test_result_t test_vsock_hdr_in_bar(struct virtio_dev *dev,
                                            struct vring *vr)
 {
-    uint8_t *payload = vv_alloc_pages(1);
+    uint8_t *payload = rig_alloc_pages(1);
     uint64_t mmio_phys = dev->common_phys;
 
     vring_raw_set_desc(vr, 0, mmio_phys, 44, VRING_DESC_F_NEXT, 1);

@@ -38,7 +38,7 @@ static inline void plan9_test_init(struct plan9_test_ctx *ctx,
     memset(ctx, 0, sizeof(*ctx));
     ctx->dev = dev;
     ctx->vr = vr;
-    ctx->buffer = vv_alloc_pages(2);
+    ctx->buffer = rig_alloc_pages(2);
     ctx->next_tag = 1;
     memset(ctx->buffer, 0, PLAN9_TEST_BUFFER_SIZE);
 }
@@ -67,12 +67,12 @@ static inline test_result_t plan9_transact(struct plan9_test_ctx *ctx,
 {
     struct plan9_chain_desc descs[] = {
         {
-            .addr = vv_virt_to_phys(request),
+            .addr = rig_virt_to_phys(request),
             .len = request_len,
             .flags = request_flags,
         },
         {
-            .addr = vv_virt_to_phys(response),
+            .addr = rig_virt_to_phys(response),
             .len = response_len,
             .flags = response_flags,
         },

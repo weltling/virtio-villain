@@ -27,11 +27,11 @@ static test_result_t test_admin_max_data(struct virtio_dev *dev,
     vring_alloc(&aq_vr, 16);
     vring_attach(dev, &aq_vr, aq);
 
-    struct virtio_admin_cmd_full *cmd = vv_alloc_pages(1);
+    struct virtio_admin_cmd_full *cmd = rig_alloc_pages(1);
     cmd->opcode = VIRTIO_ADMIN_CMD_LIST_QUERY;
     cmd->data_length = 0xFFFFFFFFFFFFFFFFULL;
 
-    uint8_t *status_buf = vv_alloc_pages(1);
+    uint8_t *status_buf = rig_alloc_pages(1);
     memset(status_buf, 0xFF, 8);
 
     vv_desc(&aq_vr, 0, cmd, (uint32_t)sizeof(*cmd), VRING_DESC_F_NEXT, 1);

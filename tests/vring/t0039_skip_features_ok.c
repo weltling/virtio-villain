@@ -43,7 +43,7 @@ static test_result_t test_skip_features_ok(struct virtio_dev *dev)
     __sync_synchronize();
 
     if (!(dev->common->device_status & VIRTIO_STATUS_FEATURES_OK)) {
-        vv_log("skip FEATURES_OK made device unresponsive");
+        rig_log("skip FEATURES_OK made device unresponsive");
         TFAIL("!(dev->common->device_status & VIRTIO_STATUS_FEATURES_OK)");
     }
 

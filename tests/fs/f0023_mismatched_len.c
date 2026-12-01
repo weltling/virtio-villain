@@ -13,7 +13,7 @@ static test_result_t test_fs_mismatched_len(struct virtio_dev *dev,
                                             struct vring *vr)
 {
     /* Phase 1: FUSE_INIT */
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
 
     struct fuse_in_header *hdr = (struct fuse_in_header *)page;
     struct fuse_init_in *init = (struct fuse_init_in *)(page + sizeof(*hdr));
@@ -25,14 +25,14 @@ static test_result_t test_fs_mismatched_len(struct virtio_dev *dev,
     init->minor = 31;
     init->max_readahead = 4096;
 
-    uint64_t phys = vv_virt_to_phys(page);
+    uint64_t phys = rig_virt_to_phys(page);
 
     vring_raw_set_desc(vr, 0, phys, hdr->len, VRING_DESC_F_NEXT, 1);
     vring_raw_set_desc(vr, 1, phys + 256, 256, VRING_DESC_F_WRITE, 0);
     VV_TRY(vv_submit_and_wait(dev, vr, 0));
 
     /* Phase 2: LOOKUP with len claiming 4096 but desc only 64 bytes */
-    uint8_t *page2 = vv_alloc_pages(1);
+    uint8_t *page2 = rig_alloc_pages(1);
 
     struct fuse_in_header *lhdr = (struct fuse_in_header *)page2;
     char *name = (char *)(page2 + sizeof(*lhdr));
@@ -43,7 +43,7 @@ static test_result_t test_fs_mismatched_len(struct virtio_dev *dev,
     lhdr->unique = 100;
     lhdr->nodeid = 1;
 
-    uint64_t phys2 = vv_virt_to_phys(page2);
+    uint64_t phys2 = rig_virt_to_phys(page2);
 
     /* Descriptor is only 64 bytes but header claims 4096 */
     vring_raw_set_desc(vr, 2, phys2, 64, VRING_DESC_F_NEXT, 3);

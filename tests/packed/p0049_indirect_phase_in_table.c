@@ -15,10 +15,10 @@
 static test_result_t test_packed_indirect_phase_in_table(
         struct virtio_dev *dev, struct vring_packed *vr)
 {
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
 
-    struct vring_packed_desc *itab = vv_alloc_pages(1);
-    itab[0].addr  = vv_virt_to_phys(buf);
+    struct vring_packed_desc *itab = rig_alloc_pages(1);
+    itab[0].addr  = rig_virt_to_phys(buf);
     itab[0].len   = 512;
     itab[0].id    = 0;
     itab[0].flags = VRING_PACKED_DESC_F_WRITE |
@@ -29,7 +29,7 @@ static test_result_t test_packed_indirect_phase_in_table(
                      VRING_PACKED_DESC_F_AVAIL :
                      VRING_PACKED_DESC_F_USED;
 
-    vr->desc[0].addr  = vv_virt_to_phys(itab);
+    vr->desc[0].addr  = rig_virt_to_phys(itab);
     vr->desc[0].len   = sizeof(*itab);
     vr->desc[0].id    = 0;
     vr->desc[0].flags = VRING_PACKED_DESC_F_INDIRECT | phase;

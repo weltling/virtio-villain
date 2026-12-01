@@ -18,8 +18,8 @@
 static test_result_t test_contig_wrapped_region(struct virtio_dev *dev,
                                                 struct vring *vr)
 {
-    struct virtio_blk_outhdr *hdr = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *hdr = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     hdr->type   = VIRTIO_BLK_T_IN;
     hdr->ioprio = 0;

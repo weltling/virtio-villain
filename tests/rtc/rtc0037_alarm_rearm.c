@@ -16,8 +16,8 @@ static test_result_t test_rtc_alarm_rearm(struct virtio_dev *dev,
     if (!virtio_pci_feature_offered(dev, VIRTIO_RTC_F_ALARM))
         return TEST_SKIP;
 
-    struct rtc_req_set_alarm_nested *req = vv_alloc_pages(1);
-    struct rtc_resp_head *resp = vv_alloc_pages(1);
+    struct rtc_req_set_alarm_nested *req = rig_alloc_pages(1);
+    struct rtc_resp_head *resp = rig_alloc_pages(1);
 
     for (int round = 0; round < 2; round++) {
         memset(req, 0, sizeof(*req));

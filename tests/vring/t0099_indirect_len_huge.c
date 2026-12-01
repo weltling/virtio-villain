@@ -12,12 +12,12 @@
 static test_result_t test_vring_indirect_huge(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    struct vring_desc *ind = vv_alloc_pages(8);
+    struct vring_desc *ind = rig_alloc_pages(8);
     memset(ind, 0, 8 * 4096);
 
     /* Plausible head pointing at first slot to avoid trivial reject */
-    uint8_t *data = vv_alloc_pages(1);
-    ind[0].addr = vv_virt_to_phys(data);
+    uint8_t *data = rig_alloc_pages(1);
+    ind[0].addr = rig_virt_to_phys(data);
     ind[0].len = 1;
     ind[0].flags = VRING_DESC_F_WRITE;
     ind[0].next = 0;

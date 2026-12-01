@@ -3,7 +3,7 @@ schema_version = 1
 [core]
 name = "rig"
 repository = "https://github.com/weltling/rig.git"
-revision = "c1267d707deda128e13aa878fa01eb62c364f6fa"
+revision = "4a2caae728ab8cef93df2682072b699456b78aca"
 
 [suite]
 id = "virtio-villain"

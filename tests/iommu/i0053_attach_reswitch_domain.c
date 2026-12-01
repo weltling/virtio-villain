@@ -16,8 +16,8 @@
 static test_result_t test_iommu_reattach_other_domain(struct virtio_dev *dev,
                                                       struct vring *vr)
 {
-    struct virtio_iommu_req_attach *a1 = vv_alloc_pages(1);
-    struct virtio_iommu_req_attach *a2 = vv_alloc_pages(1);
+    struct virtio_iommu_req_attach *a1 = rig_alloc_pages(1);
+    struct virtio_iommu_req_attach *a2 = rig_alloc_pages(1);
 
     a1->head.type = VIRTIO_IOMMU_T_ATTACH;
     a1->domain    = 10;
@@ -29,8 +29,8 @@ static test_result_t test_iommu_reattach_other_domain(struct virtio_dev *dev,
     a2->endpoint  = 0;
     a2->tail.status = 0xFF;
 
-    uint64_t a1_p = vv_virt_to_phys(a1);
-    uint64_t a2_p = vv_virt_to_phys(a2);
+    uint64_t a1_p = rig_virt_to_phys(a1);
+    uint64_t a2_p = rig_virt_to_phys(a2);
     size_t   a_in = (size_t)((uint8_t *)&a1->tail - (uint8_t *)a1);
 
     vring_raw_set_desc(vr, 0, a1_p, a_in, VRING_DESC_F_NEXT, 1);

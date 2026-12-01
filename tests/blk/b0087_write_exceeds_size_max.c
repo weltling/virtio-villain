@@ -13,8 +13,8 @@ static test_result_t test_blk_write_exceeds_size_max(struct virtio_dev *dev,
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_OUT, 0);
     /* 64KB = 16 pages */
-    uint8_t *data = vv_alloc_pages(16);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(16);
+    uint8_t *status = rig_alloc_pages(1);
 
     memset(data, 0x77, 65536);
     *status = 0xFF;

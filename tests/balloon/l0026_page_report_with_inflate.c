@@ -29,9 +29,9 @@ static test_result_t test_balloon_report_with_inflate(struct virtio_dev *dev,
     __sync_synchronize();
 
     /* Inflate on queue 0 */
-    uint32_t *pfns = vv_alloc_pages(1);
-    void *pages = vv_alloc_pages(4);
-    uint64_t base = vv_virt_to_phys(pages);
+    uint32_t *pfns = rig_alloc_pages(1);
+    void *pages = rig_alloc_pages(4);
+    uint64_t base = rig_virt_to_phys(pages);
     for (int i = 0; i < 4; i++)
         pfns[i] = (uint32_t)((base >> VIRTIO_BALLOON_PFN_SHIFT) + i);
 
@@ -39,7 +39,7 @@ static test_result_t test_balloon_report_with_inflate(struct virtio_dev *dev,
     vring_submit(vr, 0);
 
     /* Report on queue 3 */
-    void *rpage = vv_alloc_pages(1);
+    void *rpage = rig_alloc_pages(1);
     vv_desc(&rq, 0, rpage, 4096, 0, 0);
     vring_raw_set_avail(&rq, 0, 0);
     vring_raw_set_avail_idx(&rq, 1);

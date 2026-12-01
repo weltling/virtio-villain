@@ -20,7 +20,7 @@ static test_result_t test_vsock_fwd_cnt_rollover(struct virtio_dev *dev,
     vring_alloc(&txvr, 16);
     vring_attach(dev, &txvr, 1);
 
-    struct virtio_vsock_hdr *pkt = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *pkt = rig_alloc_pages(1);
     uint8_t *payload = (uint8_t *)(pkt + 1);
 
     pkt->src_cid = 3;

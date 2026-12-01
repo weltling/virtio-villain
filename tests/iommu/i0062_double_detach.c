@@ -15,9 +15,9 @@
 static test_result_t test_iommu_double_detach(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    struct virtio_iommu_req_attach *a  = vv_alloc_pages(1);
-    struct virtio_iommu_req_detach *d1 = vv_alloc_pages(1);
-    struct virtio_iommu_req_detach *d2 = vv_alloc_pages(1);
+    struct virtio_iommu_req_attach *a  = rig_alloc_pages(1);
+    struct virtio_iommu_req_detach *d1 = rig_alloc_pages(1);
+    struct virtio_iommu_req_detach *d2 = rig_alloc_pages(1);
     memset(a,  0, sizeof(*a));
 
     a->head.type = VIRTIO_IOMMU_T_ATTACH;
@@ -32,9 +32,9 @@ static test_result_t test_iommu_double_detach(struct virtio_dev *dev,
 
     *d2 = *d1;
 
-    uint64_t a_p  = vv_virt_to_phys(a);
-    uint64_t d1_p = vv_virt_to_phys(d1);
-    uint64_t d2_p = vv_virt_to_phys(d2);
+    uint64_t a_p  = rig_virt_to_phys(a);
+    uint64_t d1_p = rig_virt_to_phys(d1);
+    uint64_t d2_p = rig_virt_to_phys(d2);
     size_t   a_in  = (size_t)((uint8_t *)&a->tail  - (uint8_t *)a);
     size_t   d_in  = (size_t)((uint8_t *)&d1->tail - (uint8_t *)d1);
 

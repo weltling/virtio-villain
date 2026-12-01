@@ -12,7 +12,7 @@ static test_result_t test_watchdog_multi_ping(struct virtio_dev *dev,
 {
     uint8_t *bufs[4];
     for (int i = 0; i < 4; i++) {
-        bufs[i] = vv_alloc_pages(1);
+        bufs[i] = rig_alloc_pages(1);
         *bufs[i] = 0;
         vv_desc(vr, i, bufs[i], 1, VRING_DESC_F_WRITE, 0);
         vring_raw_set_avail(vr, i, i);

@@ -10,25 +10,25 @@
 
 static test_result_t test(struct virtio_dev *dev, struct vring_packed *vr)
 {
-    struct virtio_blk_outhdr *h = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *h = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
     h->type = VIRTIO_BLK_T_IN; h->ioprio = 0; h->sector = 0;
     *status = 0xFF;
 
     uint16_t head = vr->next_avail;
     uint8_t wrap = vr->wrap_counter;
 
-    vring_packed_set_desc(vr, head, vv_virt_to_phys(h), sizeof(*h),
+    vring_packed_set_desc(vr, head, rig_virt_to_phys(h), sizeof(*h),
                           head, VRING_PACKED_DESC_F_NEXT);
     vring_packed_advance(vr);
     uint16_t mid = vr->next_avail;
-    vring_packed_set_desc(vr, mid, vv_virt_to_phys(data), 512, head,
+    vring_packed_set_desc(vr, mid, rig_virt_to_phys(data), 512, head,
                           VRING_PACKED_DESC_F_NEXT |
                           VRING_PACKED_DESC_F_WRITE);
     vring_packed_advance(vr);
     uint16_t tail = vr->next_avail;
-    vring_packed_set_desc(vr, tail, vv_virt_to_phys(status), 1, head,
+    vring_packed_set_desc(vr, tail, rig_virt_to_phys(status), 1, head,
                           VRING_PACKED_DESC_F_WRITE);
     vring_packed_advance(vr);
 

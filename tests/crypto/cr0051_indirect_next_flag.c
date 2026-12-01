@@ -26,12 +26,12 @@ static test_result_t test_crypto_indirect_next_flag(struct virtio_dev *dev,
     if (!virtio_pci_feature_offered(dev, VIRTIO_F_INDIRECT_DESC))
         return TEST_SKIP;
 
-    struct virtio_crypto_op_data_req *dreq = vv_alloc_pages(1);
-    uint8_t *iv = vv_alloc_pages(1);
-    uint8_t *src = vv_alloc_pages(1);
-    uint8_t *dst = vv_alloc_pages(1);
-    struct virtio_crypto_inhdr *inhdr = vv_alloc_pages(1);
-    struct vring_desc *table = vv_alloc_pages(1);
+    struct virtio_crypto_op_data_req *dreq = rig_alloc_pages(1);
+    uint8_t *iv = rig_alloc_pages(1);
+    uint8_t *src = rig_alloc_pages(1);
+    uint8_t *dst = rig_alloc_pages(1);
+    struct virtio_crypto_inhdr *inhdr = rig_alloc_pages(1);
+    struct vring_desc *table = rig_alloc_pages(1);
 
     dreq->header.opcode = VIRTIO_CRYPTO_CIPHER_ENCRYPT;
     dreq->header.algo = VIRTIO_CRYPTO_CIPHER_AES_CBC;
@@ -44,23 +44,23 @@ static test_result_t test_crypto_indirect_next_flag(struct virtio_dev *dev,
     inhdr->status = 0xFF;
 
     memset(table, 0, 5 * sizeof(*table));
-    table[0].addr = vv_virt_to_phys(dreq);
+    table[0].addr = rig_virt_to_phys(dreq);
     table[0].len = sizeof(*dreq);
     table[0].flags = VRING_DESC_F_NEXT;
     table[0].next = 1;
-    table[1].addr = vv_virt_to_phys(iv);
+    table[1].addr = rig_virt_to_phys(iv);
     table[1].len = 16;
     table[1].flags = VRING_DESC_F_NEXT;
     table[1].next = 2;
-    table[2].addr = vv_virt_to_phys(src);
+    table[2].addr = rig_virt_to_phys(src);
     table[2].len = 16;
     table[2].flags = VRING_DESC_F_NEXT;
     table[2].next = 3;
-    table[3].addr = vv_virt_to_phys(dst);
+    table[3].addr = rig_virt_to_phys(dst);
     table[3].len = 16;
     table[3].flags = VRING_DESC_F_NEXT | VRING_DESC_F_WRITE;
     table[3].next = 4;
-    table[4].addr = vv_virt_to_phys(inhdr);
+    table[4].addr = rig_virt_to_phys(inhdr);
     table[4].len = sizeof(*inhdr);
     table[4].flags = VRING_DESC_F_WRITE;
     table[4].next = 0;

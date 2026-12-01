@@ -11,8 +11,8 @@
 static test_result_t test_net_gso_without_csum(struct virtio_dev *dev,
                                                struct vring *vr)
 {
-    struct virtio_net_hdr *hdr = vv_alloc_pages(1);
-    uint8_t *frame = vv_alloc_pages(1);
+    struct virtio_net_hdr *hdr = rig_alloc_pages(1);
+    uint8_t *frame = rig_alloc_pages(1);
 
     /* GSO type set without CSUM feature negotiated */
     hdr->flags = 0;

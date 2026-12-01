@@ -17,9 +17,9 @@ static test_result_t test_admin_full_queue_chain(struct virtio_dev *dev)
     vring_alloc(&avr, 16);
     vring_attach(dev, &avr, 0);
 
-    struct virtio_admin_cmd_hdr *cmd = vv_alloc_pages(1);
-    uint8_t *pad = vv_alloc_pages(1);
-    uint8_t *result = vv_alloc_pages(1);
+    struct virtio_admin_cmd_hdr *cmd = rig_alloc_pages(1);
+    uint8_t *pad = rig_alloc_pages(1);
+    uint8_t *result = rig_alloc_pages(1);
     memset(result, 0xFF, 64);
 
     cmd->opcode = VIRTIO_ADMIN_CMD_LIST_USE;
@@ -29,7 +29,7 @@ static test_result_t test_admin_full_queue_chain(struct virtio_dev *dev)
     /* Slot 0: header. Slots 1..14: 16 byte readable padding. Slot 15: writable status. */
     vv_desc(&avr, 0, cmd, sizeof(*cmd), VRING_DESC_F_NEXT, 1);
     for (uint16_t i = 1; i < 15; i++) {
-        vring_raw_set_desc(&avr, i, vv_virt_to_phys(pad) + i * 16, 16,
+        vring_raw_set_desc(&avr, i, rig_virt_to_phys(pad) + i * 16, 16,
                            VRING_DESC_F_NEXT, (uint16_t)(i + 1));
     }
     vv_desc(&avr, 15, result, 64, VRING_DESC_F_WRITE, 0);

@@ -12,7 +12,7 @@ static test_result_t test_vsock_data_over_credit(struct virtio_dev *dev,
                                                  struct vring *vr)
 {
     /* Allocate header + large payload area */
-    uint8_t *buf = vv_alloc_pages(32); /* 128 KiB */
+    uint8_t *buf = rig_alloc_pages(32); /* 128 KiB */
     struct virtio_vsock_hdr *pkt = (struct virtio_vsock_hdr *)buf;
 
     pkt->src_cid = 3;

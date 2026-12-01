@@ -25,8 +25,8 @@ static test_result_t test_packed_unaligned(struct virtio_dev *dev,
     dev->common->queue_size = 16;
 
     /* Allocate a page and offset by 3 bytes for misalignment */
-    uint8_t *page = vv_alloc_pages(2);
-    uint64_t page_phys = vv_virt_to_phys(page);
+    uint8_t *page = rig_alloc_pages(2);
+    uint64_t page_phys = rig_virt_to_phys(page);
     uint64_t misaligned_phys = page_phys + 3;
 
     virtio_store64(&dev->common->queue_desc, misaligned_phys);
@@ -51,7 +51,7 @@ static test_result_t test_packed_unaligned(struct virtio_dev *dev,
     __sync_synchronize();
 
     if (!(dev->common->device_status & VIRTIO_STATUS_FEATURES_OK)) {
-        vv_log("unaligned packed queue address made device unresponsive");
+        rig_log("unaligned packed queue address made device unresponsive");
         TFAIL("!(dev->common->device_status & VIRTIO_STATUS_FEATURES_OK)");
     }
 

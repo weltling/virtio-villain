@@ -17,10 +17,10 @@ static test_result_t test_net_tx_wrong_queue(struct virtio_dev *dev,
      * (as if it were an RX buffer). The device should not fill a
      * TX-queue buffer with received data.
      */
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
     memset(buf, 0xCC, 1500);
 
-    uint64_t buf_phys = vv_virt_to_phys(buf);
+    uint64_t buf_phys = rig_virt_to_phys(buf);
 
     /* Post writable buffer on TX queue (wrong direction) */
     vring_raw_set_desc(vr, 0, buf_phys, 1500, VRING_DESC_F_WRITE, 0);

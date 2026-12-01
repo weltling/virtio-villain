@@ -26,17 +26,17 @@ static test_result_t test_crypto_encrypt_dst_huge_len_past_ram(
     if (!(cfg->crypto_services & (1u << VIRTIO_CRYPTO_SERVICE_CIPHER)))
         return TEST_SKIP;
 
-    uint64_t ram_top = vv_parse_ram_top();
+    uint64_t ram_top = rig_parse_ram_top();
     if (ram_top == 0)
         return TEST_SKIP;
 
-    struct virtio_crypto_op_data_req *dreq = vv_alloc_pages(1);
-    uint8_t *iv = vv_alloc_pages(1);
-    uint8_t *src = vv_alloc_pages(1);
-    struct virtio_crypto_inhdr *inhdr = vv_alloc_pages(1);
+    struct virtio_crypto_op_data_req *dreq = rig_alloc_pages(1);
+    uint8_t *iv = rig_alloc_pages(1);
+    uint8_t *src = rig_alloc_pages(1);
+    struct virtio_crypto_inhdr *inhdr = rig_alloc_pages(1);
 
     uint64_t dst_phys;
-    if (!vv_alloc_page_near_ram_top(ram_top, &dst_phys))
+    if (!rig_alloc_page_near_ram_top(ram_top, &dst_phys))
         return TEST_SKIP;
 
     uint64_t overshoot = (ram_top - dst_phys) + (1ULL << 30);

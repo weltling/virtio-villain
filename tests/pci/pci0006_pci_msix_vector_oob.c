@@ -52,7 +52,7 @@ static test_result_t test_pci_msix_vector_oob(struct virtio_dev *dev)
     virtio_pci_reset(dev);
 
     if (virtio_pci_init(dev) < 0) {
-        vv_log("OOB MSI-X vector made device unresponsive");
+        rig_log("OOB MSI-X vector made device unresponsive");
         TFAIL("!(dev->common->device_status & VIRTIO_STATUS_FEATURES_OK)");
     }
 

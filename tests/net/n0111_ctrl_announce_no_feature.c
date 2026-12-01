@@ -15,13 +15,13 @@ static test_result_t test_net_announce_no_feature(struct virtio_dev *dev,
     if (!virtio_pci_feature_offered(dev, VIRTIO_NET_F_CTRL_VQ))
         return TEST_SKIP;
 
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
 
     struct virtio_net_ctrl_hdr *ctrl = (void *)page;
     ctrl->class = VIRTIO_NET_CTRL_ANNOUNCE;
     ctrl->command = VIRTIO_NET_CTRL_ANNOUNCE_ACK;
 
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
     *status = 0xFF;
 
     vv_desc(vr, 0, page, sizeof(*ctrl), VRING_DESC_F_NEXT, 1);

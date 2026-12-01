@@ -10,9 +10,9 @@
 static test_result_t test_blk_type_high_bit(struct virtio_dev *dev,
                                             struct vring *vr)
 {
-    struct virtio_blk_outhdr *hdr = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *hdr = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     hdr->type = 0x80000000; /* high bit, unknown type */
     hdr->sector = 0;

@@ -11,8 +11,8 @@ static test_result_t test_vsock_data_beyond_credit(struct virtio_dev *dev,
                                                    struct vring *vr)
 {
     /* Allocate header + large payload */
-    struct virtio_vsock_hdr *pkt = vv_alloc_pages(1);
-    uint8_t *payload = vv_alloc_pages(8); /* 32 KiB */
+    struct virtio_vsock_hdr *pkt = rig_alloc_pages(1);
+    uint8_t *payload = rig_alloc_pages(8); /* 32 KiB */
 
     pkt->src_cid = 3;
     pkt->dst_cid = 2;

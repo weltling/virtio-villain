@@ -11,9 +11,9 @@
 static test_result_t test_scsi_long_chain(struct virtio_dev *dev,
                                           struct vring *vr)
 {
-    struct virtio_scsi_cmd_req *req = vv_alloc_pages(1);
-    struct virtio_scsi_cmd_resp *resp = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
+    struct virtio_scsi_cmd_req *req = rig_alloc_pages(1);
+    struct virtio_scsi_cmd_resp *resp = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
 
     uint16_t seq = scsi_clear_ua(dev, vr, 0);
 
@@ -22,7 +22,7 @@ static test_result_t test_scsi_long_chain(struct virtio_dev *dev,
     req->cdb[8] = 6;         /* six blocks, 3072 bytes */
     resp->status = 0xFF;
 
-    uint64_t dphys = vv_virt_to_phys(data);
+    uint64_t dphys = rig_virt_to_phys(data);
     vv_desc(vr, 0, req, sizeof(*req), VRING_DESC_F_NEXT, 1);
     vv_desc(vr, 1, resp, sizeof(*resp), VRING_DESC_F_NEXT | VRING_DESC_F_WRITE,
             2);

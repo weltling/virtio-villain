@@ -19,9 +19,9 @@ static test_result_t test_blk_zone_write_unaligned_wp(struct virtio_dev *dev,
     if (!virtio_pci_feature_offered(dev, VIRTIO_BLK_F_ZONED))
         return TEST_SKIP;
 
-    struct virtio_blk_req *hdr = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    struct virtio_blk_req *hdr = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     hdr->type = VIRTIO_BLK_T_OUT;
     hdr->reserved = 0;

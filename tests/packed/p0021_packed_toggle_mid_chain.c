@@ -13,8 +13,8 @@ static test_result_t test_packed_toggle_mid_chain(struct virtio_dev *dev,
                                                   struct vring_packed *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 
@@ -29,12 +29,12 @@ static test_result_t test_packed_toggle_mid_chain(struct virtio_dev *dev,
     uint16_t wrong_used = vr->wrap_counter ? (1 << 15) : 0;
 
     /* Desc 0: header - properly available */
-    vr->desc[0].addr = vv_virt_to_phys(hdr);
+    vr->desc[0].addr = rig_virt_to_phys(hdr);
     vr->desc[0].len = sizeof(*hdr);
     vr->desc[0].id = 0;
 
     /* Desc 1: data - WRONG avail/used bits */
-    vr->desc[1].addr = vv_virt_to_phys(data);
+    vr->desc[1].addr = rig_virt_to_phys(data);
     vr->desc[1].len = 512;
     vr->desc[1].id = 1;
     vr->desc[1].flags = VRING_PACKED_DESC_F_NEXT |
@@ -42,7 +42,7 @@ static test_result_t test_packed_toggle_mid_chain(struct virtio_dev *dev,
                          wrong_avail | wrong_used;
 
     /* Desc 2: status - properly available */
-    vr->desc[2].addr = vv_virt_to_phys(status);
+    vr->desc[2].addr = rig_virt_to_phys(status);
     vr->desc[2].len = 1;
     vr->desc[2].id = 2;
     vr->desc[2].flags = VRING_PACKED_DESC_F_WRITE | avail_flag | used_flag;

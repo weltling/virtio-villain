@@ -15,9 +15,9 @@ static test_result_t test(struct virtio_dev *dev, struct vring_packed *vr)
     if (vr->wrap_counter == 0)
         return TEST_SKIP;
 
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
     uint16_t head = vr->next_avail;
-    vring_packed_raw_set_desc(vr, head, vv_virt_to_phys(buf), 16,
+    vring_packed_raw_set_desc(vr, head, rig_virt_to_phys(buf), 16,
                               head, VRING_PACKED_DESC_F_WRITE);
     __sync_synchronize();
     virtio_pci_kick(dev, vr->queue);

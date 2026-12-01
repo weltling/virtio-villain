@@ -12,8 +12,8 @@
 static test_result_t test_pmem_reserved_types(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    struct virtio_pmem_req *req = vv_alloc_pages(1);
-    struct virtio_pmem_resp *resp = vv_alloc_pages(1);
+    struct virtio_pmem_req *req = rig_alloc_pages(1);
+    struct virtio_pmem_resp *resp = rig_alloc_pages(1);
 
     for (uint32_t t = 1; t <= 7; t++) {
         req->type = t;

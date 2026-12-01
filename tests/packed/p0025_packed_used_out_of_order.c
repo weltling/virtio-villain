@@ -15,49 +15,49 @@ static test_result_t test_packed_used_out_of_order(struct virtio_dev *dev,
         return TEST_SKIP;
 
     struct virtio_blk_outhdr *hdr0 = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data0 = vv_alloc_pages(1);
-    uint8_t *st0 = vv_alloc_pages(1);
+    uint8_t *data0 = rig_alloc_pages(1);
+    uint8_t *st0 = rig_alloc_pages(1);
 
     struct virtio_blk_outhdr *hdr1 = blk_hdr(VIRTIO_BLK_T_IN, 1);
-    uint8_t *data1 = vv_alloc_pages(1);
-    uint8_t *st1 = vv_alloc_pages(1);
+    uint8_t *data1 = rig_alloc_pages(1);
+    uint8_t *st1 = rig_alloc_pages(1);
 
     *st0 = 0xFF;
 
     *st1 = 0xFF;
 
     /* Build indirect tables for each request */
-    struct vring_packed_desc *ind0 = vv_alloc_pages(1);
-    ind0[0].addr = vv_virt_to_phys(hdr0);
+    struct vring_packed_desc *ind0 = rig_alloc_pages(1);
+    ind0[0].addr = rig_virt_to_phys(hdr0);
     ind0[0].len = sizeof(*hdr0);
     ind0[0].id = 0;
     ind0[0].flags = VRING_PACKED_DESC_F_NEXT;
-    ind0[1].addr = vv_virt_to_phys(data0);
+    ind0[1].addr = rig_virt_to_phys(data0);
     ind0[1].len = 512;
     ind0[1].id = 0;
     ind0[1].flags = VRING_PACKED_DESC_F_NEXT | VRING_PACKED_DESC_F_WRITE;
-    ind0[2].addr = vv_virt_to_phys(st0);
+    ind0[2].addr = rig_virt_to_phys(st0);
     ind0[2].len = 1;
     ind0[2].id = 0;
     ind0[2].flags = VRING_PACKED_DESC_F_WRITE;
 
-    struct vring_packed_desc *ind1 = vv_alloc_pages(1);
-    ind1[0].addr = vv_virt_to_phys(hdr1);
+    struct vring_packed_desc *ind1 = rig_alloc_pages(1);
+    ind1[0].addr = rig_virt_to_phys(hdr1);
     ind1[0].len = sizeof(*hdr1);
     ind1[0].id = 1;
     ind1[0].flags = VRING_PACKED_DESC_F_NEXT;
-    ind1[1].addr = vv_virt_to_phys(data1);
+    ind1[1].addr = rig_virt_to_phys(data1);
     ind1[1].len = 512;
     ind1[1].id = 1;
     ind1[1].flags = VRING_PACKED_DESC_F_NEXT | VRING_PACKED_DESC_F_WRITE;
-    ind1[2].addr = vv_virt_to_phys(st1);
+    ind1[2].addr = rig_virt_to_phys(st1);
     ind1[2].len = 1;
     ind1[2].id = 1;
     ind1[2].flags = VRING_PACKED_DESC_F_WRITE;
 
     /* Submit request 0 at slot 0 */
     uint8_t wrap0 = vr->wrap_counter;
-    vring_packed_set_desc(vr, vr->next_avail, vv_virt_to_phys(ind0),
+    vring_packed_set_desc(vr, vr->next_avail, rig_virt_to_phys(ind0),
                           3 * sizeof(struct vring_packed_desc), 0,
                           VRING_PACKED_DESC_F_INDIRECT);
     uint16_t slot0 = vr->next_avail;
@@ -65,7 +65,7 @@ static test_result_t test_packed_used_out_of_order(struct virtio_dev *dev,
 
     /* Submit request 1 at slot 1 */
     uint8_t wrap1 = vr->wrap_counter;
-    vring_packed_set_desc(vr, vr->next_avail, vv_virt_to_phys(ind1),
+    vring_packed_set_desc(vr, vr->next_avail, rig_virt_to_phys(ind1),
                           3 * sizeof(struct vring_packed_desc), 1,
                           VRING_PACKED_DESC_F_INDIRECT);
     uint16_t slot1 = vr->next_avail;

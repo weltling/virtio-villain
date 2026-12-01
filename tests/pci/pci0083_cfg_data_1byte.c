@@ -7,7 +7,7 @@
  * Verifies the basic path works without crashing.
  */
 #include "villain/virtio_test.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 static test_result_t test_pci_cfg_1byte(struct virtio_dev *dev,
                                         struct vring *vr)

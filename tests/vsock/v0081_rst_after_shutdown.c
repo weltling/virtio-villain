@@ -12,9 +12,9 @@
 static test_result_t test_vsock_rst_after_shutdown(struct virtio_dev *dev,
                                                    struct vring *vr)
 {
-    struct virtio_vsock_hdr *conn = vv_alloc_pages(1);
-    struct virtio_vsock_hdr *shut = vv_alloc_pages(1);
-    struct virtio_vsock_hdr *rst = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *conn = rig_alloc_pages(1);
+    struct virtio_vsock_hdr *shut = rig_alloc_pages(1);
+    struct virtio_vsock_hdr *rst = rig_alloc_pages(1);
 
     /* CONNECT */
     conn->src_cid = 3; conn->dst_cid = 2;

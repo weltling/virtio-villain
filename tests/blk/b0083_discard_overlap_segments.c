@@ -12,8 +12,8 @@ static test_result_t test_blk_discard_overlap_segments(struct virtio_dev *dev,
                                                        struct vring *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_DISCARD, 0);
-    struct virtio_blk_discard_write_zeroes *segs = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    struct virtio_blk_discard_write_zeroes *segs = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     /* Two identical overlapping segments */
     segs[0].sector = 0;

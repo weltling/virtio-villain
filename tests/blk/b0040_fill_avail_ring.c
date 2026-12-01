@@ -19,9 +19,9 @@ static test_result_t test_blk_fill_avail(struct virtio_dev *dev,
     uint16_t qsz = vr->size;
     uint16_t max_reqs = qsz / 3;
 
-    struct virtio_blk_outhdr *hdrs = vv_alloc_pages(4);
-    uint8_t *datas = vv_alloc_pages(max_reqs); /* 1 page each won't fit, use small bufs */
-    uint8_t *statuses = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *hdrs = rig_alloc_pages(4);
+    uint8_t *datas = rig_alloc_pages(max_reqs); /* 1 page each won't fit, use small bufs */
+    uint8_t *statuses = rig_alloc_pages(1);
 
     for (uint16_t i = 0; i < max_reqs; i++) {
         uint16_t base = i * 3;

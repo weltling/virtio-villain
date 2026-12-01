@@ -25,7 +25,7 @@ static test_result_t test_balloon_stats_unknown_tag(struct virtio_dev *dev,
     vring_alloc(&svr, 16);
     vring_attach(dev, &svr, 2);
 
-    struct virtio_balloon_stat *stats = vv_alloc_pages(1);
+    struct virtio_balloon_stat *stats = rig_alloc_pages(1);
     for (int i = 0; i < 8; i++) {
         stats[i].tag = 0xFFFF;
         stats[i].val = (uint64_t)i;

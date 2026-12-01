@@ -13,7 +13,7 @@
  * or refuse the descriptor entirely. It must not access memory
  * outside the guest's mapping or crash the VMM.
  *
- * This test uses vv_parse_ram_top() to locate the top of System RAM,
+ * This test uses rig_parse_ram_top() to locate the top of System RAM,
  * allocates a page whose base sits as close as possible below that
  * top, and programs a writable descriptor whose base is that page but
  * whose length crosses far past the end of guest RAM. Placing the base
@@ -29,12 +29,12 @@
 static test_result_t test_rng_huge_len(struct virtio_dev *dev,
                                        struct vring *vr)
 {
-    uint64_t ram_top = vv_parse_ram_top();
+    uint64_t ram_top = rig_parse_ram_top();
     if (ram_top == 0)
         return TEST_SKIP;
 
     uint64_t buf_phys;
-    uint8_t *buf = vv_alloc_page_near_ram_top(ram_top, &buf_phys);
+    uint8_t *buf = rig_alloc_page_near_ram_top(ram_top, &buf_phys);
     if (!buf)
         return TEST_SKIP;
 

@@ -13,20 +13,20 @@
 static test_result_t test_watchdog_indirect_oob_next(struct virtio_dev *dev,
                                                      struct vring *vr)
 {
-    uint8_t *ping = vv_alloc_pages(1);
-    struct vring_desc *ind = vv_alloc_pages(1);
+    uint8_t *ping = rig_alloc_pages(1);
+    struct vring_desc *ind = rig_alloc_pages(1);
 
-    ind[0].addr = vv_virt_to_phys(ping);
+    ind[0].addr = rig_virt_to_phys(ping);
     ind[0].len = 1;
     ind[0].flags = VRING_DESC_F_WRITE | VRING_DESC_F_NEXT;
     ind[0].next = 1;
 
-    ind[1].addr = vv_virt_to_phys(ping);
+    ind[1].addr = rig_virt_to_phys(ping);
     ind[1].len = 1;
     ind[1].flags = VRING_DESC_F_WRITE | VRING_DESC_F_NEXT;
     ind[1].next = 99;
 
-    ind[2].addr = vv_virt_to_phys(ping);
+    ind[2].addr = rig_virt_to_phys(ping);
     ind[2].len = 1;
     ind[2].flags = VRING_DESC_F_WRITE;
     ind[2].next = 0;

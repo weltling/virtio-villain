@@ -26,9 +26,9 @@ static test_result_t test_crypto_akcipher_sign_fuzz(struct virtio_dev *dev,
     if (!(cfg->akcipher_algo & (1u << VIRTIO_CRYPTO_AKCIPHER_RSA)))
         return TEST_SKIP;
 
-    struct virtio_crypto_op_data_req *dreq = vv_alloc_pages(1);
-    uint8_t *dst = vv_alloc_pages(1);
-    struct virtio_crypto_inhdr *inhdr = vv_alloc_pages(1);
+    struct virtio_crypto_op_data_req *dreq = rig_alloc_pages(1);
+    uint8_t *dst = rig_alloc_pages(1);
+    struct virtio_crypto_inhdr *inhdr = rig_alloc_pages(1);
 
     dreq->header.opcode = VIRTIO_CRYPTO_AKCIPHER_SIGN;
     dreq->header.algo = VIRTIO_CRYPTO_AKCIPHER_RSA;

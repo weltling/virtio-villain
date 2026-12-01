@@ -14,10 +14,10 @@ static test_result_t test_scsi_inout(struct virtio_dev *dev, struct vring *vr)
     if (!virtio_pci_feature_offered(dev, VIRTIO_SCSI_F_INOUT))
         TSKIP("INOUT feature not offered");
 
-    struct virtio_scsi_cmd_req *req = vv_alloc_pages(1);
-    struct virtio_scsi_cmd_resp *resp = vv_alloc_pages(1);
-    uint8_t *dout = vv_alloc_pages(1);
-    uint8_t *din = vv_alloc_pages(1);
+    struct virtio_scsi_cmd_req *req = rig_alloc_pages(1);
+    struct virtio_scsi_cmd_resp *resp = rig_alloc_pages(1);
+    uint8_t *dout = rig_alloc_pages(1);
+    uint8_t *din = rig_alloc_pages(1);
 
     for (int i = 0; i < 512; i++)
         dout[i] = (uint8_t)(i + 5);

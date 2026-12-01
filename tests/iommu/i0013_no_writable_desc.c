@@ -15,7 +15,7 @@
 static test_result_t test_iommu_no_writable_desc(struct virtio_dev *dev,
                                                  struct vring *vr)
 {
-    struct virtio_iommu_req_attach *req = vv_alloc_pages(1);
+    struct virtio_iommu_req_attach *req = rig_alloc_pages(1);
 
     req->head.type = VIRTIO_IOMMU_T_ATTACH;
 

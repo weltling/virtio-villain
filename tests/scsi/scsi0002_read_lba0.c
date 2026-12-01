@@ -35,9 +35,9 @@ static test_result_t submit_read(struct virtio_dev *dev, struct vring *vr,
 static test_result_t test_scsi_read_lba0(struct virtio_dev *dev,
                                          struct vring *vr)
 {
-    struct virtio_scsi_cmd_req *req = vv_alloc_pages(1);
-    struct virtio_scsi_cmd_resp *resp = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
+    struct virtio_scsi_cmd_req *req = rig_alloc_pages(1);
+    struct virtio_scsi_cmd_resp *resp = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
 
     req->lun[0] = 1;
     req->lun[2] = 0x40;

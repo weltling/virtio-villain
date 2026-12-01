@@ -21,9 +21,9 @@ static test_result_t zero_len_read(struct virtio_dev *dev, struct vring *vr,
     static struct virtio_blk_outhdr *hdr;
     static uint8_t *data, *st;
     if (!hdr) {
-        hdr = vv_alloc_pages(1);
-        data = vv_alloc_pages(1);
-        st = vv_alloc_pages(1);
+        hdr = rig_alloc_pages(1);
+        data = rig_alloc_pages(1);
+        st = rig_alloc_pages(1);
     }
     hdr->type = VIRTIO_BLK_T_IN;
     hdr->sector = sector;

@@ -17,7 +17,7 @@ static test_result_t test_iommu_request_flood(struct virtio_dev *dev,
 {
     /* Build 16 ATTACH requests back-to-back. */
     const int N = 16;
-    uint8_t *buf = vv_alloc_pages(2);
+    uint8_t *buf = rig_alloc_pages(2);
     memset(buf, 0, 2 * 4096);
 
     size_t stride = sizeof(struct virtio_iommu_req_attach);
@@ -30,7 +30,7 @@ static test_result_t test_iommu_request_flood(struct virtio_dev *dev,
         r->endpoint  = 0;
         r->tail.status = 0xFF;
 
-        uint64_t r_phys = vv_virt_to_phys(buf) + i * stride;
+        uint64_t r_phys = rig_virt_to_phys(buf) + i * stride;
         size_t   in_len = (size_t)((uint8_t *)&r->tail - (uint8_t *)r);
 
         vring_raw_set_desc(vr, i * 2, r_phys, in_len,

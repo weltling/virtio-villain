@@ -12,7 +12,7 @@
 static test_result_t test_net_tx_aliased_bufs(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
 
     /* Write header at start of buffer */
     struct virtio_net_hdr *hdr = (struct virtio_net_hdr *)buf;
@@ -26,7 +26,7 @@ static test_result_t test_net_tx_aliased_bufs(struct virtio_dev *dev,
     /* Frame data also starts at the same address */
     memset(buf + sizeof(*hdr), 0xFF, 60);
 
-    uint64_t buf_phys = vv_virt_to_phys(buf);
+    uint64_t buf_phys = rig_virt_to_phys(buf);
 
     /* Both descriptors point to same physical page */
     vring_raw_set_desc(vr, 0, buf_phys, sizeof(*hdr),

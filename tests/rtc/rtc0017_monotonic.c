@@ -13,10 +13,10 @@
 static int do_one(struct virtio_dev *dev, struct vring *vr,
                   uint16_t base, uint16_t avail_slot, uint64_t *out)
 {
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
     struct rtc_req_read *req = (void *)buf;
     req->msg_type = VIRTIO_RTC_REQ_READ;
-    uint64_t bphys = vv_virt_to_phys(buf);
+    uint64_t bphys = rig_virt_to_phys(buf);
 
     vring_raw_set_desc(vr, base, bphys, sizeof(*req),
                        VRING_DESC_F_NEXT, base + 1);

@@ -11,7 +11,7 @@
 static test_result_t test_vsock_credit_closing(struct virtio_dev *dev,
                                                struct vring *vr)
 {
-    struct virtio_vsock_hdr *pkt = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *pkt = rig_alloc_pages(1);
 
     /* Credit update for a port that was never connected */
     pkt->src_cid = 3;

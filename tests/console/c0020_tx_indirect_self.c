@@ -11,8 +11,8 @@
 static test_result_t test_console_tx_indirect_self(struct virtio_dev *dev,
                                                    struct vring *vr)
 {
-    struct vring_desc *itab = vv_alloc_pages(1);
-    uint64_t itab_phys = vv_virt_to_phys(itab);
+    struct vring_desc *itab = rig_alloc_pages(1);
+    uint64_t itab_phys = rig_virt_to_phys(itab);
 
     itab[0].addr  = itab_phys;
     itab[0].len   = sizeof(*itab);

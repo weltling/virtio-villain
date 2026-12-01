@@ -12,7 +12,7 @@ static test_result_t test_watchdog_reset_ping(struct virtio_dev *dev,
                                               struct vring *vr)
 {
     /* First ping */
-    uint8_t *buf1 = vv_alloc_pages(1);
+    uint8_t *buf1 = rig_alloc_pages(1);
     *buf1 = 0;
     vv_desc(vr, 0, buf1, 1, VRING_DESC_F_WRITE, 0);
     test_result_t r = vv_submit_and_wait(dev, vr, 0);
@@ -46,7 +46,7 @@ static test_result_t test_watchdog_reset_ping(struct virtio_dev *dev,
     __sync_synchronize();
 
     /* Second ping after reset */
-    uint8_t *buf2 = vv_alloc_pages(1);
+    uint8_t *buf2 = rig_alloc_pages(1);
     *buf2 = 0;
     vv_desc(&nv, 0, buf2, 1, VRING_DESC_F_WRITE, 0);
     vring_raw_set_avail(&nv, 0, 0);

@@ -10,9 +10,9 @@
 static test_result_t test_vsock_shutdown_then_send(struct virtio_dev *dev,
                                                    struct vring *vr)
 {
-    struct virtio_vsock_hdr *shutdown_pkt = vv_alloc_pages(1);
-    struct virtio_vsock_hdr *data_pkt = vv_alloc_pages(1);
-    uint8_t *payload = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *shutdown_pkt = rig_alloc_pages(1);
+    struct virtio_vsock_hdr *data_pkt = rig_alloc_pages(1);
+    uint8_t *payload = rig_alloc_pages(1);
 
     /* SHUTDOWN packet */
     shutdown_pkt->src_cid = 3;
@@ -40,7 +40,7 @@ static test_result_t test_vsock_shutdown_then_send(struct virtio_dev *dev,
 
     memset(payload, 0xDD, 64);
 
-    uint64_t shutdown_phys = vv_virt_to_phys(shutdown_pkt);
+    uint64_t shutdown_phys = rig_virt_to_phys(shutdown_pkt);
 
     /* Desc 0: shutdown packet (single desc) */
     vring_raw_set_desc(vr, 0, shutdown_phys, sizeof(*shutdown_pkt), 0, 0);

@@ -14,8 +14,8 @@ static test_result_t test_net_announce_no_feature(struct virtio_dev *dev,
     if (!virtio_pci_feature_offered(dev, VIRTIO_NET_F_CTRL_VQ))
         return TEST_SKIP;
 
-    struct virtio_net_ctrl_hdr *ctrl = vv_alloc_pages(1);
-    uint8_t *ack = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *ctrl = rig_alloc_pages(1);
+    uint8_t *ack = rig_alloc_pages(1);
 
     ctrl->class = VIRTIO_NET_CTRL_ANNOUNCE;
     ctrl->command = VIRTIO_NET_CTRL_ANNOUNCE_ACK;

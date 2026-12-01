@@ -17,7 +17,7 @@
 static test_result_t test_console_tx_huge_len(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    char *buf = (char *)vv_alloc_pages(1);
+    char *buf = (char *)rig_alloc_pages(1);
     memset(buf, 'x', 4096);
 
     vv_desc(vr, 0, buf, 1u << 30, 0, 0);

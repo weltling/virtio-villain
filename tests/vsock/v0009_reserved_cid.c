@@ -11,8 +11,8 @@
 static test_result_t test_vsock_reserved_cid(struct virtio_dev *dev,
                                              struct vring *vr)
 {
-    struct virtio_vsock_hdr *pkt = vv_alloc_pages(1);
-    uint8_t *payload = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *pkt = rig_alloc_pages(1);
+    uint8_t *payload = rig_alloc_pages(1);
 
     memset(payload, 0xCC, 16);
 

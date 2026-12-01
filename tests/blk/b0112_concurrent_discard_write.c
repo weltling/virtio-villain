@@ -51,8 +51,8 @@ static test_result_t test_blk_concurrent_discard_write(struct virtio_dev *dev,
 
     /* Queue 0: discard sectors 0-7 */
     struct virtio_blk_outhdr *dhdr = blk_hdr(VIRTIO_BLK_T_DISCARD, 0);
-    struct virtio_blk_discard_write_zeroes *seg = vv_alloc_pages(1);
-    uint8_t *dstatus = vv_alloc_pages(1);
+    struct virtio_blk_discard_write_zeroes *seg = rig_alloc_pages(1);
+    uint8_t *dstatus = rig_alloc_pages(1);
 
     seg->sector = 0;
     seg->num_sectors = 8;
@@ -67,8 +67,8 @@ static test_result_t test_blk_concurrent_discard_write(struct virtio_dev *dev,
 
     /* Queue 1: write to sector 0 (overlapping) */
     struct virtio_blk_outhdr *whdr = blk_hdr(VIRTIO_BLK_T_OUT, 0);
-    uint8_t *wdata = vv_alloc_pages(1);
-    uint8_t *wstatus = vv_alloc_pages(1);
+    uint8_t *wdata = rig_alloc_pages(1);
+    uint8_t *wstatus = rig_alloc_pages(1);
 
     memset(wdata, 0xBB, 512);
     *wstatus = 0xFF;

@@ -12,7 +12,7 @@
 static test_result_t test_balloon_short_len(struct virtio_dev *dev,
                                             struct vring *vr)
 {
-    uint32_t *pfns = vv_alloc_pages(1);
+    uint32_t *pfns = rig_alloc_pages(1);
     pfns[0] = 0x1000;
 
     vv_desc(vr, 0, pfns, 1, 0, 0);

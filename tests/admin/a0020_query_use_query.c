@@ -27,12 +27,12 @@ static void mk_chain(struct vring *vr, uint16_t head,
 static test_result_t test_admin_query_use_query(struct virtio_dev *dev,
                                                 struct vring *vr)
 {
-    struct admin_hdr *q1 = vv_alloc_pages(1);
-    struct admin_hdr *u  = vv_alloc_pages(1);
-    struct admin_hdr *q2 = vv_alloc_pages(1);
-    struct admin_resp *r1 = vv_alloc_pages(1);
-    struct admin_resp *ru = vv_alloc_pages(1);
-    struct admin_resp *r2 = vv_alloc_pages(1);
+    struct admin_hdr *q1 = rig_alloc_pages(1);
+    struct admin_hdr *u  = rig_alloc_pages(1);
+    struct admin_hdr *q2 = rig_alloc_pages(1);
+    struct admin_resp *r1 = rig_alloc_pages(1);
+    struct admin_resp *ru = rig_alloc_pages(1);
+    struct admin_resp *r2 = rig_alloc_pages(1);
 
     memset(u, 0, sizeof(*u));
     r1->status = 0xFFFF;
@@ -43,12 +43,12 @@ static test_result_t test_admin_query_use_query(struct virtio_dev *dev,
     u->opcode  = ADMIN_OPCODE_LIST_USE;
     q2->opcode = ADMIN_OPCODE_LIST_QUERY;
 
-    mk_chain(vr, 0, vv_virt_to_phys(q1), sizeof(*q1),
-             vv_virt_to_phys(r1), sizeof(*r1));
-    mk_chain(vr, 2, vv_virt_to_phys(u), sizeof(*u),
-             vv_virt_to_phys(ru), sizeof(*ru));
-    mk_chain(vr, 4, vv_virt_to_phys(q2), sizeof(*q2),
-             vv_virt_to_phys(r2), sizeof(*r2));
+    mk_chain(vr, 0, rig_virt_to_phys(q1), sizeof(*q1),
+             rig_virt_to_phys(r1), sizeof(*r1));
+    mk_chain(vr, 2, rig_virt_to_phys(u), sizeof(*u),
+             rig_virt_to_phys(ru), sizeof(*ru));
+    mk_chain(vr, 4, rig_virt_to_phys(q2), sizeof(*q2),
+             rig_virt_to_phys(r2), sizeof(*r2));
 
     vring_raw_set_avail(vr, 0, 0);
     vring_raw_set_avail(vr, 1, 2);

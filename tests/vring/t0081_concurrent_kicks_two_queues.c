@@ -24,8 +24,8 @@ static test_result_t test_concurrent_kicks_two_queues(struct virtio_dev *dev,
 
     /* Prepare request on queue 0 */
     struct virtio_blk_outhdr *hdr0 = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data0 = vv_alloc_pages(1);
-    uint8_t *st0 = vv_alloc_pages(1);
+    uint8_t *data0 = rig_alloc_pages(1);
+    uint8_t *st0 = rig_alloc_pages(1);
 
     *st0 = 0xFF;
 
@@ -37,8 +37,8 @@ static test_result_t test_concurrent_kicks_two_queues(struct virtio_dev *dev,
 
     /* Prepare request on queue 1 */
     struct virtio_blk_outhdr *hdr1 = blk_hdr(VIRTIO_BLK_T_IN, 1);
-    uint8_t *data1 = vv_alloc_pages(1);
-    uint8_t *st1 = vv_alloc_pages(1);
+    uint8_t *data1 = rig_alloc_pages(1);
+    uint8_t *st1 = rig_alloc_pages(1);
 
     *st1 = 0xFF;
 

@@ -74,8 +74,8 @@ static test_result_t tx_probe(struct virtio_dev *dev, struct vring *vr)
     static struct virtio_net_hdr_mrg *hdr;
     static uint8_t *frame;
     if (!hdr) {
-        hdr = vv_alloc_pages(1);
-        frame = vv_alloc_pages(1);
+        hdr = rig_alloc_pages(1);
+        frame = rig_alloc_pages(1);
     }
     tx_fill_frame(frame, ETH_MIN_LEN);
     uint16_t slot = PROBE_SLOT(vr);
@@ -103,10 +103,10 @@ static test_result_t test_net_tx_tap_huge_frame(struct virtio_dev *dev,
     };
     const unsigned nlens = sizeof(lens) / sizeof(lens[0]);
     uint64_t big_addr;
-    if (vv_find_ram_range(lens[nlens - 1], &big_addr) < 0)
+    if (rig_find_ram_range(lens[nlens - 1], &big_addr) < 0)
         TSKIP("no guest RAM region of %u bytes", lens[nlens - 1]);
 
-    struct virtio_net_hdr_mrg *hdr = vv_alloc_pages(1);
+    struct virtio_net_hdr_mrg *hdr = rig_alloc_pages(1);
     /* A hint only. The device must not trust it. */
     hdr->hdr_len = 0xffff;
 

@@ -14,8 +14,8 @@
 static test_result_t test_admin_group_before_list_use(struct virtio_dev *dev,
                                                       struct vring *vr)
 {
-    struct virtio_admin_cmd *cmd = vv_alloc_pages(1);
-    uint8_t *result = vv_alloc_pages(1);
+    struct virtio_admin_cmd *cmd = rig_alloc_pages(1);
+    uint8_t *result = rig_alloc_pages(1);
 
     /* Group type 2 command without LIST_USE for group 2 */
     cmd->opcode = ADMIN_CMD_ARBITRARY;

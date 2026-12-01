@@ -23,8 +23,8 @@ static test_result_t test(struct virtio_dev *dev, struct vring *vr)
     volatile struct iommu_config *c = dev->device_cfg;
     uint64_t vs = c->input_range.start;
 
-    struct virtio_iommu_req_attach *a = vv_alloc_pages(1);
-    struct virtio_iommu_req_map    *m = vv_alloc_pages(1);
+    struct virtio_iommu_req_attach *a = rig_alloc_pages(1);
+    struct virtio_iommu_req_map    *m = rig_alloc_pages(1);
 
     a->head.type = VIRTIO_IOMMU_T_ATTACH;
     a->domain = 0x9501; a->endpoint = 0; a->tail.status = 0xFF;

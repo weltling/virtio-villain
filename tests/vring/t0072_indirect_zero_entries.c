@@ -16,7 +16,7 @@ static test_result_t test_indirect_zero_valid(struct virtio_dev *dev,
      * all entries with zeroed addr/len. The device should either
      * reject (addr=0 is invalid) or not crash parsing them.
      */
-    struct vring_desc *indirect = vv_alloc_pages(1);
+    struct vring_desc *indirect = rig_alloc_pages(1);
 
     /* Point main descriptor at the indirect table with INDIRECT flag */
     vv_desc(vr, 0, indirect, 48, VRING_DESC_F_INDIRECT, 0);

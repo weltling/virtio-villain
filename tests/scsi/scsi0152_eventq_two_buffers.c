@@ -10,8 +10,8 @@
 static test_result_t test_scsi_eventq_two(struct virtio_dev *dev,
                                           struct vring *vr)
 {
-    uint8_t *buf0 = vv_alloc_pages(1);
-    uint8_t *buf1 = vv_alloc_pages(1);
+    uint8_t *buf0 = rig_alloc_pages(1);
+    uint8_t *buf1 = rig_alloc_pages(1);
 
     vv_desc(vr, 0, buf0, 16, VRING_DESC_F_WRITE, 0);
     vv_desc(vr, 1, buf1, 16, VRING_DESC_F_WRITE, 0);

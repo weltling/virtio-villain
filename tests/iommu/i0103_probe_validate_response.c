@@ -38,7 +38,7 @@ static test_result_t test_iommu_probe_validate(struct virtio_dev *dev,
      *   [72 .. 72 + probe_size)  properties                 (writable)
      *   [72 + probe_size .. +4)  tail                       (writable)
      */
-    uint8_t *buf = vv_alloc_pages((PROBE_HEADER_LEN + probe_size +
+    uint8_t *buf = rig_alloc_pages((PROBE_HEADER_LEN + probe_size +
                                    sizeof(struct virtio_iommu_req_tail) +
                                    4095) / 4096);
     memset(buf, 0, PROBE_HEADER_LEN);
@@ -55,7 +55,7 @@ static test_result_t test_iommu_probe_validate(struct virtio_dev *dev,
     memset(props, 0xFE, probe_size);
     tail->status = 0xFF;
 
-    uint64_t buf_phys = vv_virt_to_phys(buf);
+    uint64_t buf_phys = rig_virt_to_phys(buf);
     size_t out_len = probe_size + sizeof(*tail);
 
     vring_raw_set_desc(vr, 0, buf_phys, PROBE_HEADER_LEN,

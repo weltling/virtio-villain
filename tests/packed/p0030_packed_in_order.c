@@ -15,8 +15,8 @@ static test_result_t test_in_order_packed(struct virtio_dev *dev,
     uint8_t *bufs[3];
 
     for (int i = 0; i < 3; i++) {
-        hdrs[i] = vv_alloc_pages(1);
-        bufs[i] = vv_alloc_pages(1);
+        hdrs[i] = rig_alloc_pages(1);
+        bufs[i] = rig_alloc_pages(1);
 
         hdrs[i]->type = VIRTIO_BLK_T_IN;
         hdrs[i]->ioprio = 0;
@@ -41,7 +41,7 @@ static test_result_t test_in_order_packed(struct virtio_dev *dev,
         uint16_t used_flag = wrap ? 0 : VRING_PACKED_DESC_F_USED;
 
         /* Header descriptor (readable) */
-        vr->desc[avail_idx].addr = vv_virt_to_phys(hdrs[i]);
+        vr->desc[avail_idx].addr = rig_virt_to_phys(hdrs[i]);
         vr->desc[avail_idx].len = sizeof(*hdrs[i]);
         vr->desc[avail_idx].id = avail_idx;
         __sync_synchronize();
@@ -58,7 +58,7 @@ static test_result_t test_in_order_packed(struct virtio_dev *dev,
         avail_flag = wrap ? VRING_PACKED_DESC_F_AVAIL : 0;
         used_flag = wrap ? 0 : VRING_PACKED_DESC_F_USED;
 
-        vr->desc[avail_idx].addr = vv_virt_to_phys(bufs[i]);
+        vr->desc[avail_idx].addr = rig_virt_to_phys(bufs[i]);
         vr->desc[avail_idx].len = 512;
         vr->desc[avail_idx].id = avail_idx;
         __sync_synchronize();
@@ -76,7 +76,7 @@ static test_result_t test_in_order_packed(struct virtio_dev *dev,
         avail_flag = wrap ? VRING_PACKED_DESC_F_AVAIL : 0;
         used_flag = wrap ? 0 : VRING_PACKED_DESC_F_USED;
 
-        vr->desc[avail_idx].addr = vv_virt_to_phys(bufs[i]) + sizeof(*hdrs[i]) + 512;
+        vr->desc[avail_idx].addr = rig_virt_to_phys(bufs[i]) + sizeof(*hdrs[i]) + 512;
         vr->desc[avail_idx].len = 1;
         vr->desc[avail_idx].id = avail_idx;
         __sync_synchronize();

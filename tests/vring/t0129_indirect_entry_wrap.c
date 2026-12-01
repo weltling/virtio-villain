@@ -28,7 +28,7 @@ static test_result_t test_indirect_entry_wrap(struct virtio_dev *dev,
         return TEST_SKIP;
 
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *st = vv_alloc_pages(1);
+    uint8_t *st = rig_alloc_pages(1);
 
     *st = 0xFF;
 
@@ -36,8 +36,8 @@ static test_result_t test_indirect_entry_wrap(struct virtio_dev *dev,
      * Indirect table: header valid, data entry wraps past 2^64
      * (base 2^64 - 4096, len 0x2000 -> end 0x1000), status valid.
      */
-    struct idesc *itbl = vv_alloc_pages(1);
-    itbl[0].addr = vv_virt_to_phys(hdr);
+    struct idesc *itbl = rig_alloc_pages(1);
+    itbl[0].addr = rig_virt_to_phys(hdr);
     itbl[0].len = sizeof(*hdr);
     itbl[0].flags = VRING_DESC_F_NEXT;
     itbl[0].next = 1;
@@ -45,7 +45,7 @@ static test_result_t test_indirect_entry_wrap(struct virtio_dev *dev,
     itbl[1].len = 0x2000;
     itbl[1].flags = VRING_DESC_F_NEXT | VRING_DESC_F_WRITE;
     itbl[1].next = 2;
-    itbl[2].addr = vv_virt_to_phys(st);
+    itbl[2].addr = rig_virt_to_phys(st);
     itbl[2].len = 1;
     itbl[2].flags = VRING_DESC_F_WRITE;
     itbl[2].next = 0;

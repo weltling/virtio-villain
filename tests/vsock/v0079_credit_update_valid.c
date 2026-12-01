@@ -13,7 +13,7 @@ static test_result_t test_vsock_credit_update(struct virtio_dev *dev,
                                               struct vring *vr)
 {
     /* CONNECT first */
-    struct virtio_vsock_hdr *conn = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *conn = rig_alloc_pages(1);
     conn->src_cid = 3; conn->dst_cid = 2;
     conn->src_port = 6000; conn->dst_port = 6000;
     conn->len = 0;
@@ -27,7 +27,7 @@ static test_result_t test_vsock_credit_update(struct virtio_dev *dev,
     if (r != TEST_PASS) return r;
 
     /* CREDIT_UPDATE */
-    struct virtio_vsock_hdr *cu = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *cu = rig_alloc_pages(1);
     cu->src_cid = 3; cu->dst_cid = 2;
     cu->src_port = 6000; cu->dst_port = 6000;
     cu->len = 0;

@@ -16,7 +16,7 @@ static test_result_t test_iommu_oversized_input(struct virtio_dev *dev,
                                                 struct vring *vr)
 {
     /* Allocate a buffer wider than any defined request. */
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
     memset(buf, 0xCD, 256);
 
     struct virtio_iommu_req_head *head = (struct virtio_iommu_req_head *)buf;
@@ -30,7 +30,7 @@ static test_result_t test_iommu_oversized_input(struct virtio_dev *dev,
         (struct virtio_iommu_req_tail *)(buf + 200);
     tail->status = 0xFF;
 
-    uint64_t buf_phys  = vv_virt_to_phys(buf);
+    uint64_t buf_phys  = rig_virt_to_phys(buf);
     uint64_t tail_phys = buf_phys + 200;
 
     vring_raw_set_desc(vr, 0, buf_phys, 200,

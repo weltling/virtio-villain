@@ -11,8 +11,8 @@
 static test_result_t test_admin_cmd_truncated(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    uint8_t *cmd = vv_alloc_pages(1);
-    uint8_t *result = vv_alloc_pages(1);
+    uint8_t *cmd = rig_alloc_pages(1);
+    uint8_t *result = rig_alloc_pages(1);
 
     /* Write only 2 bytes - less than the minimum admin cmd header */
     cmd[0] = 0x01; /* partial opcode */

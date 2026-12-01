@@ -15,9 +15,9 @@ static test_result_t test_net_ctrl_mq_pairs(struct virtio_dev *dev,
         !virtio_pci_feature_offered(dev, VIRTIO_NET_F_MQ))
         return TEST_SKIP;
 
-    struct virtio_net_ctrl_hdr *hdr = vv_alloc_pages(1);
-    struct virtio_net_ctrl_mq *mq = vv_alloc_pages(1);
-    uint8_t *ack = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *hdr = rig_alloc_pages(1);
+    struct virtio_net_ctrl_mq *mq = rig_alloc_pages(1);
+    uint8_t *ack = rig_alloc_pages(1);
 
     hdr->class = VIRTIO_NET_CTRL_MQ;
     hdr->command = VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET;

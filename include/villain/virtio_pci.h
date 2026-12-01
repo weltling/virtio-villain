@@ -4,7 +4,7 @@
 
 #include <stdint.h>
 
-#include "villain/mmio.h"
+#include "rig/mmio.h"
 #include "villain/virtio_spec.h"
 
 /* Virtio PCI capability types (spec 4.1.4) */
@@ -151,9 +151,9 @@ static inline int virtio_pci_feature_offered(struct virtio_dev *dev,
 {
     volatile struct virtio_pci_common_cfg *cfg = dev->common;
 
-    vv_mmio_write32(&cfg->device_feature_select, bit >> 5);
+    rig_mmio_write32(&cfg->device_feature_select, bit >> 5);
     __sync_synchronize();
-    return (vv_mmio_read32(&cfg->device_feature) >> (bit & 31)) & 1u;
+    return (rig_mmio_read32(&cfg->device_feature) >> (bit & 31)) & 1u;
 }
 
 /*
@@ -164,9 +164,9 @@ static inline uint32_t virtio_pci_base_features_hi(struct virtio_dev *dev)
 {
     volatile struct virtio_pci_common_cfg *cfg = dev->common;
 
-    vv_mmio_write32(&cfg->device_feature_select, 1);
+    rig_mmio_write32(&cfg->device_feature_select, 1);
     __sync_synchronize();
-    return vv_mmio_read32(&cfg->device_feature) &
+    return rig_mmio_read32(&cfg->device_feature) &
            ((1u << (VIRTIO_F_VERSION_1 - 32)) |
             (1u << (VIRTIO_F_ACCESS_PLATFORM - 32)));
 }
@@ -192,15 +192,15 @@ void virtio_pci_kick(struct virtio_dev *dev, uint16_t queue);
 static inline void virtio_store64(volatile void *dst, uint64_t val)
 {
     volatile uint32_t *p = (volatile uint32_t *)dst;
-    vv_mmio_write32(p, (uint32_t)val);
-    vv_mmio_write32(p + 1, (uint32_t)(val >> 32));
+    rig_mmio_write32(p, (uint32_t)val);
+    rig_mmio_write32(p + 1, (uint32_t)(val >> 32));
 }
 
 static inline uint64_t virtio_load64(volatile const void *src)
 {
     volatile const uint32_t *p = (volatile const uint32_t *)src;
-    uint64_t lo = vv_mmio_read32(p);
-    uint64_t hi = vv_mmio_read32(p + 1);
+    uint64_t lo = rig_mmio_read32(p);
+    uint64_t hi = rig_mmio_read32(p + 1);
     return lo | (hi << 32);
 }
 

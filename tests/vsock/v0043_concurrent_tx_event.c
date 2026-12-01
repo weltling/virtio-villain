@@ -27,7 +27,7 @@ static test_result_t test_vsock_concurrent_tx_event(struct virtio_dev *dev,
     vring_attach(dev, &evvr, 2);
 
     /* Set up TX packet */
-    struct virtio_vsock_hdr *pkt = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *pkt = rig_alloc_pages(1);
     pkt->src_cid = 3;
     pkt->dst_cid = 2;
     pkt->src_port = 7000;
@@ -44,7 +44,7 @@ static test_result_t test_vsock_concurrent_tx_event(struct virtio_dev *dev,
     vring_raw_set_avail_idx(&txvr, 1);
 
     /* Set up event buffer */
-    struct virtio_vsock_event *evt = vv_alloc_pages(1);
+    struct virtio_vsock_event *evt = rig_alloc_pages(1);
 
     vv_desc(&evvr, 0, evt, sizeof(*evt), VRING_DESC_F_WRITE, 0);
     vring_raw_set_avail(&evvr, 0, 0);

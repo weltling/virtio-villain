@@ -20,9 +20,9 @@ static test_result_t test_net_device_stats_query(struct virtio_dev *dev,
         !virtio_pci_feature_offered(dev, VIRTIO_NET_F_CTRL_VQ))
         return TEST_SKIP;
 
-    struct virtio_net_ctrl_hdr *hdr = vv_alloc_pages(1);
-    struct virtio_net_stats_capabilities *caps = vv_alloc_pages(1);
-    uint8_t *ack = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *hdr = rig_alloc_pages(1);
+    struct virtio_net_stats_capabilities *caps = rig_alloc_pages(1);
+    uint8_t *ack = rig_alloc_pages(1);
 
     hdr->class = VIRTIO_NET_CTRL_STATS;
     hdr->command = VIRTIO_NET_CTRL_STATS_QUERY;

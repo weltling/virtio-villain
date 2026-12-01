@@ -54,8 +54,8 @@ static test_result_t test_blk_mq_all_blast(struct virtio_dev *dev)
     /* Submit a read request on each queue */
     for (uint16_t i = 0; i < nq; i++) {
         struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-        uint8_t *data = vv_alloc_pages(1);
-        uint8_t *status = vv_alloc_pages(1);
+        uint8_t *data = rig_alloc_pages(1);
+        uint8_t *status = rig_alloc_pages(1);
 
         hdr->sector = i; /* different sector per queue */
         *status = 0xFF;

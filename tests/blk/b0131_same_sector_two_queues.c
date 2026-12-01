@@ -42,11 +42,11 @@ static test_result_t test_blk_same_sector_two_queues(struct virtio_dev *dev)
     __sync_synchronize();
 
     struct virtio_blk_outhdr *hdr0 = blk_hdr(VIRTIO_BLK_T_OUT, 0);
-    uint8_t *data0 = vv_alloc_pages(1);
-    uint8_t *status0 = vv_alloc_pages(1);
+    uint8_t *data0 = rig_alloc_pages(1);
+    uint8_t *status0 = rig_alloc_pages(1);
     struct virtio_blk_outhdr *hdr1 = blk_hdr(VIRTIO_BLK_T_OUT, 0);
-    uint8_t *data1 = vv_alloc_pages(1);
-    uint8_t *status1 = vv_alloc_pages(1);
+    uint8_t *data1 = rig_alloc_pages(1);
+    uint8_t *status1 = rig_alloc_pages(1);
 
     memset(data0, 0xAA, 512);
     *status0 = 0xFF;

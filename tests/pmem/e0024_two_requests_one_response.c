@@ -15,9 +15,9 @@
 static test_result_t test_pmem_two_requests_one_response(struct virtio_dev *dev,
                                                          struct vring *vr)
 {
-    struct virtio_pmem_req *r1 = vv_alloc_pages(1);
-    struct virtio_pmem_req *r2 = vv_alloc_pages(1);
-    uint8_t *resp = vv_alloc_pages(1);
+    struct virtio_pmem_req *r1 = rig_alloc_pages(1);
+    struct virtio_pmem_req *r2 = rig_alloc_pages(1);
+    uint8_t *resp = rig_alloc_pages(1);
 
     r1->type = VIRTIO_PMEM_REQ_TYPE_FLUSH;
     r2->type = VIRTIO_PMEM_REQ_TYPE_FLUSH;

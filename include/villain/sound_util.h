@@ -24,8 +24,8 @@ static inline test_result_t snd_submit_control(struct virtio_dev *dev,
                                                uint32_t *status,
                                                uint32_t *used_len)
 {
-    uint8_t *req = vv_alloc_pages(1);
-    uint8_t *resp = vv_alloc_pages(1);
+    uint8_t *req = rig_alloc_pages(1);
+    uint8_t *resp = rig_alloc_pages(1);
     uint16_t avail_idx = vr->avail->idx;
     uint16_t used_idx = vr->used->idx;
 
@@ -116,8 +116,8 @@ static inline test_result_t snd_get_pcm_info(struct virtio_dev *dev,
                                              uint32_t stream_id,
                                              struct virtio_snd_pcm_info *info)
 {
-    struct virtio_snd_query_info *req = vv_alloc_pages(1);
-    uint8_t *resp = vv_alloc_pages(1);
+    struct virtio_snd_query_info *req = rig_alloc_pages(1);
+    uint8_t *resp = rig_alloc_pages(1);
     const uint32_t response_len =
         sizeof(struct virtio_snd_hdr) + sizeof(*info);
     uint16_t used_idx = vr->used->idx;
@@ -276,9 +276,9 @@ static inline test_result_t snd_submit_pcm_xfer(
     struct virtio_dev *dev, struct vring *vr, uint32_t stream_id,
     bool capture, uint32_t data_len)
 {
-    struct virtio_snd_pcm_xfer *xfer = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
-    struct virtio_snd_pcm_status *status = vv_alloc_pages(1);
+    struct virtio_snd_pcm_xfer *xfer = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    struct virtio_snd_pcm_status *status = rig_alloc_pages(1);
     uint16_t avail_idx = vr->avail->idx;
     uint16_t used_idx = vr->used->idx;
 
@@ -337,9 +337,9 @@ static inline test_result_t snd_submit_pcm_xfer_safe(
     struct virtio_dev *dev, struct vring *vr, uint32_t stream_id,
     bool capture, uint32_t data_len)
 {
-    struct virtio_snd_pcm_xfer *xfer = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
-    struct virtio_snd_pcm_status *status = vv_alloc_pages(1);
+    struct virtio_snd_pcm_xfer *xfer = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    struct virtio_snd_pcm_status *status = rig_alloc_pages(1);
     uint16_t avail_idx = vr->avail->idx;
     uint16_t used_idx = vr->used->idx;
 

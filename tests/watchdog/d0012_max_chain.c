@@ -11,8 +11,8 @@
 static test_result_t test_watchdog_max_chain(struct virtio_dev *dev,
                                              struct vring *vr)
 {
-    uint8_t *buf = vv_alloc_pages(1);
-    uint64_t buf_phys = vv_virt_to_phys(buf);
+    uint8_t *buf = rig_alloc_pages(1);
+    uint64_t buf_phys = rig_virt_to_phys(buf);
 
     uint16_t n = vr->size;
     for (uint16_t i = 0; i < n; i++) {

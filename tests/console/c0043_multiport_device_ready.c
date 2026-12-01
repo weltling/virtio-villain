@@ -27,7 +27,7 @@ static test_result_t test(struct virtio_dev *dev, struct vring *vr)
     if (vring_alloc(&cq, 16) < 0) return TEST_SKIP;
     vring_attach(dev, &cq, 2);
 
-    struct virtio_console_control *m = vv_alloc_pages(1);
+    struct virtio_console_control *m = rig_alloc_pages(1);
     m->id = 0xFFFFFFFFu;
     m->event = VIRTIO_CONSOLE_DEVICE_READY;
     m->value = 1;

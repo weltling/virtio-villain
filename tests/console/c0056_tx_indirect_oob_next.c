@@ -14,11 +14,11 @@ static test_result_t test_console_tx_indirect_oob_next(struct virtio_dev *dev,
     if (!virtio_pci_feature_offered(dev, VIRTIO_F_INDIRECT_DESC))
         return TEST_SKIP;
 
-    struct vring_desc *itab = vv_alloc_pages(1);
-    uint8_t *buf = vv_alloc_pages(1);
+    struct vring_desc *itab = rig_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
     memset(buf, 0x41, 64);
 
-    itab[0].addr = vv_virt_to_phys(buf);
+    itab[0].addr = rig_virt_to_phys(buf);
     itab[0].len = 64;
     itab[0].flags = VRING_DESC_F_NEXT;
     itab[0].next = 99;      /* beyond the single entry table */

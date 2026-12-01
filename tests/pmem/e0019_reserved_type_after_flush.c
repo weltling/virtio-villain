@@ -12,8 +12,8 @@
 static test_result_t test_pmem_reserved_then_flush(struct virtio_dev *dev,
                                                    struct vring *vr)
 {
-    struct virtio_pmem_req *req = vv_alloc_pages(1);
-    struct virtio_pmem_resp *resp = vv_alloc_pages(1);
+    struct virtio_pmem_req *req = rig_alloc_pages(1);
+    struct virtio_pmem_resp *resp = rig_alloc_pages(1);
 
     /* First request: reserved type */
     req->type = 0xCAFE;
@@ -23,8 +23,8 @@ static test_result_t test_pmem_reserved_then_flush(struct virtio_dev *dev,
     vv_desc(vr, 1, resp, sizeof(*resp), VRING_DESC_F_WRITE, 0);
 
     /* Second request: legitimate flush */
-    struct virtio_pmem_req *req2 = vv_alloc_pages(1);
-    struct virtio_pmem_resp *resp2 = vv_alloc_pages(1);
+    struct virtio_pmem_req *req2 = rig_alloc_pages(1);
+    struct virtio_pmem_resp *resp2 = rig_alloc_pages(1);
     req2->type = VIRTIO_PMEM_REQ_TYPE_FLUSH;
     resp2->ret = 0xFF;
 

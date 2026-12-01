@@ -16,7 +16,7 @@ static test_result_t test_vsock_seqpacket_eom_eor(struct virtio_dev *dev,
         return TEST_SKIP;
 
     /* CONNECT first to establish a seqpacket connection */
-    struct virtio_vsock_hdr *conn = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *conn = rig_alloc_pages(1);
     conn->src_cid = 3;
     conn->dst_cid = 2;
     conn->src_port = 7000;
@@ -32,8 +32,8 @@ static test_result_t test_vsock_seqpacket_eom_eor(struct virtio_dev *dev,
     VV_TRY(vv_submit_and_wait(dev, vr, 0));
 
     /* RW with EOM + EOR flags */
-    struct virtio_vsock_hdr *rw = vv_alloc_pages(1);
-    uint8_t *payload = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *rw = rig_alloc_pages(1);
+    uint8_t *payload = rig_alloc_pages(1);
 
     rw->src_cid = 3;
     rw->dst_cid = 2;

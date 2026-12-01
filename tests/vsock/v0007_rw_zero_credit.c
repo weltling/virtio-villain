@@ -11,8 +11,8 @@
 static test_result_t test_vsock_rw_zero_credit(struct virtio_dev *dev,
                                                struct vring *vr)
 {
-    struct virtio_vsock_hdr *pkt = vv_alloc_pages(1);
-    uint8_t *payload = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *pkt = rig_alloc_pages(1);
+    uint8_t *payload = rig_alloc_pages(1);
 
     /* Send data with buf_alloc=0, meaning peer has no room */
     pkt->src_cid = 3;

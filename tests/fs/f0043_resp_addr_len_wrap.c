@@ -18,7 +18,7 @@
 static test_result_t test_fs_resp_addr_len_wrap(struct virtio_dev *dev,
                                                 struct vring *vr)
 {
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
     struct fuse_in_header_min *hdr = (struct fuse_in_header_min *)page;
     memset(page, 0, 4096);
     hdr->len    = sizeof(*hdr) + 16;

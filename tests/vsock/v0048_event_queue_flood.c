@@ -32,7 +32,7 @@ static test_result_t test_vsock_event_flood(struct virtio_dev *dev,
 
     /* Post many event buffers */
     for (int i = 0; i < NUM_EVENT_BUFS; i++) {
-        struct virtio_vsock_event *evt = vv_alloc_pages(1);
+        struct virtio_vsock_event *evt = rig_alloc_pages(1);
         vv_desc(&evvr, i, evt, sizeof(*evt), VRING_DESC_F_WRITE, 0);
         vring_raw_set_avail(&evvr, i, (uint16_t)i);
     }
@@ -44,7 +44,7 @@ static test_result_t test_vsock_event_flood(struct virtio_dev *dev,
 
     /* Submit many TX connection requests to trigger events */
     for (int i = 0; i < NUM_TX_PKTS; i++) {
-        struct virtio_vsock_hdr *pkt = vv_alloc_pages(1);
+        struct virtio_vsock_hdr *pkt = rig_alloc_pages(1);
 
         pkt->src_cid = 3;
         pkt->dst_cid = 2;

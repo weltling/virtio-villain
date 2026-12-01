@@ -12,10 +12,10 @@
 static test_result_t test_net_rx_indirect_no_feature(struct virtio_dev *dev,
                                                      struct vring *vr)
 {
-    uint8_t *buf = vv_alloc_pages(1);
-    struct vring_desc *indirect = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
+    struct vring_desc *indirect = rig_alloc_pages(1);
 
-    indirect[0].addr = vv_virt_to_phys(buf);
+    indirect[0].addr = rig_virt_to_phys(buf);
     indirect[0].len = 1526;
     indirect[0].flags = VRING_DESC_F_WRITE;
     indirect[0].next = 0;

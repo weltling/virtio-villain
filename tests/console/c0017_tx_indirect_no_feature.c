@@ -13,11 +13,11 @@
 static test_result_t test_console_tx_indirect_no_feature(struct virtio_dev *dev,
                                                          struct vring *vr)
 {
-    struct vring_desc *itab = vv_alloc_pages(1);
+    struct vring_desc *itab = rig_alloc_pages(1);
     char *payload = (char *)itab + 256;
     memcpy(payload, "vv\n", 3);
 
-    uint64_t itab_phys = vv_virt_to_phys(itab);
+    uint64_t itab_phys = rig_virt_to_phys(itab);
     uint64_t payload_phys = itab_phys + 256;
 
     itab[0].addr  = payload_phys;

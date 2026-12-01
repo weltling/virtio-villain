@@ -10,11 +10,11 @@
 static test_result_t test_rtc_cross_cap(struct virtio_dev *dev,
                                         struct vring *vr)
 {
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
     struct rtc_req_cross_cap *req = (void *)buf;
     req->msg_type = VIRTIO_RTC_REQ_CROSS_CAP;
     req->hw_counter = VIRTIO_RTC_COUNTER_X86_TSC;
-    uint64_t base = vv_virt_to_phys(buf);
+    uint64_t base = rig_virt_to_phys(buf);
 
     vring_raw_set_desc(vr, 0, base, sizeof(*req),
                        VRING_DESC_F_NEXT, 1);

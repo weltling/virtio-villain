@@ -16,13 +16,13 @@ static test_result_t test_iommu_map_unaligned_phys(struct virtio_dev *dev,
                                                    struct vring *vr)
 {
     /* Attach endpoint 0 to a fresh domain first. */
-    struct virtio_iommu_req_attach *att = vv_alloc_pages(1);
+    struct virtio_iommu_req_attach *att = rig_alloc_pages(1);
     att->head.type   = VIRTIO_IOMMU_T_ATTACH;
     att->domain      = 1;
     att->endpoint    = 0;
     att->tail.status = 0xFF;
 
-    uint64_t abase = vv_virt_to_phys(att);
+    uint64_t abase = rig_virt_to_phys(att);
     size_t a_in    = (size_t)((uint8_t *)&att->tail - (uint8_t *)att);
 
     vring_raw_set_desc(vr, 0, abase, (uint32_t)a_in,
@@ -31,7 +31,7 @@ static test_result_t test_iommu_map_unaligned_phys(struct virtio_dev *dev,
                        VRING_DESC_F_WRITE, 0);
     VV_TRY(vv_submit_and_wait(dev, vr, 0));
 
-    struct virtio_iommu_req_map *req = vv_alloc_pages(1);
+    struct virtio_iommu_req_map *req = rig_alloc_pages(1);
     req->head.type   = VIRTIO_IOMMU_T_MAP;
     req->domain      = 1;
     req->virt_start  = 0x10000000ULL;
@@ -41,7 +41,7 @@ static test_result_t test_iommu_map_unaligned_phys(struct virtio_dev *dev,
                        VIRTIO_IOMMU_MAP_F_WRITE;
     req->tail.status = 0xFF;
 
-    uint64_t base = vv_virt_to_phys(req);
+    uint64_t base = rig_virt_to_phys(req);
     size_t in_len = (size_t)((uint8_t *)&req->tail - (uint8_t *)req);
 
     vring_raw_set_desc(vr, 2, base, (uint32_t)in_len,

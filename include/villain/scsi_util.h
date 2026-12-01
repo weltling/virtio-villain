@@ -76,17 +76,17 @@ static inline void scsi_attach_request_queue(struct virtio_dev *dev,
 {
     if (dev->mmio) {
         if (virtio_mmio_init(dev->mmio) < 0)
-            vv_die("MMIO SCSI device reset failed");
+            rig_die("MMIO SCSI device reset failed");
         if (mmio_bind_queue(dev->mmio, control, 0) != TEST_PASS
             || mmio_bind_queue(dev->mmio, request, queue) != TEST_PASS)
-            vv_die("MMIO SCSI queue attach failed");
+            rig_die("MMIO SCSI queue attach failed");
         mmio_write32(dev->mmio, VIRTIO_MMIO_STATUS,
                      mmio_read32(dev->mmio, VIRTIO_MMIO_STATUS)
                      | VIRTIO_MMIO_STATUS_DRIVER_OK);
         return;
     }
     if (virtio_pci_init(dev) < 0)
-        vv_die("SCSI device reset failed");
+        rig_die("SCSI device reset failed");
     vring_attach(dev, control, 0);
     vring_attach(dev, request, queue);
     dev->common->device_status |= VIRTIO_STATUS_DRIVER_OK;
@@ -161,8 +161,8 @@ static inline test_result_t scsi_do_cmd(struct virtio_dev *dev,
 static inline uint16_t scsi_clear_ua(struct virtio_dev *dev, struct vring *vr,
                                      uint16_t seq)
 {
-    struct virtio_scsi_cmd_req *req = vv_alloc_pages(1);
-    struct virtio_scsi_cmd_resp *resp = vv_alloc_pages(1);
+    struct virtio_scsi_cmd_req *req = rig_alloc_pages(1);
+    struct virtio_scsi_cmd_resp *resp = rig_alloc_pages(1);
 
     scsi_set_lun(req->lun, 0, 0);
     req->cdb[0] = 0x00;      /* TEST UNIT READY */
@@ -196,15 +196,15 @@ static inline test_result_t scsi_tmf_when_pending(
     struct virtio_scsi_ctrl_tmf_req *tmf,
     struct virtio_scsi_ctrl_tmf_resp *tmf_response)
 {
-    struct virtio_scsi_ctrl_tmf_req *query = vv_alloc_pages(1);
-    struct virtio_scsi_ctrl_tmf_resp *response = vv_alloc_pages(1);
+    struct virtio_scsi_ctrl_tmf_req *query = rig_alloc_pages(1);
+    struct virtio_scsi_ctrl_tmf_resp *response = rig_alloc_pages(1);
     query->type = VIRTIO_SCSI_T_TMF;
     query->subtype = VIRTIO_SCSI_T_TMF_QUERY_TASK;
     memcpy(query->lun, request->lun, sizeof(query->lun));
     query->tag = request->tag;
     struct timespec start, now;
     if (clock_gettime(CLOCK_MONOTONIC, &start) < 0)
-        vv_die("SCSI task synchronization clock failed");
+        rig_die("SCSI task synchronization clock failed");
     for (;;) {
         __sync_synchronize();
         if (request_response->response != 0xFF)
@@ -220,7 +220,7 @@ static inline test_result_t scsi_tmf_when_pending(
             TFAIL("QUERY TASK synchronization response 0x%02x",
                   response->response);
         if (clock_gettime(CLOCK_MONOTONIC, &now) < 0)
-            vv_die("SCSI task synchronization clock failed");
+            rig_die("SCSI task synchronization clock failed");
         int64_t elapsed = (int64_t)(now.tv_sec - start.tv_sec) * 1000000000
                         + now.tv_nsec - start.tv_nsec;
         if (elapsed >= 2000000000)
@@ -304,7 +304,7 @@ static inline int scsi_wait_used(struct vring *vr, uint16_t before,
 
 /*
  * Submit a command whose data buffer is described one page per
- * descriptor. Buffers from vv_alloc_pages are virtually contiguous but
+ * descriptor. Buffers from rig_alloc_pages are virtually contiguous but
  * physically scattered, so a single descriptor spanning more than a
  * page would DMA later bytes to the wrong physical page. Splitting per
  * page maps each page to its own physical frame, which data integrity

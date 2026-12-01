@@ -12,9 +12,9 @@
 static test_result_t test_blk_scatter_read(struct virtio_dev *dev,
                                            struct vring *vr)
 {
-    struct virtio_blk_outhdr *hdr = vv_alloc_pages(1);
-    uint8_t *wdata = vv_alloc_pages(1);
-    uint8_t *st = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *hdr = rig_alloc_pages(1);
+    uint8_t *wdata = rig_alloc_pages(1);
+    uint8_t *st = rig_alloc_pages(1);
 
     /* Write pattern */
     hdr->type = VIRTIO_BLK_T_OUT; hdr->ioprio = 0; hdr->sector = 0;
@@ -28,9 +28,9 @@ static test_result_t test_blk_scatter_read(struct virtio_dev *dev,
     if (*st != VIRTIO_BLK_S_OK) TFAIL("write status %u", *st);
 
     /* Read into three segments: 128 + 256 + 128 */
-    uint8_t *r0 = vv_alloc_pages(1);
-    uint8_t *r1 = vv_alloc_pages(1);
-    uint8_t *r2 = vv_alloc_pages(1);
+    uint8_t *r0 = rig_alloc_pages(1);
+    uint8_t *r1 = rig_alloc_pages(1);
+    uint8_t *r2 = rig_alloc_pages(1);
     memset(r0, 0, 128); memset(r1, 0, 256); memset(r2, 0, 128);
     *st = 0xFF;
 

@@ -33,7 +33,7 @@ static test_result_t test_balloon_page_report(struct virtio_dev *dev,
     __sync_synchronize();
 
     /* Submit a single page report descriptor */
-    void *page = vv_alloc_pages(1);
+    void *page = rig_alloc_pages(1);
 
     vv_desc(&rq, 0, page, 4096, 0, 0);
     vring_raw_set_avail(&rq, 0, 0);

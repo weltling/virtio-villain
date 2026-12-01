@@ -12,8 +12,8 @@
 
 static test_result_t test(struct virtio_dev *dev, struct vring *vr)
 {
-    uint8_t *p1 = vv_alloc_pages(1);
-    uint8_t *p2 = vv_alloc_pages(1);
+    uint8_t *p1 = rig_alloc_pages(1);
+    uint8_t *p2 = rig_alloc_pages(1);
     struct virtio_vsock_hdr tmp;
     memset(&tmp, 0, sizeof(tmp));
     tmp.src_cid = 3; tmp.dst_cid = 2;

@@ -11,7 +11,7 @@
  * read or write beyond capacity.
  */
 #include "villain/virtio_test.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 static test_result_t test_blk_write_partial_oob(struct virtio_dev *dev,
                                                 struct vring *vr)
@@ -49,8 +49,8 @@ static test_result_t test_blk_write_partial_oob(struct virtio_dev *dev,
         return TEST_SKIP;
 
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_OUT, capacity - 1);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     /*
      * Write 2 sectors starting at (capacity - 1).
@@ -59,9 +59,9 @@ static test_result_t test_blk_write_partial_oob(struct virtio_dev *dev,
     *status = 0xFF;
     memset(data, 0xAA, 1024);
 
-    uint64_t hdr_phys = vv_virt_to_phys(hdr);
-    uint64_t data_phys = vv_virt_to_phys(data);
-    uint64_t status_phys = vv_virt_to_phys(status);
+    uint64_t hdr_phys = rig_virt_to_phys(hdr);
+    uint64_t data_phys = rig_virt_to_phys(data);
+    uint64_t status_phys = rig_virt_to_phys(status);
 
     vring_raw_set_desc(vr, 0, hdr_phys, sizeof(*hdr), VRING_DESC_F_NEXT, 1);
     vring_raw_set_desc(vr, 1, data_phys, 1024, VRING_DESC_F_NEXT, 2);

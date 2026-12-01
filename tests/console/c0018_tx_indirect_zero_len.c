@@ -12,7 +12,7 @@
 static test_result_t test_console_tx_indirect_zero_len(struct virtio_dev *dev,
                                                        struct vring *vr)
 {
-    struct vring_desc *itab = vv_alloc_pages(1);
+    struct vring_desc *itab = rig_alloc_pages(1);
 
     vv_desc(vr, 0, itab, 0, VRING_DESC_F_INDIRECT, 0);
     return vv_submit_and_wait(dev, vr, 0);

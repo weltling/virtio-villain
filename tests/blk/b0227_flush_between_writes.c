@@ -11,9 +11,9 @@
 static test_result_t submit_write(struct virtio_dev *dev, struct vring *vr,
                                   uint16_t *ai, uint64_t sector, uint8_t pat)
 {
-    struct virtio_blk_outhdr *hdr = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *st = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *hdr = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *st = rig_alloc_pages(1);
     hdr->type = VIRTIO_BLK_T_OUT; hdr->ioprio = 0; hdr->sector = sector;
     memset(data, pat, 512); *st = 0xFF;
     vv_desc(vr, 0, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, 1);
@@ -29,8 +29,8 @@ static test_result_t submit_write(struct virtio_dev *dev, struct vring *vr,
 static test_result_t submit_flush(struct virtio_dev *dev, struct vring *vr,
                                   uint16_t *ai)
 {
-    struct virtio_blk_outhdr *hdr = vv_alloc_pages(1);
-    uint8_t *st = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *hdr = rig_alloc_pages(1);
+    uint8_t *st = rig_alloc_pages(1);
     hdr->type = VIRTIO_BLK_T_FLUSH; hdr->ioprio = 0; hdr->sector = 0;
     *st = 0xFF;
     vv_desc(vr, 0, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, 1);
@@ -59,9 +59,9 @@ static test_result_t test_blk_flush_between(struct virtio_dev *dev,
     r = submit_flush(dev, vr, &ai); if (r != TEST_PASS) return r;
 
     /* Read both back */
-    struct virtio_blk_outhdr *hdr = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *st = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *hdr = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *st = rig_alloc_pages(1);
 
     for (int s = 0; s < 2; s++) {
         hdr->type = VIRTIO_BLK_T_IN; hdr->ioprio = 0; hdr->sector = s;

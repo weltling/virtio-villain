@@ -29,8 +29,8 @@ static test_result_t test_interleaved_multi_kick(struct virtio_dev *dev,
     for (uint16_t q = 0; q < nq; q++) {
         struct vring *qvr = (q == 0) ? vr : &extra[q - 1];
         struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, q);
-        uint8_t *data = vv_alloc_pages(1);
-        uint8_t *st = vv_alloc_pages(1);
+        uint8_t *data = rig_alloc_pages(1);
+        uint8_t *st = rig_alloc_pages(1);
 
         *st = 0xFF;
 

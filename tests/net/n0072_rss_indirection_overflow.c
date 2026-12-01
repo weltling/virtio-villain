@@ -20,12 +20,12 @@ static test_result_t test_net_rss_overflow(struct virtio_dev *dev)
     vring_attach(dev, &ctrlvr, 2);
 
     /* Ctrl header */
-    struct virtio_net_ctrl_hdr *ctrl = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *ctrl = rig_alloc_pages(1);
     ctrl->class = VIRTIO_NET_CTRL_MQ;
     ctrl->command = VIRTIO_NET_CTRL_MQ_RSS_CONFIG;
 
     /* RSS config with oversized mask */
-    struct virtio_net_rss_config *rss = vv_alloc_pages(1);
+    struct virtio_net_rss_config *rss = rig_alloc_pages(1);
     rss->hash_types = 0x1; /* some hash type */
     rss->indirection_table_mask = 0xFFFF; /* way beyond table size */
     rss->unclassified_queue = 0;
@@ -34,7 +34,7 @@ static test_result_t test_net_rss_overflow(struct virtio_dev *dev)
     rss->hash_key_length = 40;
     memset(rss->hash_key_data, 0x6d, 40);
 
-    uint8_t *ack = vv_alloc_pages(1);
+    uint8_t *ack = rig_alloc_pages(1);
     *ack = 0xFF;
 
     vv_desc(&ctrlvr, 0, ctrl, sizeof(*ctrl), VRING_DESC_F_NEXT, 1);

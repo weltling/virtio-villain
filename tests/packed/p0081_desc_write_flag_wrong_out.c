@@ -12,10 +12,10 @@
 static test_result_t test_packed_desc_write_flag_wrong_out(struct virtio_dev *dev,
                                                           struct vring_packed *vr)
 {
-    uint8_t *data = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
     memset(data, 0xAB, 512);
     /* OUT request, but data descriptor is wrongly marked WRITE. */
-    return pk_blk_chain(dev, vr, VIRTIO_BLK_T_OUT, vv_virt_to_phys(data),
+    return pk_blk_chain(dev, vr, VIRTIO_BLK_T_OUT, rig_virt_to_phys(data),
                         512, VRING_PACKED_DESC_F_WRITE);
 }
 

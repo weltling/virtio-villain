@@ -12,8 +12,8 @@
 static test_result_t test_mem_invalid_type(struct virtio_dev *dev,
                                            struct vring *vr)
 {
-    struct virtio_mem_req *req = vv_alloc_pages(1);
-    struct virtio_mem_resp *resp = vv_alloc_pages(1);
+    struct virtio_mem_req *req = rig_alloc_pages(1);
+    struct virtio_mem_resp *resp = rig_alloc_pages(1);
 
     req->type = 0xFFFF;  /* invalid */
     req->addr = 0;

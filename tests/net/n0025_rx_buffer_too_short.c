@@ -11,7 +11,7 @@
 static test_result_t test_net_rx_buffer_too_short(struct virtio_dev *dev,
                                                   struct vring *vr)
 {
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
 
     /* Post a 4-byte writable buffer - smaller than virtio_net_hdr (10/12) */
     vv_desc(vr, 0, buf, 4, VRING_DESC_F_WRITE, 0);

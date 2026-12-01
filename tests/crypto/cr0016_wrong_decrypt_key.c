@@ -17,8 +17,8 @@ static uint64_t make_cipher_session(struct virtio_dev *dev, struct vring *cvr,
                                     uint16_t slot, uint32_t op,
                                     uint8_t *key, int *skip)
 {
-    struct virtio_crypto_op_ctrl_req *req = vv_alloc_pages(1);
-    struct virtio_crypto_session_input *sin = vv_alloc_pages(1);
+    struct virtio_crypto_op_ctrl_req *req = rig_alloc_pages(1);
+    struct virtio_crypto_session_input *sin = rig_alloc_pages(1);
     req->header.opcode = VIRTIO_CRYPTO_CIPHER_CREATE_SESSION;
     req->header.algo = VIRTIO_CRYPTO_CIPHER_AES_CBC;
     req->u.sym_create.para.algo = VIRTIO_CRYPTO_CIPHER_AES_CBC;
@@ -57,8 +57,8 @@ static test_result_t cipher_op(struct virtio_dev *dev, struct vring *vr,
                                uint64_t session_id, uint8_t *iv,
                                uint8_t *src, uint8_t *dst)
 {
-    struct virtio_crypto_op_data_req *req = vv_alloc_pages(1);
-    struct virtio_crypto_inhdr *inhdr = vv_alloc_pages(1);
+    struct virtio_crypto_op_data_req *req = rig_alloc_pages(1);
+    struct virtio_crypto_inhdr *inhdr = rig_alloc_pages(1);
     req->header.opcode = opcode;
     req->header.algo = VIRTIO_CRYPTO_CIPHER_AES_CBC;
     req->header.session_id = session_id;
@@ -104,8 +104,8 @@ static test_result_t test_crypto_wrong_decrypt_key(struct virtio_dev *dev,
     vring_alloc(&cvr, 16);
     vring_attach(dev, &cvr, (uint16_t)cfg->max_dataqueues);
 
-    uint8_t *key_a = vv_alloc_pages(1);
-    uint8_t *key_b = vv_alloc_pages(1);
+    uint8_t *key_a = rig_alloc_pages(1);
+    uint8_t *key_b = rig_alloc_pages(1);
     memset(key_a, 0x11, 16);
     memset(key_b, 0x22, 16);
 
@@ -123,10 +123,10 @@ static test_result_t test_crypto_wrong_decrypt_key(struct virtio_dev *dev,
     if (skip < 0)
         TFAIL("decrypt session create failed");
 
-    uint8_t *iv = vv_alloc_pages(1);
-    uint8_t *plain = vv_alloc_pages(1);
-    uint8_t *cipher = vv_alloc_pages(1);
-    uint8_t *recovered = vv_alloc_pages(1);
+    uint8_t *iv = rig_alloc_pages(1);
+    uint8_t *plain = rig_alloc_pages(1);
+    uint8_t *cipher = rig_alloc_pages(1);
+    uint8_t *recovered = rig_alloc_pages(1);
     memset(plain, 0x41, 16);
 
     test_result_t r = cipher_op(dev, vr, 0, VIRTIO_CRYPTO_CIPHER_ENCRYPT,

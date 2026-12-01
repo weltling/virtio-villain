@@ -10,7 +10,7 @@
 static test_result_t test_rtc_packed_read(struct virtio_dev *dev,
                                           struct vring_packed *vr)
 {
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
 
     struct rtc_req_read *req = (void *)buf;
     req->msg_type = VIRTIO_RTC_REQ_READ;
@@ -19,10 +19,10 @@ static test_result_t test_rtc_packed_read(struct virtio_dev *dev,
     struct rtc_resp_read *resp = (void *)(buf + 256);
 
     /* Packed: request readable, response writable, two descriptors */
-    vring_packed_set_desc(vr, 0, vv_virt_to_phys(req),
+    vring_packed_set_desc(vr, 0, rig_virt_to_phys(req),
                           (uint32_t)sizeof(*req), 0,
                           VRING_PACKED_DESC_F_NEXT);
-    vring_packed_set_desc(vr, 1, vv_virt_to_phys(resp),
+    vring_packed_set_desc(vr, 1, rig_virt_to_phys(resp),
                           (uint32_t)sizeof(*resp), 1,
                           VRING_PACKED_DESC_F_WRITE);
     __sync_synchronize();

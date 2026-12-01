@@ -20,7 +20,7 @@ static test_result_t test_vsock_ten_ports(struct virtio_dev *dev,
         return TEST_SKIP;
 
     for (int i = 0; i < n; i++) {
-        struct virtio_vsock_hdr *h = vv_alloc_pages(1);
+        struct virtio_vsock_hdr *h = rig_alloc_pages(1);
         h->src_cid = 3;
         h->dst_cid = 2;
         h->src_port = 30000 + i;

@@ -10,10 +10,10 @@
 static test_result_t test_scsi_two_tmf(struct virtio_dev *dev,
                                        struct vring *vr)
 {
-    struct virtio_scsi_ctrl_tmf_req *req0 = vv_alloc_pages(1);
-    struct virtio_scsi_ctrl_tmf_req *req1 = vv_alloc_pages(1);
-    struct virtio_scsi_ctrl_tmf_resp *resp0 = vv_alloc_pages(1);
-    struct virtio_scsi_ctrl_tmf_resp *resp1 = vv_alloc_pages(1);
+    struct virtio_scsi_ctrl_tmf_req *req0 = rig_alloc_pages(1);
+    struct virtio_scsi_ctrl_tmf_req *req1 = rig_alloc_pages(1);
+    struct virtio_scsi_ctrl_tmf_resp *resp0 = rig_alloc_pages(1);
+    struct virtio_scsi_ctrl_tmf_resp *resp1 = rig_alloc_pages(1);
 
     req0->type = VIRTIO_SCSI_T_TMF;
     req0->subtype = VIRTIO_SCSI_T_TMF_ABORT_TASK_SET;

@@ -21,7 +21,7 @@ static test_result_t test_vsock_all_zero_hdr(struct virtio_dev *dev,
     vring_alloc(&txvr, 16);
     vring_attach(dev, &txvr, 1);
 
-    struct virtio_vsock_hdr *pkt = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *pkt = rig_alloc_pages(1);
 
     /* All zeros: src_cid=0, dst_cid=0, type=0, op=0, etc. */
 

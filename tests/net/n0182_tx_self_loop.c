@@ -11,7 +11,7 @@
 static test_result_t test_net_tx_self_loop(struct virtio_dev *dev,
                                            struct vring *vr)
 {
-    struct virtio_net_hdr *hdr = vv_alloc_pages(1);
+    struct virtio_net_hdr *hdr = rig_alloc_pages(1);
 
     /* next points at descriptor 0, so the chain never terminates. */
     vv_desc(vr, 0, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, 0);

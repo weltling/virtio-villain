@@ -12,7 +12,7 @@
 static test_result_t test_pmem_bad_addr(struct virtio_dev *dev,
                                         struct vring *vr)
 {
-    void *resp = vv_alloc_pages(1);
+    void *resp = rig_alloc_pages(1);
     vring_raw_set_desc(vr, 0, 0xFFFFFFFFFFFF0000ULL, 4,
                        VRING_DESC_F_NEXT, 1);
     vv_desc(vr, 1, resp, sizeof(struct virtio_pmem_resp), VRING_DESC_F_WRITE,

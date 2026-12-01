@@ -18,7 +18,7 @@ static test_result_t test_scsi_hotplug_event(struct virtio_dev *dev,
     if (!scsi_feature_offered(dev, VIRTIO_SCSI_F_HOTPLUG))
         TSKIP("hot plug feature not offered");
 
-    struct virtio_scsi_event *ev = vv_alloc_pages(1);
+    struct virtio_scsi_event *ev = rig_alloc_pages(1);
 
     uint16_t before = vr->used->idx;
     vv_desc(vr, 0, ev, sizeof(*ev), VRING_DESC_F_WRITE, 0);

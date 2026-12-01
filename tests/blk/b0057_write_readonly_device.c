@@ -20,9 +20,9 @@ static test_result_t test_blk_write_readonly(struct virtio_dev *dev,
     if (!(offered & (1U << VIRTIO_BLK_F_RO)))
         return TEST_SKIP; /* device is not read-only */
 
-    struct virtio_blk_outhdr *hdr = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *st = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *hdr = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *st = rig_alloc_pages(1);
     uint8_t original[512];
 
     hdr->sector = 0;

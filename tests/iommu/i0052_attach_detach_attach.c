@@ -14,9 +14,9 @@
 static test_result_t test_iommu_attach_detach_attach(struct virtio_dev *dev,
                                                      struct vring *vr)
 {
-    struct virtio_iommu_req_attach *a1 = vv_alloc_pages(1);
-    struct virtio_iommu_req_detach *d  = vv_alloc_pages(1);
-    struct virtio_iommu_req_attach *a2 = vv_alloc_pages(1);
+    struct virtio_iommu_req_attach *a1 = rig_alloc_pages(1);
+    struct virtio_iommu_req_detach *d  = rig_alloc_pages(1);
+    struct virtio_iommu_req_attach *a2 = rig_alloc_pages(1);
     memset(d,  0, sizeof(*d));
 
     a1->head.type = VIRTIO_IOMMU_T_ATTACH;
@@ -34,9 +34,9 @@ static test_result_t test_iommu_attach_detach_attach(struct virtio_dev *dev,
     a2->endpoint  = 0;
     a2->tail.status = 0xFF;
 
-    uint64_t a1_p = vv_virt_to_phys(a1);
-    uint64_t d_p  = vv_virt_to_phys(d);
-    uint64_t a2_p = vv_virt_to_phys(a2);
+    uint64_t a1_p = rig_virt_to_phys(a1);
+    uint64_t d_p  = rig_virt_to_phys(d);
+    uint64_t a2_p = rig_virt_to_phys(a2);
     size_t   a1_in = (size_t)((uint8_t *)&a1->tail - (uint8_t *)a1);
     size_t   d_in  = (size_t)((uint8_t *)&d->tail  - (uint8_t *)d);
     size_t   a2_in = (size_t)((uint8_t *)&a2->tail - (uint8_t *)a2);

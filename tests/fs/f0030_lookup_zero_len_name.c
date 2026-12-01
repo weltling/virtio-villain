@@ -14,7 +14,7 @@ static test_result_t test_fs_lookup_zero_name(struct virtio_dev *dev,
                                               struct vring *vr)
 {
     /* Phase 1: FUSE_INIT to bring the daemon online */
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
 
     struct fuse_in_header *hdr = (struct fuse_in_header *)page;
     struct fuse_init_in *init = (struct fuse_init_in *)(page + sizeof(*hdr));
@@ -26,21 +26,21 @@ static test_result_t test_fs_lookup_zero_name(struct virtio_dev *dev,
     init->minor = 31;
     init->max_readahead = 4096;
 
-    uint64_t phys = vv_virt_to_phys(page);
+    uint64_t phys = rig_virt_to_phys(page);
 
     vring_raw_set_desc(vr, 0, phys, hdr->len, VRING_DESC_F_NEXT, 1);
     vring_raw_set_desc(vr, 1, phys + 256, 256, VRING_DESC_F_WRITE, 0);
     VV_TRY(vv_submit_and_wait(dev, vr, 0));
 
     /* Phase 2: LOOKUP with empty name (header only, no trailing string) */
-    uint8_t *p2 = vv_alloc_pages(1);
+    uint8_t *p2 = rig_alloc_pages(1);
     struct fuse_in_header *hdr2 = (struct fuse_in_header *)p2;
     hdr2->len    = sizeof(*hdr2); /* no name follows */
     hdr2->opcode = FUSE_LOOKUP;
     hdr2->unique = 100;
     hdr2->nodeid = 1;
 
-    uint64_t p2_phys = vv_virt_to_phys(p2);
+    uint64_t p2_phys = rig_virt_to_phys(p2);
 
     vring_raw_set_desc(vr, 2, p2_phys, hdr2->len, VRING_DESC_F_NEXT, 3);
     vring_raw_set_desc(vr, 3, p2_phys + 256, 256, VRING_DESC_F_WRITE, 0);

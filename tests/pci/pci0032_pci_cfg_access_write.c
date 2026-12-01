@@ -7,7 +7,7 @@
  * verify the value sticks via direct MMIO read.
  */
 #include "villain/virtio_test.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 /*
  * The PCI CFG access cap layout at cap_ptr:

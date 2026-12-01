@@ -8,8 +8,8 @@ static test_result_t test_jack_info_valid(struct virtio_dev *dev,
     if (!cfg || cfg->jacks == 0)
         return TEST_SKIP;
 
-    struct virtio_snd_query_info *req = vv_alloc_pages(1);
-    uint8_t *resp = vv_alloc_pages(1);
+    struct virtio_snd_query_info *req = rig_alloc_pages(1);
+    uint8_t *resp = rig_alloc_pages(1);
     const uint32_t response_len =
         sizeof(struct virtio_snd_hdr) + sizeof(struct virtio_snd_jack_info);
     uint16_t used_idx = vr->used->idx;

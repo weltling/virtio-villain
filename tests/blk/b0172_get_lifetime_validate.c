@@ -16,8 +16,8 @@ static test_result_t test_blk_lifetime_fields(struct virtio_dev *dev,
         return TEST_SKIP;
 
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_GET_LIFETIME, 0);
-    struct virtio_blk_lifetime *life = vv_alloc_pages(1);
-    uint8_t *st = vv_alloc_pages(1);
+    struct virtio_blk_lifetime *life = rig_alloc_pages(1);
+    uint8_t *st = rig_alloc_pages(1);
 
     memset(life, 0xFF, sizeof(*life));
     *st = 0xFF;

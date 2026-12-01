@@ -21,9 +21,9 @@ static test_result_t test_net_rss_ctx_cap_get(struct virtio_dev *dev,
         !virtio_pci_feature_offered(dev, VIRTIO_NET_F_RSS_CONTEXT))
         return TEST_SKIP;
 
-    struct virtio_net_ctrl_hdr *h = vv_alloc_pages(1);
-    uint8_t *resp = vv_alloc_pages(1);
-    uint8_t *ack = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *h = rig_alloc_pages(1);
+    uint8_t *resp = rig_alloc_pages(1);
+    uint8_t *ack = rig_alloc_pages(1);
 
     h->class = VIRTIO_NET_CTRL_RSS_CTX;
     h->command = VIRTIO_NET_CTRL_RSS_CTX_CAP_GET;

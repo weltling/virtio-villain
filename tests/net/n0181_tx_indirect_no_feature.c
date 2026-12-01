@@ -12,17 +12,17 @@
 static test_result_t test_net_tx_indirect_no_feature(struct virtio_dev *dev,
                                                      struct vring *vr)
 {
-    struct virtio_net_hdr *hdr = vv_alloc_pages(1);
-    uint8_t *frame = vv_alloc_pages(1);
-    struct vring_desc *indirect = vv_alloc_pages(1);
+    struct virtio_net_hdr *hdr = rig_alloc_pages(1);
+    uint8_t *frame = rig_alloc_pages(1);
+    struct vring_desc *indirect = rig_alloc_pages(1);
 
     memset(frame, 0xAA, 512);
 
-    indirect[0].addr = vv_virt_to_phys(hdr);
+    indirect[0].addr = rig_virt_to_phys(hdr);
     indirect[0].len = sizeof(*hdr);
     indirect[0].flags = VRING_DESC_F_NEXT;
     indirect[0].next = 1;
-    indirect[1].addr = vv_virt_to_phys(frame);
+    indirect[1].addr = rig_virt_to_phys(frame);
     indirect[1].len = 512;
     indirect[1].flags = 0;
     indirect[1].next = 0;

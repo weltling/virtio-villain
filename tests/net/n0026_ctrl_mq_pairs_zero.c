@@ -15,16 +15,16 @@ static test_result_t test_net_ctrl_mq_zero(struct virtio_dev *dev,
         !virtio_pci_feature_offered(dev, VIRTIO_NET_F_MQ))
         return TEST_SKIP;
 
-    struct virtio_net_ctrl_hdr *ctrl = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *ctrl = rig_alloc_pages(1);
     uint16_t *pairs = (uint16_t *)((uint8_t *)ctrl + sizeof(*ctrl));
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     ctrl->class = VIRTIO_NET_CTRL_MQ;
     ctrl->command = VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET;
     *pairs = 0; /* invalid: zero pairs */
     *status = 0xFF;
 
-    uint64_t ctrl_phys = vv_virt_to_phys(ctrl);
+    uint64_t ctrl_phys = rig_virt_to_phys(ctrl);
 
     /* descriptor 0: header (device-readable) */
     vring_raw_set_desc(vr, 0, ctrl_phys, sizeof(*ctrl),

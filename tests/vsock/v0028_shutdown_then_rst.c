@@ -12,8 +12,8 @@
 static test_result_t test_vsock_shutdown_then_rst(struct virtio_dev *dev,
                                                   struct vring *vr)
 {
-    struct virtio_vsock_hdr *pkt0 = vv_alloc_pages(1);
-    struct virtio_vsock_hdr *pkt1 = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *pkt0 = rig_alloc_pages(1);
+    struct virtio_vsock_hdr *pkt1 = rig_alloc_pages(1);
 
     /* SHUTDOWN */
     pkt0->src_cid = 3;

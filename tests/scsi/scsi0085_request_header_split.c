@@ -10,9 +10,9 @@
 static test_result_t test_scsi_header_split(struct virtio_dev *dev,
                                             struct vring *vr)
 {
-    struct virtio_scsi_cmd_req *req = vv_alloc_pages(1);
-    struct virtio_scsi_cmd_resp *resp = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
+    struct virtio_scsi_cmd_req *req = rig_alloc_pages(1);
+    struct virtio_scsi_cmd_resp *resp = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
 
     uint16_t seq = scsi_clear_ua(dev, vr, 0);
 
@@ -21,7 +21,7 @@ static test_result_t test_scsi_header_split(struct virtio_dev *dev,
     req->cdb[8] = 1;
     resp->status = 0xFF;
 
-    uint64_t req_phys = vv_virt_to_phys(req);
+    uint64_t req_phys = rig_virt_to_phys(req);
     vring_raw_set_desc(vr, 0, req_phys, 20, VRING_DESC_F_NEXT, 1);
     vring_raw_set_desc(vr, 1, req_phys + 20, 20, VRING_DESC_F_NEXT, 2);
     vring_raw_set_desc(vr, 2, req_phys + 40, sizeof(*req) - 40,

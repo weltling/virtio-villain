@@ -14,7 +14,7 @@
 static test_result_t test_balloon_inflate_cross_page(struct virtio_dev *dev,
                                                      struct vring *vr)
 {
-    uint8_t *region = vv_alloc_pages(2);
+    uint8_t *region = rig_alloc_pages(2);
     /* Place the PFN array 64 bytes before the page boundary. */
     uint32_t *pfns = (uint32_t *)(region + 4096 - 64);
     /* 80 PFNs total => 320 bytes => crosses the boundary. */

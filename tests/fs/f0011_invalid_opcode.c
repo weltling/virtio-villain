@@ -12,14 +12,14 @@
 static test_result_t test_fs_invalid_opcode(struct virtio_dev *dev,
                                             struct vring *vr)
 {
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
 
     struct fuse_in_header *hdr = (struct fuse_in_header *)page;
     hdr->len = sizeof(*hdr);
     hdr->opcode = 0xFFFF; /* invalid */
     hdr->unique = 42;
 
-    uint64_t hdr_phys = vv_virt_to_phys(page);
+    uint64_t hdr_phys = rig_virt_to_phys(page);
     uint64_t resp_phys = hdr_phys + 256;
 
     vring_raw_set_desc(vr, 0, hdr_phys, sizeof(*hdr),

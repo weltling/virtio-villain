@@ -10,12 +10,12 @@
 static test_result_t test_scsi_two_reads(struct virtio_dev *dev,
                                          struct vring *vr)
 {
-    struct virtio_scsi_cmd_req *req0 = vv_alloc_pages(1);
-    struct virtio_scsi_cmd_req *req1 = vv_alloc_pages(1);
-    struct virtio_scsi_cmd_resp *resp0 = vv_alloc_pages(1);
-    struct virtio_scsi_cmd_resp *resp1 = vv_alloc_pages(1);
-    uint8_t *data0 = vv_alloc_pages(1);
-    uint8_t *data1 = vv_alloc_pages(1);
+    struct virtio_scsi_cmd_req *req0 = rig_alloc_pages(1);
+    struct virtio_scsi_cmd_req *req1 = rig_alloc_pages(1);
+    struct virtio_scsi_cmd_resp *resp0 = rig_alloc_pages(1);
+    struct virtio_scsi_cmd_resp *resp1 = rig_alloc_pages(1);
+    uint8_t *data0 = rig_alloc_pages(1);
+    uint8_t *data1 = rig_alloc_pages(1);
 
     uint16_t seq = scsi_clear_ua(dev, vr, 0);
 

@@ -10,8 +10,8 @@
 static test_result_t test_rtc_concurrent_reads(struct virtio_dev *dev,
                                                struct vring *vr)
 {
-    uint8_t *p1 = vv_alloc_pages(1);
-    uint8_t *p2 = vv_alloc_pages(1);
+    uint8_t *p1 = rig_alloc_pages(1);
+    uint8_t *p2 = rig_alloc_pages(1);
 
     struct rtc_req_read *req1 = (void *)p1;
     struct rtc_resp_read *resp1 = (void *)(p1 + 256);

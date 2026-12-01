@@ -12,9 +12,9 @@
 static test_result_t test_blk_write_zeroes_zero_sectors(struct virtio_dev *dev,
                                                         struct vring *vr)
 {
-    struct virtio_blk_outhdr *hdr = vv_alloc_pages(1);
-    struct virtio_blk_discard_write_zeroes *seg = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *hdr = rig_alloc_pages(1);
+    struct virtio_blk_discard_write_zeroes *seg = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     hdr->type   = VIRTIO_BLK_T_WRITE_ZEROES;
     hdr->ioprio = 0;

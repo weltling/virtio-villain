@@ -26,7 +26,7 @@ static test_result_t test_console_ctrl_short(struct virtio_dev *dev)
     cfg->device_status |= VIRTIO_STATUS_DRIVER_OK;
     __sync_synchronize();
 
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
 
     /* Only 2 bytes, way shorter than 8 byte control struct */
     vv_desc(&cq, 0, buf, 2, 0, 0);

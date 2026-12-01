@@ -15,8 +15,8 @@ static test_result_t test_net_tx_csum_valid(struct virtio_dev *dev,
     if (!virtio_pci_feature_offered(dev, VIRTIO_NET_F_CSUM))
         return TEST_SKIP;
 
-    struct virtio_net_hdr *hdr = vv_alloc_pages(1);
-    uint8_t *frame = vv_alloc_pages(1);
+    struct virtio_net_hdr *hdr = rig_alloc_pages(1);
+    uint8_t *frame = rig_alloc_pages(1);
 
     /* Valid NEEDS_CSUM: csum_start at IP header (offset 14),
      * csum_offset at UDP checksum field (offset 6 within UDP = 14+20+6=40) */

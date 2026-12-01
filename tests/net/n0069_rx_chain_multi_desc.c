@@ -23,9 +23,9 @@ static test_result_t test_net_rx_chain_multi(struct virtio_dev *dev)
      *   desc 1: first 64 bytes of frame data
      *   desc 2: remaining 1460 bytes of frame data
      */
-    uint8_t *hdr_buf = vv_alloc_pages(1);
-    uint8_t *data1 = vv_alloc_pages(1);
-    uint8_t *data2 = vv_alloc_pages(1);
+    uint8_t *hdr_buf = rig_alloc_pages(1);
+    uint8_t *data1 = rig_alloc_pages(1);
+    uint8_t *data2 = rig_alloc_pages(1);
 
     vv_desc(&rxvr, 0, hdr_buf, sizeof(struct virtio_net_hdr),
             VRING_DESC_F_WRITE | VRING_DESC_F_NEXT, 1);
@@ -47,8 +47,8 @@ static test_result_t test_net_rx_chain_multi(struct virtio_dev *dev)
     vring_alloc(&txvr, 16);
     vring_attach(dev, &txvr, 1);
 
-    struct virtio_net_hdr *txhdr = vv_alloc_pages(1);
-    uint8_t *frame = vv_alloc_pages(1);
+    struct virtio_net_hdr *txhdr = rig_alloc_pages(1);
+    uint8_t *frame = rig_alloc_pages(1);
 
     memset(frame, 0xFF, 6);       /* dst broadcast */
     memset(frame + 6, 0x02, 6);   /* src */

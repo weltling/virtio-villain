@@ -15,10 +15,10 @@
 static test_result_t test_iommu_map_dma_unmap(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    struct virtio_iommu_req_attach *a = vv_alloc_pages(1);
-    struct virtio_iommu_req_map    *m = vv_alloc_pages(1);
-    struct virtio_iommu_req_unmap  *u = vv_alloc_pages(1);
-    struct virtio_iommu_req_detach *d = vv_alloc_pages(1);
+    struct virtio_iommu_req_attach *a = rig_alloc_pages(1);
+    struct virtio_iommu_req_map    *m = rig_alloc_pages(1);
+    struct virtio_iommu_req_unmap  *u = rig_alloc_pages(1);
+    struct virtio_iommu_req_detach *d = rig_alloc_pages(1);
 
     a->head.type = VIRTIO_IOMMU_T_ATTACH;
     a->domain = 7;
@@ -26,13 +26,13 @@ static test_result_t test_iommu_map_dma_unmap(struct virtio_dev *dev,
     a->tail.status = 0xFF;
 
     /* Map a 4 KiB window */
-    void *backing = vv_alloc_pages(1);
+    void *backing = rig_alloc_pages(1);
     memset(backing, 0xCD, 4096);
     m->head.type = VIRTIO_IOMMU_T_MAP;
     m->domain = 7;
     m->virt_start = 0xA0000;
     m->virt_end = 0xA0FFF;
-    m->phys_start = vv_virt_to_phys(backing);
+    m->phys_start = rig_virt_to_phys(backing);
     m->flags = VIRTIO_IOMMU_MAP_F_READ | VIRTIO_IOMMU_MAP_F_WRITE;
     m->tail.status = 0xFF;
 
@@ -47,10 +47,10 @@ static test_result_t test_iommu_map_dma_unmap(struct virtio_dev *dev,
     d->endpoint = 0;
     d->tail.status = 0xFF;
 
-    uint64_t a_phys = vv_virt_to_phys(a);
-    uint64_t m_phys = vv_virt_to_phys(m);
-    uint64_t u_phys = vv_virt_to_phys(u);
-    uint64_t d_phys = vv_virt_to_phys(d);
+    uint64_t a_phys = rig_virt_to_phys(a);
+    uint64_t m_phys = rig_virt_to_phys(m);
+    uint64_t u_phys = rig_virt_to_phys(u);
+    uint64_t d_phys = rig_virt_to_phys(d);
     size_t a_in = (size_t)((uint8_t *)&a->tail - (uint8_t *)a);
     size_t m_in = (size_t)((uint8_t *)&m->tail - (uint8_t *)m);
     size_t u_in = (size_t)((uint8_t *)&u->tail - (uint8_t *)u);

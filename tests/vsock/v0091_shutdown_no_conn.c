@@ -11,7 +11,7 @@
 static test_result_t test_vsock_shutdown_no_conn(struct virtio_dev *dev,
                                                 struct vring *vr)
 {
-    struct virtio_vsock_hdr *shut = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *shut = rig_alloc_pages(1);
 
     shut->src_cid = 3; shut->dst_cid = 2;
     shut->src_port = 6600; shut->dst_port = 6600;

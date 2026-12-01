@@ -24,8 +24,8 @@ static test_result_t test_net_tx_huge_len(struct virtio_dev *dev)
     vring_alloc(&txvr, 16);
     vring_attach(dev, &txvr, 1);
 
-    struct virtio_net_hdr *hdr = vv_alloc_pages(1);
-    uint8_t *payload = vv_alloc_pages(1);
+    struct virtio_net_hdr *hdr = rig_alloc_pages(1);
+    uint8_t *payload = rig_alloc_pages(1);
 
     memset(payload, 'z', 4096);
 

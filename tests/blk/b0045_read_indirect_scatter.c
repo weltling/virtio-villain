@@ -13,11 +13,11 @@ static test_result_t test_blk_read_indirect_scatter(struct virtio_dev *dev,
                                                     struct vring *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data0 = vv_alloc_pages(1);
-    uint8_t *data1 = vv_alloc_pages(1);
-    uint8_t *data2 = vv_alloc_pages(1);
-    uint8_t *data3 = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data0 = rig_alloc_pages(1);
+    uint8_t *data1 = rig_alloc_pages(1);
+    uint8_t *data2 = rig_alloc_pages(1);
+    uint8_t *data3 = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 
@@ -30,33 +30,33 @@ static test_result_t test_blk_read_indirect_scatter(struct virtio_dev *dev,
      *   [4] data3 128 bytes (writable) -> next [5]
      *   [5] status (writable)
      */
-    struct vring_desc *indirect = vv_alloc_pages(1);
-    indirect[0].addr = vv_virt_to_phys(hdr);
+    struct vring_desc *indirect = rig_alloc_pages(1);
+    indirect[0].addr = rig_virt_to_phys(hdr);
     indirect[0].len = sizeof(*hdr);
     indirect[0].flags = VRING_DESC_F_NEXT;
     indirect[0].next = 1;
 
-    indirect[1].addr = vv_virt_to_phys(data0);
+    indirect[1].addr = rig_virt_to_phys(data0);
     indirect[1].len = 128;
     indirect[1].flags = VRING_DESC_F_WRITE | VRING_DESC_F_NEXT;
     indirect[1].next = 2;
 
-    indirect[2].addr = vv_virt_to_phys(data1);
+    indirect[2].addr = rig_virt_to_phys(data1);
     indirect[2].len = 128;
     indirect[2].flags = VRING_DESC_F_WRITE | VRING_DESC_F_NEXT;
     indirect[2].next = 3;
 
-    indirect[3].addr = vv_virt_to_phys(data2);
+    indirect[3].addr = rig_virt_to_phys(data2);
     indirect[3].len = 128;
     indirect[3].flags = VRING_DESC_F_WRITE | VRING_DESC_F_NEXT;
     indirect[3].next = 4;
 
-    indirect[4].addr = vv_virt_to_phys(data3);
+    indirect[4].addr = rig_virt_to_phys(data3);
     indirect[4].len = 128;
     indirect[4].flags = VRING_DESC_F_WRITE | VRING_DESC_F_NEXT;
     indirect[4].next = 5;
 
-    indirect[5].addr = vv_virt_to_phys(status);
+    indirect[5].addr = rig_virt_to_phys(status);
     indirect[5].len = 1;
     indirect[5].flags = VRING_DESC_F_WRITE;
     indirect[5].next = 0;

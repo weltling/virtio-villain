@@ -10,9 +10,9 @@
 static test_result_t test_net_tx_oversized(struct virtio_dev *dev,
                                            struct vring *vr)
 {
-    struct virtio_net_hdr *hdr = vv_alloc_pages(1);
+    struct virtio_net_hdr *hdr = rig_alloc_pages(1);
     /* Allocate a huge frame - 64 KiB (way beyond any MTU) */
-    uint8_t *frame = vv_alloc_pages(16);
+    uint8_t *frame = rig_alloc_pages(16);
 
     hdr->flags = 0;
     hdr->gso_type = VIRTIO_NET_HDR_GSO_NONE;

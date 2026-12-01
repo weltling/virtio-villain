@@ -7,7 +7,7 @@
  * enable legacy MSI. The VMM must handle this conflict gracefully.
  */
 #include "villain/virtio_test.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 #define MSIX_CTRL_ENABLE  0x8000  /* Bit 15 of MSI-X Message Control */
 

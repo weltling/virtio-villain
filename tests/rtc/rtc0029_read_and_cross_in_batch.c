@@ -13,8 +13,8 @@
 static test_result_t test_rtc_read_and_cross(struct virtio_dev *dev,
                                              struct vring *vr)
 {
-    uint8_t *p1 = vv_alloc_pages(1);
-    uint8_t *p2 = vv_alloc_pages(1);
+    uint8_t *p1 = rig_alloc_pages(1);
+    uint8_t *p2 = rig_alloc_pages(1);
 
     struct rtc_req_read *r1 = (void *)p1;
     r1->msg_type = VIRTIO_RTC_REQ_READ;
@@ -26,11 +26,11 @@ static test_result_t test_rtc_read_and_cross(struct virtio_dev *dev,
     r2->hw_counter = 0;
 
     vv_desc(vr, 0, p1, sizeof(*r1), VRING_DESC_F_NEXT, 1);
-    vring_raw_set_desc(vr, 1, vv_virt_to_phys(p1) + 256,
+    vring_raw_set_desc(vr, 1, rig_virt_to_phys(p1) + 256,
                        sizeof(struct rtc_resp_read),
                        VRING_DESC_F_WRITE, 0);
     vv_desc(vr, 2, p2, sizeof(*r2), VRING_DESC_F_NEXT, 3);
-    vring_raw_set_desc(vr, 3, vv_virt_to_phys(p2) + 256, 32,
+    vring_raw_set_desc(vr, 3, rig_virt_to_phys(p2) + 256, 32,
                        VRING_DESC_F_WRITE, 0);
 
     vring_raw_set_avail(vr, 0, 0);

@@ -14,14 +14,14 @@ static test_result_t test_balloon_inflate(struct virtio_dev *dev,
                                           struct vring *vr)
 {
     /* Allocate a page to hold PFN array */
-    uint32_t *pfns = vv_alloc_pages(1);
+    uint32_t *pfns = rig_alloc_pages(1);
 
     /* Offer 4 pages starting at a known safe address */
-    uint64_t base_addr = vv_virt_to_phys(vv_alloc_pages(4));
+    uint64_t base_addr = rig_virt_to_phys(rig_alloc_pages(4));
     for (int i = 0; i < 4; i++)
         pfns[i] = (uint32_t)((base_addr >> VIRTIO_BALLOON_PFN_SHIFT) + i);
 
-    uint64_t pfns_phys = vv_virt_to_phys(pfns);
+    uint64_t pfns_phys = rig_virt_to_phys(pfns);
 
     vring_raw_set_desc(vr, 0, pfns_phys, 4 * sizeof(uint32_t), 0, 0);
     return vv_submit_and_wait(dev, vr, 0);

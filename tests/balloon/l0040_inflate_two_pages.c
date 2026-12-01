@@ -11,12 +11,12 @@
 static test_result_t test_balloon_inflate_two(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    uint32_t *pfns = vv_alloc_pages(1);
-    void *p1 = vv_alloc_pages(1);
-    void *p2 = vv_alloc_pages(1);
+    uint32_t *pfns = rig_alloc_pages(1);
+    void *p1 = rig_alloc_pages(1);
+    void *p2 = rig_alloc_pages(1);
 
-    pfns[0] = (uint32_t)(vv_virt_to_phys(p1) >> VIRTIO_BALLOON_PFN_SHIFT);
-    pfns[1] = (uint32_t)(vv_virt_to_phys(p2) >> VIRTIO_BALLOON_PFN_SHIFT);
+    pfns[0] = (uint32_t)(rig_virt_to_phys(p1) >> VIRTIO_BALLOON_PFN_SHIFT);
+    pfns[1] = (uint32_t)(rig_virt_to_phys(p2) >> VIRTIO_BALLOON_PFN_SHIFT);
 
     vv_desc(vr, 0, pfns, 8, 0, 0);
     return vv_submit_and_wait(dev, vr, 0);

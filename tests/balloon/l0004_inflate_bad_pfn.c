@@ -12,7 +12,7 @@
 static test_result_t test_balloon_inflate_bad_pfn(struct virtio_dev *dev,
                                                   struct vring *vr)
 {
-    uint32_t *pfns = vv_alloc_pages(1);
+    uint32_t *pfns = rig_alloc_pages(1);
 
     /* PFNs pointing to absurdly high physical addresses */
     pfns[0] = 0xFFFFFFFF;
@@ -20,7 +20,7 @@ static test_result_t test_balloon_inflate_bad_pfn(struct virtio_dev *dev,
     pfns[2] = 0xDEADBEEF;
     pfns[3] = 0x00000000;
 
-    uint64_t pfns_phys = vv_virt_to_phys(pfns);
+    uint64_t pfns_phys = rig_virt_to_phys(pfns);
 
     vring_raw_set_desc(vr, 0, pfns_phys, 4 * sizeof(uint32_t), 0, 0);
     return vv_submit_and_wait(dev, vr, 0);

@@ -28,9 +28,9 @@ static test_result_t pmem_copy_pattern(int fd, uint64_t start,
     volatile uint8_t *memory = (volatile uint8_t *)mapping + offset;
     for (unsigned i = 0; i < PMEM_PATTERN_BYTES; i++) {
         if (write)
-            vv_mmio_write8(memory + i, bytes[i]);
+            rig_mmio_write8(memory + i, bytes[i]);
         else
-            bytes[i] = vv_mmio_read8(memory + i);
+            bytes[i] = rig_mmio_read8(memory + i);
     }
     __sync_synchronize();
     if (munmap(mapping, length) < 0)

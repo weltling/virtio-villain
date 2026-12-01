@@ -27,9 +27,9 @@ static test_result_t test_rss_unsupported_hash(struct virtio_dev *dev)
     vring_alloc(&cvr, 16);
     vring_attach(dev, &cvr, ctrl_q);
 
-    struct virtio_net_ctrl_hdr *ctrl = vv_alloc_pages(1);
-    uint8_t *rss_buf = vv_alloc_pages(1);
-    uint8_t *ack = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *ctrl = rig_alloc_pages(1);
+    uint8_t *rss_buf = rig_alloc_pages(1);
+    uint8_t *ack = rig_alloc_pages(1);
 
     ctrl->class = VIRTIO_NET_CTRL_MQ;
     ctrl->command = VIRTIO_NET_CTRL_MQ_RSS_CONFIG;

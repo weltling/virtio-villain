@@ -34,7 +34,7 @@ static test_result_t test_balloon_free_page_hint_stop(struct virtio_dev *dev)
 
     /* Submit the reserved STOP command id as the 4 byte command id
      * buffer. This is the driver signal that it has stopped hinting. */
-    uint32_t *cmd_id = vv_alloc_pages(1);
+    uint32_t *cmd_id = rig_alloc_pages(1);
     *cmd_id = VIRTIO_BALLOON_CMD_ID_STOP;
 
     vv_desc(&fpq, 0, cmd_id, 4, 0, 0);

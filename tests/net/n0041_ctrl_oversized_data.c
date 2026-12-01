@@ -14,9 +14,9 @@ static test_result_t test_net_ctrl_oversized_data(struct virtio_dev *dev,
     if (!virtio_pci_feature_offered(dev, VIRTIO_NET_F_CTRL_VQ))
         return TEST_SKIP;
 
-    struct virtio_net_ctrl_hdr *ctrl = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1); /* 4096 bytes - way oversized */
-    uint8_t *ack = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *ctrl = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1); /* 4096 bytes - way oversized */
+    uint8_t *ack = rig_alloc_pages(1);
 
     ctrl->class = VIRTIO_NET_CTRL_RX;
     ctrl->command = VIRTIO_NET_CTRL_RX_PROMISC;
@@ -25,7 +25,7 @@ static test_result_t test_net_ctrl_oversized_data(struct virtio_dev *dev,
     *ack = 0xFF;
 
     vv_desc(vr, 0, ctrl, sizeof(*ctrl), VRING_DESC_F_NEXT, 1);
-    vring_raw_set_desc(vr, 1, vv_virt_to_phys(data), 4096, /* oversized! */
+    vring_raw_set_desc(vr, 1, rig_virt_to_phys(data), 4096, /* oversized! */
                        VRING_DESC_F_NEXT, 2);
     vv_desc(vr, 2, ack, 1, VRING_DESC_F_WRITE, 0);
 

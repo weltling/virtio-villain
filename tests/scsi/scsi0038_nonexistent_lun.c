@@ -11,8 +11,8 @@
 static test_result_t test_scsi_bad_lun(struct virtio_dev *dev,
                                        struct vring *vr)
 {
-    struct virtio_scsi_cmd_req *req = vv_alloc_pages(1);
-    struct virtio_scsi_cmd_resp *resp = vv_alloc_pages(1);
+    struct virtio_scsi_cmd_req *req = rig_alloc_pages(1);
+    struct virtio_scsi_cmd_resp *resp = rig_alloc_pages(1);
 
     scsi_set_lun(req->lun, 0, 5);   /* LUN 5 does not exist */
     req->cdb[0] = 0x00;      /* TEST UNIT READY */

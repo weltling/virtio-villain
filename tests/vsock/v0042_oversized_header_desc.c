@@ -21,7 +21,7 @@ static test_result_t test_vsock_oversized_hdr(struct virtio_dev *dev,
     vring_attach(dev, &txvr, 1);
 
     /* Allocate full page - header at start, rest is "extra" */
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
     struct virtio_vsock_hdr *pkt = (struct virtio_vsock_hdr *)buf;
 
     pkt->src_cid = 3;

@@ -32,8 +32,8 @@ static test_result_t test_vsock_backpressure(struct virtio_dev *dev,
      * We intentionally exceed any reasonable credit window.
      */
     for (int i = 0; i < NUM_SENDS; i++) {
-        struct virtio_vsock_hdr *pkt = vv_alloc_pages(1);
-        uint8_t *payload = vv_alloc_pages(1);
+        struct virtio_vsock_hdr *pkt = rig_alloc_pages(1);
+        uint8_t *payload = rig_alloc_pages(1);
 
         pkt->src_cid = 3;
         pkt->dst_cid = 2;

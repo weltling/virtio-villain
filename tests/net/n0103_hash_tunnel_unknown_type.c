@@ -15,10 +15,10 @@ static test_result_t test_net_hash_unknown_type(struct virtio_dev *dev,
         !virtio_pci_feature_offered(dev, VIRTIO_NET_F_HASH_REPORT))
         return TEST_SKIP;
 
-    struct virtio_net_ctrl_hdr *ctrl = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *ctrl = rig_alloc_pages(1);
     struct virtio_net_hash_config *hcfg =
         (struct virtio_net_hash_config *)((uint8_t *)ctrl + sizeof(*ctrl));
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     ctrl->class = VIRTIO_NET_CTRL_MQ;
     ctrl->command = VIRTIO_NET_CTRL_MQ_HASH_CONFIG;
@@ -29,7 +29,7 @@ static test_result_t test_net_hash_unknown_type(struct virtio_dev *dev,
     memset(hcfg->hash_key, 0xAB, 40);
     *status = 0xFF;
 
-    uint64_t ctrl_phys = vv_virt_to_phys(ctrl);
+    uint64_t ctrl_phys = rig_virt_to_phys(ctrl);
 
     vring_raw_set_desc(vr, 0, ctrl_phys, sizeof(*ctrl),
                        VRING_DESC_F_NEXT, 1);

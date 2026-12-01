@@ -16,7 +16,7 @@
 static test_result_t test_desc_next_oob(struct virtio_dev *dev, struct vring *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
 
     uint16_t qsz = vr->size;
 
@@ -31,7 +31,7 @@ static test_result_t test_desc_next_oob(struct virtio_dev *dev, struct vring *vr
     /* Put a plausible descriptor just past the table boundary in case
      * the VMM reads it without crashing (we want to distinguish
      * "silently read garbage" from "properly rejected"). */
-    (void)vv_virt_to_phys(data);
+    (void)rig_virt_to_phys(data);
 
     /* Submit head 0 */
     return vv_submit_and_wait(dev, vr, 0);

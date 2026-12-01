@@ -12,7 +12,7 @@
 static test_result_t test_vsock_event_short(struct virtio_dev *dev,
                                             struct vring *vr)
 {
-    uint8_t *guard = vv_alloc_pages(1);
+    uint8_t *guard = rig_alloc_pages(1);
     memset(guard, 0xCC, 4096);
 
     vv_desc(vr, 0, guard, 1, VRING_DESC_F_WRITE, 0);

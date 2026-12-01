@@ -21,8 +21,8 @@ static test_result_t test_mem_state_beyond_usable(struct virtio_dev *dev,
     if (block_size == 0 || usable_size >= region_size)
         return TEST_SKIP;
 
-    struct virtio_mem_req *req = vv_alloc_pages(1);
-    struct virtio_mem_resp *resp = vv_alloc_pages(1);
+    struct virtio_mem_req *req = rig_alloc_pages(1);
+    struct virtio_mem_resp *resp = rig_alloc_pages(1);
     memset(resp, 0xFF, sizeof(*resp));
 
     req->type = VIRTIO_MEM_REQ_STATE;

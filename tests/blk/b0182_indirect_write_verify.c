@@ -28,26 +28,26 @@ static test_result_t test_blk_indirect_write_verify(struct virtio_dev *dev,
         return TEST_SKIP;
 
     struct virtio_blk_outhdr *whdr = blk_hdr(VIRTIO_BLK_T_OUT, 0);
-    uint8_t *wdata = vv_alloc_pages(1);
-    uint8_t *wst = vv_alloc_pages(1);
+    uint8_t *wdata = rig_alloc_pages(1);
+    uint8_t *wst = rig_alloc_pages(1);
 
     for (int i = 0; i < 512; i++)
         wdata[i] = (uint8_t)(i ^ 0xF0);
     *wst = 0xFF;
 
     /* Build indirect table with 3 entries */
-    struct indirect_desc *itbl = vv_alloc_pages(1);
-    itbl[0].addr = vv_virt_to_phys(whdr);
+    struct indirect_desc *itbl = rig_alloc_pages(1);
+    itbl[0].addr = rig_virt_to_phys(whdr);
     itbl[0].len = sizeof(*whdr);
     itbl[0].flags = VRING_DESC_F_NEXT;
     itbl[0].next = 1;
 
-    itbl[1].addr = vv_virt_to_phys(wdata);
+    itbl[1].addr = rig_virt_to_phys(wdata);
     itbl[1].len = 512;
     itbl[1].flags = VRING_DESC_F_NEXT;
     itbl[1].next = 2;
 
-    itbl[2].addr = vv_virt_to_phys(wst);
+    itbl[2].addr = rig_virt_to_phys(wst);
     itbl[2].len = 1;
     itbl[2].flags = VRING_DESC_F_WRITE;
     itbl[2].next = 0;
@@ -61,8 +61,8 @@ static test_result_t test_blk_indirect_write_verify(struct virtio_dev *dev,
 
     /* Read back normally */
     struct virtio_blk_outhdr *rhdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *rdata = vv_alloc_pages(1);
-    uint8_t *rst = vv_alloc_pages(1);
+    uint8_t *rdata = rig_alloc_pages(1);
+    uint8_t *rst = rig_alloc_pages(1);
 
     *rst = 0xFF;
 

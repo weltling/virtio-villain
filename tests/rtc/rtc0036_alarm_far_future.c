@@ -30,7 +30,7 @@ static test_result_t test_rtc_alarm_far_future(struct virtio_dev *dev,
     vring_alloc(&alarmq, 16);
     vring_attach(dev, &alarmq, 1);
 
-    struct rtc_notif_alarm *notif = vv_alloc_pages(1);
+    struct rtc_notif_alarm *notif = rig_alloc_pages(1);
     vv_desc(&alarmq, 0, notif, sizeof(*notif), VRING_DESC_F_WRITE, 0);
     vring_raw_set_avail(&alarmq, 0, 0);
     vring_raw_set_avail_idx(&alarmq, 1);
@@ -38,8 +38,8 @@ static test_result_t test_rtc_alarm_far_future(struct virtio_dev *dev,
     virtio_pci_kick(dev, 1);
 
     /* Arm an alarm far in the future on the requestq. */
-    struct rtc_req_set_alarm_nested *req = vv_alloc_pages(1);
-    struct rtc_resp_head *resp = vv_alloc_pages(1);
+    struct rtc_req_set_alarm_nested *req = rig_alloc_pages(1);
+    struct rtc_resp_head *resp = rig_alloc_pages(1);
     memset(resp, 0xFF, sizeof(*resp));
     req->head.msg_type = VIRTIO_RTC_REQ_SET_ALARM;
     req->clock_id = 0;

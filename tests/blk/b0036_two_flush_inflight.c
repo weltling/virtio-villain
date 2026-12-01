@@ -12,9 +12,9 @@ static test_result_t test_blk_two_flush(struct virtio_dev *dev,
                                         struct vring *vr)
 {
     struct virtio_blk_outhdr *hdr0 = blk_hdr(VIRTIO_BLK_T_FLUSH, 0);
-    uint8_t *status0 = vv_alloc_pages(1);
+    uint8_t *status0 = rig_alloc_pages(1);
     struct virtio_blk_outhdr *hdr1 = blk_hdr(VIRTIO_BLK_T_FLUSH, 0);
-    uint8_t *status1 = vv_alloc_pages(1);
+    uint8_t *status1 = rig_alloc_pages(1);
 
     *status0 = 0xFF;
 

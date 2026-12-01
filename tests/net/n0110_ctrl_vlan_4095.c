@@ -16,7 +16,7 @@ static test_result_t test_net_vlan_4095(struct virtio_dev *dev,
         !virtio_pci_feature_offered(dev, VIRTIO_NET_F_CTRL_VLAN))
         return TEST_SKIP;
 
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
 
     struct virtio_net_ctrl_hdr *ctrl = (void *)page;
     ctrl->class = VIRTIO_NET_CTRL_VLAN;
@@ -25,7 +25,7 @@ static test_result_t test_net_vlan_4095(struct virtio_dev *dev,
     uint16_t *vlan_id = (uint16_t *)(page + sizeof(*ctrl));
     *vlan_id = 4095;
 
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
     *status = 0xFF;
 
     vv_desc(vr, 0, page, sizeof(*ctrl) + sizeof(uint16_t), VRING_DESC_F_NEXT,

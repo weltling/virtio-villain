@@ -17,7 +17,7 @@ static test_result_t test_watchdog_timeout_fires(struct virtio_dev *dev,
                                                  struct vring *vr)
 {
     volatile struct virtio_pci_common_cfg *cfg = dev->common;
-    uint8_t *resp = vv_alloc_pages(1);
+    uint8_t *resp = rig_alloc_pages(1);
 
     *resp = 0;
     vv_desc(vr, 0, resp, 1, VRING_DESC_F_WRITE, 0);

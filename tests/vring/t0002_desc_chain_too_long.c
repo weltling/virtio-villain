@@ -13,9 +13,9 @@
 static test_result_t test_desc_chain_too_long(struct virtio_dev *dev, struct vring *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
 
-    uint64_t data_phys = vv_virt_to_phys(data);
+    uint64_t data_phys = rig_virt_to_phys(data);
 
     uint16_t qsz = vr->size;
 

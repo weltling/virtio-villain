@@ -33,9 +33,9 @@ static test_result_t test_scsi_abort_inflight(struct virtio_dev *dev,
     rseq = scsi_clear_ua(dev, &rq, rseq);
 
     /* Warm-up read consumes the throttled budget for this slice. */
-    struct virtio_scsi_cmd_req *ra = vv_alloc_pages(1);
-    struct virtio_scsi_cmd_resp *ra_resp = vv_alloc_pages(1);
-    uint8_t *da = vv_alloc_pages(1);
+    struct virtio_scsi_cmd_req *ra = rig_alloc_pages(1);
+    struct virtio_scsi_cmd_resp *ra_resp = rig_alloc_pages(1);
+    uint8_t *da = rig_alloc_pages(1);
     scsi_set_lun(ra->lun, 0, 0);
     ra->cdb[0] = 0x28;      /* READ(10) */
     ra->cdb[8] = 1;
@@ -44,9 +44,9 @@ static test_result_t test_scsi_abort_inflight(struct virtio_dev *dev,
 
     /* Target read, submitted without waiting so it stays queued behind
      * the throttle while the abort reaches the device. */
-    struct virtio_scsi_cmd_req *rb = vv_alloc_pages(1);
-    struct virtio_scsi_cmd_resp *rb_resp = vv_alloc_pages(1);
-    uint8_t *db = vv_alloc_pages(1);
+    struct virtio_scsi_cmd_req *rb = rig_alloc_pages(1);
+    struct virtio_scsi_cmd_resp *rb_resp = rig_alloc_pages(1);
+    uint8_t *db = rig_alloc_pages(1);
     scsi_set_lun(rb->lun, 0, 0);
     rb->tag = ABORT_TAG;
     rb->cdb[0] = 0x28;
@@ -66,8 +66,8 @@ static test_result_t test_scsi_abort_inflight(struct virtio_dev *dev,
     rseq++;
 
     /* Abort the queued read by tag on the control queue. */
-    struct virtio_scsi_ctrl_tmf_req *tmf = vv_alloc_pages(1);
-    struct virtio_scsi_ctrl_tmf_resp *tmf_resp = vv_alloc_pages(1);
+    struct virtio_scsi_ctrl_tmf_req *tmf = rig_alloc_pages(1);
+    struct virtio_scsi_ctrl_tmf_resp *tmf_resp = rig_alloc_pages(1);
     tmf->type = VIRTIO_SCSI_T_TMF;
     tmf->subtype = VIRTIO_SCSI_T_TMF_ABORT_TASK;
     scsi_set_lun(tmf->lun, 0, 0);

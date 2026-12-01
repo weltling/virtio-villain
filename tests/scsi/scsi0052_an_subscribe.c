@@ -10,8 +10,8 @@
 static test_result_t test_scsi_an_subscribe(struct virtio_dev *dev,
                                             struct vring *vr)
 {
-    struct virtio_scsi_ctrl_an_req *req = vv_alloc_pages(1);
-    struct virtio_scsi_ctrl_an_resp *resp = vv_alloc_pages(1);
+    struct virtio_scsi_ctrl_an_req *req = rig_alloc_pages(1);
+    struct virtio_scsi_ctrl_an_resp *resp = rig_alloc_pages(1);
 
     req->type = VIRTIO_SCSI_T_AN_SUBSCRIBE;
     scsi_set_lun(req->lun, 0, 0);

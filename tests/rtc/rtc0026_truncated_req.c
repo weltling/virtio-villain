@@ -11,7 +11,7 @@
 static test_result_t test_rtc_truncated_req(struct virtio_dev *dev,
                                             struct vring *vr)
 {
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
 
     struct rtc_req_read *req = (void *)buf;
     req->msg_type = VIRTIO_RTC_REQ_READ;

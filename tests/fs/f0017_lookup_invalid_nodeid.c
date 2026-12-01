@@ -14,7 +14,7 @@
 static test_result_t test_fs_lookup_invalid_nodeid(struct virtio_dev *dev,
                                                    struct vring *vr)
 {
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
 
     /* Phase 1: FUSE_INIT to establish the session */
     struct fuse_in_header *hdr = (struct fuse_in_header *)page;
@@ -27,16 +27,16 @@ static test_result_t test_fs_lookup_invalid_nodeid(struct virtio_dev *dev,
     init->minor = 31;
     init->max_readahead = 4096;
 
-    uint64_t phys = vv_virt_to_phys(page);
+    uint64_t phys = rig_virt_to_phys(page);
     uint8_t *resp = page + 256;
-    uint64_t resp_phys = vv_virt_to_phys(resp);
+    uint64_t resp_phys = rig_virt_to_phys(resp);
 
     vring_raw_set_desc(vr, 0, phys, hdr->len, VRING_DESC_F_NEXT, 1);
     vring_raw_set_desc(vr, 1, resp_phys, 256, VRING_DESC_F_WRITE, 0);
     VV_TRY(vv_submit_and_wait(dev, vr, 0));
 
     /* Phase 2: FUSE_LOOKUP with invalid parent nodeid */
-    uint8_t *page2 = vv_alloc_pages(1);
+    uint8_t *page2 = rig_alloc_pages(1);
 
     struct fuse_in_header *lhdr = (struct fuse_in_header *)page2;
     char *name = (char *)(page2 + sizeof(*lhdr));
@@ -47,7 +47,7 @@ static test_result_t test_fs_lookup_invalid_nodeid(struct virtio_dev *dev,
     lhdr->unique = 100;
     lhdr->nodeid = 0xFFFFFFFFFFFFFFFFULL; /* invalid parent inode */
 
-    uint64_t phys2 = vv_virt_to_phys(page2);
+    uint64_t phys2 = rig_virt_to_phys(page2);
 
     vring_raw_set_desc(vr, 2, phys2, lhdr->len, VRING_DESC_F_NEXT, 3);
     vring_raw_set_desc(vr, 3, phys2 + 256, 256, VRING_DESC_F_WRITE, 0);

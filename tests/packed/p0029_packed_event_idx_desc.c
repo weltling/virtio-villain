@@ -25,21 +25,21 @@ static test_result_t test_packed_event_idx(struct virtio_dev *dev,
 
     /* Submit a normal request */
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *st = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *st = rig_alloc_pages(1);
 
     *st = 0xFF;
 
-    struct vring_packed_desc *ind = vv_alloc_pages(1);
-    ind[0].addr = vv_virt_to_phys(hdr);
+    struct vring_packed_desc *ind = rig_alloc_pages(1);
+    ind[0].addr = rig_virt_to_phys(hdr);
     ind[0].len = sizeof(*hdr);
     ind[0].id = 0;
     ind[0].flags = VRING_PACKED_DESC_F_NEXT;
-    ind[1].addr = vv_virt_to_phys(data);
+    ind[1].addr = rig_virt_to_phys(data);
     ind[1].len = 512;
     ind[1].id = 0;
     ind[1].flags = VRING_PACKED_DESC_F_NEXT | VRING_PACKED_DESC_F_WRITE;
-    ind[2].addr = vv_virt_to_phys(st);
+    ind[2].addr = rig_virt_to_phys(st);
     ind[2].len = 1;
     ind[2].id = 0;
     ind[2].flags = VRING_PACKED_DESC_F_WRITE;
@@ -53,7 +53,7 @@ static test_result_t test_packed_event_idx(struct virtio_dev *dev,
     else
         avail_flags |= VRING_PACKED_DESC_F_USED;
 
-    vr->desc[idx].addr = vv_virt_to_phys(ind);
+    vr->desc[idx].addr = rig_virt_to_phys(ind);
     vr->desc[idx].len = 3 * sizeof(*ind);
     vr->desc[idx].id = 0;
     __sync_synchronize();

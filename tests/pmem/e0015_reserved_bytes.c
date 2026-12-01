@@ -13,10 +13,10 @@
 static test_result_t test_pmem_reserved_bytes(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
     memset(buf, 0xAA, 256);
     *(uint32_t *)buf = VIRTIO_PMEM_REQ_TYPE_FLUSH;
-    struct virtio_pmem_resp *resp = vv_alloc_pages(1);
+    struct virtio_pmem_resp *resp = rig_alloc_pages(1);
 
     vv_desc(vr, 0, buf, 32, VRING_DESC_F_NEXT, 1);
     vv_desc(vr, 1, resp, sizeof(*resp), VRING_DESC_F_WRITE, 0);

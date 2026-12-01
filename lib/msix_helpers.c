@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "villain/msix_helpers.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 #include <errno.h>
 #include <time.h>
@@ -44,10 +44,10 @@ test_result_t msix_vector_mask(struct msix_test *ctx, unsigned vector, int maske
     if (vector >= 2)
         TFAIL("invalid MSI-X table vector %u", vector);
     volatile uint8_t *control = ctx->table + vector * 16 + 12;
-    uint32_t value = vv_mmio_read32(control);
-    vv_mmio_write32(control, masked ? value | 1u : value & ~1u);
+    uint32_t value = rig_mmio_read32(control);
+    rig_mmio_write32(control, masked ? value | 1u : value & ~1u);
     __sync_synchronize();
-    if ((vv_mmio_read32(control) & 1u) != !!masked)
+    if ((rig_mmio_read32(control) & 1u) != !!masked)
         TFAIL("MSI-X vector %u mask readback is incorrect", vector);
     return TEST_PASS;
 }
@@ -124,8 +124,8 @@ static test_result_t setup(struct msix_test *ctx)
     if (!ctx->table || !ctx->pba)
         TFAIL("map MSI-X table or pending bit array: %s", strerror(errno));
     virtio_pci_reset(dev);
-    int observed = vv_irq_open(&ctx->irq, dev->slot, 2);
-    if (observed == VV_IRQ_UNAVAILABLE)
+    int observed = rig_irq_open(&ctx->irq, dev->slot, 2);
+    if (observed == RIG_IRQ_UNAVAILABLE)
         TSKIP("IRQ infrastructure unavailable: %s", ctx->irq.error);
     if (observed < 0)
         TFAIL("IRQ observer setup: %s", ctx->irq.error);
@@ -138,7 +138,7 @@ static test_result_t setup(struct msix_test *ctx)
     if (ctx->queues == 2) {
         if (!dev->device_cfg || dev->device_cfg_length < 36)
             TFAIL("negotiated block multiqueue configuration is unavailable");
-        uint16_t maximum = vv_mmio_read16(
+        uint16_t maximum = rig_mmio_read16(
             (volatile uint8_t *)dev->device_cfg + 34);
         if (maximum < ctx->queues)
             TSKIP("block configuration advertises fewer than two request queues");
@@ -160,9 +160,9 @@ static test_result_t setup(struct msix_test *ctx)
         vring_alloc(&ctx->queue[q], size < 16 ? size : 16);
         vring_prepare(dev, &ctx->queue[q], q);
         ctx->queue[q].avail->flags = 0;
-        ctx->header[q] = vv_alloc_pages(1);
-        ctx->data[q] = vv_alloc_pages(1);
-        ctx->status[q] = vv_alloc_pages(1);
+        ctx->header[q] = rig_alloc_pages(1);
+        ctx->data[q] = rig_alloc_pages(1);
+        ctx->status[q] = rig_alloc_pages(1);
         ctx->header[q]->type = VIRTIO_BLK_T_IN;
     }
     MSIX_CHECK(msix_pending(ctx, 0));
@@ -227,7 +227,7 @@ test_result_t msix_read(struct msix_test *ctx, unsigned queue)
 test_result_t msix_counts(struct msix_test *ctx, uint64_t counts[2])
 {
     for (unsigned i = 0; i < 2; i++)
-        if (vv_irq_read(&ctx->irq, i, &counts[i]) < 0)
+        if (rig_irq_read(&ctx->irq, i, &counts[i]) < 0)
             TFAIL("read interrupt count: %s", ctx->irq.error);
     return TEST_PASS;
 }
@@ -269,7 +269,7 @@ test_result_t msix_pending(struct msix_test *ctx, unsigned expected)
 {
     unsigned actual = 0;
     for (int i = 0; i < timeout_ms(); i++) {
-        actual = vv_mmio_read32(ctx->pba) & 3u;
+        actual = rig_mmio_read32(ctx->pba) & 3u;
         if (actual == expected)
             return TEST_PASS;
         usleep(1000);
@@ -348,7 +348,7 @@ test_result_t msix_run(struct virtio_dev *dev, unsigned queues,
         printf("vv-fail device reset did not complete after MSI-X test\n");
         result = TEST_FAIL;
     }
-    if (ctx.observing && vv_irq_close(&ctx.irq) < 0)
+    if (ctx.observing && rig_irq_close(&ctx.irq) < 0)
         result = TEST_FAIL;
     if (ctx.fd >= 0 && close(ctx.fd) < 0) {
         printf("vv-fail close MSI-X PCI configuration: %s\n", strerror(errno));

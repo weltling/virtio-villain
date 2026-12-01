@@ -23,8 +23,8 @@ static test_result_t rsa_pkcs1_op(struct virtio_dev *dev, struct vring *vr,
                                   uint32_t src_len, uint8_t *dst,
                                   uint32_t dst_len, uint8_t *status_out)
 {
-    struct virtio_crypto_op_data_req *dreq = vv_alloc_pages(1);
-    struct virtio_crypto_inhdr *inhdr = vv_alloc_pages(1);
+    struct virtio_crypto_op_data_req *dreq = rig_alloc_pages(1);
+    struct virtio_crypto_inhdr *inhdr = rig_alloc_pages(1);
     dreq->header.opcode = opcode;
     dreq->header.algo = VIRTIO_CRYPTO_AKCIPHER_RSA;
     dreq->header.session_id = session_id;
@@ -79,9 +79,9 @@ static test_result_t test_crypto_pkcs1_roundtrip(struct virtio_dev *dev,
     if (!ok)
         TFAIL("private key session create did not ack OK");
 
-    uint8_t *msg = vv_alloc_pages(1);
-    uint8_t *cipher = vv_alloc_pages(1);
-    uint8_t *plain = vv_alloc_pages(1);
+    uint8_t *msg = rig_alloc_pages(1);
+    uint8_t *cipher = rig_alloc_pages(1);
+    uint8_t *plain = rig_alloc_pages(1);
     for (int i = 0; i < PKCS1_MSG_LEN; i++)
         msg[i] = (uint8_t)(0xa0 + i);
     memset(cipher, 0, RSA_KEY_BYTES);

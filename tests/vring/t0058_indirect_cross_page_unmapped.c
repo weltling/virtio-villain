@@ -13,13 +13,13 @@ static test_result_t test_indirect_cross_page(struct virtio_dev *dev,
                                               struct vring *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 
-    uint64_t hdr_phys = vv_virt_to_phys(hdr);
-    uint64_t data_phys = vv_virt_to_phys(data);
+    uint64_t hdr_phys = rig_virt_to_phys(hdr);
+    uint64_t data_phys = rig_virt_to_phys(data);
     (void)status;
 
     /*
@@ -54,7 +54,7 @@ static test_result_t test_indirect_cross_page(struct virtio_dev *dev,
     indirect[1].next = 2;
     /* desc[2] would be in unmapped memory - we claim 3 descs */
 
-    uint64_t indirect_phys = vv_virt_to_phys(indirect);
+    uint64_t indirect_phys = rig_virt_to_phys(indirect);
 
     /* Indirect descriptor claiming 3 entries but only 2 are accessible */
     vring_raw_set_desc(vr, 0, indirect_phys, 3 * sizeof(struct vring_desc),

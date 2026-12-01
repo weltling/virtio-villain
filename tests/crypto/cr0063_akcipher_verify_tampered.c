@@ -53,10 +53,10 @@ static test_result_t test_crypto_verify_tampered(struct virtio_dev *dev,
     if (!ok)
         TFAIL("public key session create did not ack OK");
 
-    uint8_t *digest = vv_alloc_pages(1);
-    uint8_t *sig = vv_alloc_pages(1);
-    struct virtio_crypto_op_data_req *dreq = vv_alloc_pages(1);
-    struct virtio_crypto_inhdr *inhdr = vv_alloc_pages(1);
+    uint8_t *digest = rig_alloc_pages(1);
+    uint8_t *sig = rig_alloc_pages(1);
+    struct virtio_crypto_op_data_req *dreq = rig_alloc_pages(1);
+    struct virtio_crypto_inhdr *inhdr = rig_alloc_pages(1);
     for (int i = 0; i < SHA1_DIGEST_LEN; i++)
         digest[i] = (uint8_t)(i + 1);
     memset(sig, 0, RSA_KEY_BYTES);

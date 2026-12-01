@@ -17,12 +17,12 @@ static test_result_t test_balloon_inflate_deflate(struct virtio_dev *dev,
     vring_alloc(&deflate_vr, 64);
     vring_attach(dev, &deflate_vr, 1);
 
-    uint32_t *pfns = vv_alloc_pages(1);
-    uint64_t base = vv_virt_to_phys(vv_alloc_pages(4));
+    uint32_t *pfns = rig_alloc_pages(1);
+    uint64_t base = rig_virt_to_phys(rig_alloc_pages(4));
     for (int i = 0; i < 4; i++)
         pfns[i] = (uint32_t)((base >> VIRTIO_BALLOON_PFN_SHIFT) + i);
 
-    uint64_t pfns_phys = vv_virt_to_phys(pfns);
+    uint64_t pfns_phys = rig_virt_to_phys(pfns);
 
     /* Inflate */
     vring_raw_set_desc(vr, 0, pfns_phys, 4 * sizeof(uint32_t), 0, 0);

@@ -16,9 +16,9 @@ static test_result_t test_blk_three_writes(struct virtio_dev *dev,
     uint8_t *sts[3];
 
     for (int i = 0; i < 3; i++) {
-        hdrs[i] = vv_alloc_pages(1);
-        datas[i] = vv_alloc_pages(1);
-        sts[i] = vv_alloc_pages(1);
+        hdrs[i] = rig_alloc_pages(1);
+        datas[i] = rig_alloc_pages(1);
+        sts[i] = rig_alloc_pages(1);
         hdrs[i]->type = VIRTIO_BLK_T_OUT;
         hdrs[i]->ioprio = 0;
         hdrs[i]->sector = i;

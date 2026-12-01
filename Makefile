@@ -8,6 +8,8 @@ BOOTSTRAP = RIG_DIR="$(RIG_DIR)" PYTHONPATH="$(VV_ROOT)/lib/python" python3 -m v
 # resolves or fetches rig.
 RIG_ROOT = $(eval RIG_ROOT := $(shell $(BOOTSTRAP) path))$(RIG_ROOT)
 RIG_CPPFLAGS = -I$(RIG_ROOT)/include
+# Diagnostic tag shared with the host, villain.TAG.
+SUITE_CPPFLAGS = -I include $(RIG_CPPFLAGS) -DRIG_TAG='"vv"'
 RIG_PYTHON = PYTHONPATH="$(RIG_ROOT)/lib/python:$(VV_ROOT)/lib/python$(if $(PYTHONPATH),:$(PYTHONPATH))" python3
 RECORD_RIG = $(Q)$(RIG_PYTHON) -m rig.revision record "$(TARGET)"
 
@@ -26,8 +28,6 @@ V ?= 0
 Q = $(if $(filter 1,$(V)),,@)
 
 SRCS = bin/init.c \
-       lib/pci.c \
-       lib/irq.c \
        lib/msix_helpers.c \
        lib/virtio_pci.c \
        lib/virtio_mmio.c \
@@ -36,7 +36,9 @@ SRCS = bin/init.c \
        $(wildcard tests/*/*.c) \
        $(wildcard tests/*/fuzz/*.c)
 
-OBJS = $(patsubst %.c,$(OBJDIR)/%.o,$(SRCS))
+# Rig guest library sources, compiled from the resolved Rig checkout.
+RIG_LIB_OBJS = $(OBJDIR)/rig/pci.o $(OBJDIR)/rig/irq.o
+OBJS = $(patsubst %.c,$(OBJDIR)/%.o,$(SRCS)) $(RIG_LIB_OBJS)
 DEPS = $(OBJS:.o=.d)
 
 $(TARGET)/init: $(OBJS)
@@ -48,7 +50,7 @@ $(TARGET)/init: $(OBJS)
 $(OBJDIR)/%.o: %.c
 	@mkdir -p $(dir $@)
 	@echo "  CC    $<"
-	$(Q)$(CC) $(CFLAGS) $(DEPFLAGS) -I include $(RIG_CPPFLAGS) -c -o $@ $<
+	$(Q)$(CC) $(CFLAGS) $(DEPFLAGS) $(SUITE_CPPFLAGS) -c -o $@ $<
 
 -include $(DEPS)
 
@@ -77,11 +79,10 @@ fuzz-deps-check: deps-check
 	@echo "fuzz deps ok: llvm-profdata, llvm-cov"
 
 FUZZ_SRCS = bin/fuzz.c \
-            lib/pci.c \
             lib/virtio_pci.c \
             lib/vring.c
 
-FUZZ_OBJS = $(patsubst %.c,$(OBJDIR)/fuzz/%.o,$(FUZZ_SRCS))
+FUZZ_OBJS = $(patsubst %.c,$(OBJDIR)/fuzz/%.o,$(FUZZ_SRCS)) $(OBJDIR)/fuzz/rig/pci.o
 FUZZ_DEPS = $(FUZZ_OBJS:.o=.d)
 
 $(TARGET)/fuzz: $(FUZZ_OBJS)
@@ -93,18 +94,17 @@ $(TARGET)/fuzz: $(FUZZ_OBJS)
 $(OBJDIR)/fuzz/%.o: %.c
 	@mkdir -p $(dir $@)
 	@echo "  CC    $<"
-	$(Q)$(CC) $(CFLAGS) $(DEPFLAGS) -I include $(RIG_CPPFLAGS) -c -o $@ $<
+	$(Q)$(CC) $(CFLAGS) $(DEPFLAGS) $(SUITE_CPPFLAGS) -c -o $@ $<
 
 -include $(FUZZ_DEPS)
 
 PERF_SRCS = bin/perf.c \
-            lib/pci.c \
             lib/perf_engine.c \
             lib/virtio_pci.c \
             lib/vring.c \
             lib/vring_packed.c
 
-PERF_OBJS = $(patsubst %.c,$(OBJDIR)/perf/%.o,$(PERF_SRCS))
+PERF_OBJS = $(patsubst %.c,$(OBJDIR)/perf/%.o,$(PERF_SRCS)) $(OBJDIR)/perf/rig/pci.o
 PERF_DEPS = $(PERF_OBJS:.o=.d)
 
 $(TARGET)/perf: $(PERF_OBJS)
@@ -116,7 +116,7 @@ $(TARGET)/perf: $(PERF_OBJS)
 $(OBJDIR)/perf/%.o: %.c
 	@mkdir -p $(dir $@)
 	@echo "  CC    $<"
-	$(Q)$(CC) $(CFLAGS) $(DEPFLAGS) -I include $(RIG_CPPFLAGS) -c -o $@ $<
+	$(Q)$(CC) $(CFLAGS) $(DEPFLAGS) $(SUITE_CPPFLAGS) -c -o $@ $<
 
 -include $(PERF_DEPS)
 
@@ -142,9 +142,15 @@ $(RIG_STAMP): FORCE | deps
 
 $(OBJS) $(FUZZ_OBJS) $(PERF_OBJS): $(RIG_STAMP)
 
+RIG_GUEST_OBJS = $(filter %/rig/pci.o %/rig/irq.o,$(OBJS) $(FUZZ_OBJS) $(PERF_OBJS))
+$(RIG_GUEST_OBJS):
+	@mkdir -p $(dir $@)
+	@echo "  CC    rig/lib/$(notdir $(@:.o=.c))"
+	$(Q)$(CC) $(CFLAGS) $(DEPFLAGS) $(SUITE_CPPFLAGS) -c -o $@ $(RIG_ROOT)/lib/$(notdir $(@:.o=.c))
+
 clean:
 	@$(BOOTSTRAP) clean "$(TARGET)" "$(OBJDIR)" \
-	  selftest/test_lib selftest/test_irq selftest/cloud-hypervisor
+	  selftest/test_lib selftest/cloud-hypervisor
 
 clean-deps:
 	@$(BOOTSTRAP) clean-deps
@@ -153,10 +159,9 @@ release: deps
 	@RIG_DIR="$(RIG_DIR)" $(RIG_PYTHON) -m rig.release "$(VV_ROOT)" "$(TARGET)/release"
 
 selftest: export RIG_DIR := $(RIG_DIR)
-selftest: deps selftest/test_lib selftest/test_irq
+selftest: deps selftest/test_lib
 	@echo "selftest/lib:"
 	@./selftest/test_lib
-	@./selftest/test_irq
 	@python3 -m unittest discover -s selftest -p 'test_msix_host.py'
 	@python3 -m unittest discover -s selftest -p 'test_kernel.py'
 	@python3 -m unittest discover -s selftest -p 'test_artifacts.py'
@@ -170,17 +175,14 @@ selftest: deps selftest/test_lib selftest/test_irq
 	@echo "selftest/perf:"
 	@python3 selftest/test_perf.py
 
-selftest/test_lib: selftest/test_lib.c \
-		   include/villain/mmio.h include/villain/virtio_mmio.h include/villain/virtio_pci.h include/villain/virtio_spec.h \
+selftest/test_lib: selftest/test_lib.c $(RIG_STAMP) \
+		   include/villain/virtio_mmio.h include/villain/virtio_pci.h include/villain/virtio_spec.h \
 		   lib/perf_engine.c include/villain/perf_engine.h \
 		   lib/vring.c include/villain/vring.h \
 		   lib/vring_packed.c include/villain/vring_packed.h \
 		   include/villain/virtio_test.h
-	$(CC) -O2 -Wall -Wextra -I include $(RIG_CPPFLAGS) -o $@ selftest/test_lib.c \
+	$(CC) -O2 -Wall -Wextra $(SUITE_CPPFLAGS) -o $@ selftest/test_lib.c \
 	  lib/perf_engine.c lib/vring.c lib/vring_packed.c
-
-selftest/test_irq: selftest/test_irq.c lib/irq.c include/villain/irq.h include/villain/vfio.h
-	$(CC) -O2 -Wall -Wextra -Werror -I include -o $@ selftest/test_irq.c lib/irq.c
 
 PY_SRCS = run run-fuzz run-perf build-kernel $(shell find selftest tests lib -name '*.py' 2>/dev/null)
 

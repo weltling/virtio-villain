@@ -11,8 +11,8 @@
 static test_result_t test_scsi_control_unknown(struct virtio_dev *dev,
                                                struct vring *vr)
 {
-    struct virtio_scsi_ctrl_tmf_req *req = vv_alloc_pages(1);
-    struct virtio_scsi_ctrl_tmf_resp *resp = vv_alloc_pages(1);
+    struct virtio_scsi_ctrl_tmf_req *req = rig_alloc_pages(1);
+    struct virtio_scsi_ctrl_tmf_resp *resp = rig_alloc_pages(1);
 
     req->type = 0x5EED;      /* not a defined control request type */
     scsi_set_lun(req->lun, 0, 0);

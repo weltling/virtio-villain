@@ -11,10 +11,10 @@
 static test_result_t test_admin_legacy_dev_read(struct virtio_dev *dev,
                                                 struct vring *vr)
 {
-    struct virtio_admin_cmd *cmd = vv_alloc_pages(1);
+    struct virtio_admin_cmd *cmd = rig_alloc_pages(1);
     struct virtio_admin_cmd_legacy_cfg *lcfg =
         (struct virtio_admin_cmd_legacy_cfg *)((uint8_t *)cmd + sizeof(*cmd));
-    uint8_t *result = vv_alloc_pages(1);
+    uint8_t *result = rig_alloc_pages(1);
 
     cmd->opcode = VIRTIO_ADMIN_CMD_LEGACY_DEV_CFG_READ;
     cmd->group_type = 1;
@@ -22,7 +22,7 @@ static test_result_t test_admin_legacy_dev_read(struct virtio_dev *dev,
     lcfg->offset = 0;  /* Read device config at offset 0 */
     memset(lcfg->reserved, 0, sizeof(lcfg->reserved));
 
-    uint64_t cmd_phys = vv_virt_to_phys(cmd);
+    uint64_t cmd_phys = rig_virt_to_phys(cmd);
 
     vring_raw_set_desc(vr, 0, cmd_phys, sizeof(*cmd) + sizeof(*lcfg),
                        VRING_DESC_F_NEXT, 1);

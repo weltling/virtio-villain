@@ -14,7 +14,7 @@ static test_result_t test_net_tx_indirect_zero_len(struct virtio_dev *dev,
     if (!virtio_pci_feature_offered(dev, VIRTIO_F_INDIRECT_DESC))
         return TEST_SKIP;
 
-    struct vring_desc *indirect = vv_alloc_pages(1);
+    struct vring_desc *indirect = rig_alloc_pages(1);
 
     vv_desc(vr, 0, indirect, 0, VRING_DESC_F_INDIRECT, 0);
     return vv_submit_and_wait(dev, vr, 0);

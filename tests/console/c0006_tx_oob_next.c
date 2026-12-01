@@ -11,8 +11,8 @@
 static test_result_t test_console_tx_oob_next(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    uint8_t *buf = vv_alloc_pages(1);
-    uint64_t buf_phys = vv_virt_to_phys(buf);
+    uint8_t *buf = rig_alloc_pages(1);
+    uint64_t buf_phys = rig_virt_to_phys(buf);
 
     vring_raw_set_desc(vr, 0, buf_phys, 1, VRING_DESC_F_NEXT, 0xFFFE);
     return vv_submit_and_wait(dev, vr, 0);

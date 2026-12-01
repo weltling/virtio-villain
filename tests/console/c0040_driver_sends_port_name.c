@@ -28,7 +28,7 @@ static test_result_t test_console_driver_sends_port_name(struct virtio_dev *dev)
     cfg->device_status |= VIRTIO_STATUS_DRIVER_OK;
     __sync_synchronize();
 
-    uint8_t *p = vv_alloc_pages(1);
+    uint8_t *p = rig_alloc_pages(1);
     struct virtio_console_control *msg = (struct virtio_console_control *)p;
     msg->id    = 0;
     msg->event = VIRTIO_CONSOLE_PORT_NAME;

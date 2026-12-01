@@ -14,16 +14,16 @@ static test_result_t test_net_ctrl_undefined_class(struct virtio_dev *dev,
     if (!virtio_pci_feature_offered(dev, VIRTIO_NET_F_CTRL_VQ))
         return TEST_SKIP;
 
-    struct virtio_net_ctrl_hdr *ctrl = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *ctrl = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     /* Undefined class 0xFF, command 0 */
     ctrl->class = 0xFF;
     ctrl->command = 0;
     *status = 0xFF;
 
-    uint64_t ctrl_phys = vv_virt_to_phys(ctrl);
-    uint64_t status_phys = vv_virt_to_phys(status);
+    uint64_t ctrl_phys = rig_virt_to_phys(ctrl);
+    uint64_t status_phys = rig_virt_to_phys(status);
 
     /* Control command: header (readable) -> status (writable) */
     vring_raw_set_desc(vr, 0, ctrl_phys, sizeof(*ctrl), VRING_DESC_F_NEXT, 1);

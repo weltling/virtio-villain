@@ -40,7 +40,7 @@ static test_result_t test_pci_write_readonly_fields(struct virtio_dev *dev,
     /* Verify the device is still operational */
     uint16_t nq = dev->common->num_queues;
     if (nq == 0) {
-        vv_log("write to num_queues actually took effect (now 0)");
+        rig_log("write to num_queues actually took effect (now 0)");
         TFAIL("nq == 0");
     }
 
@@ -48,7 +48,7 @@ static test_result_t test_pci_write_readonly_fields(struct virtio_dev *dev,
     virtio_pci_reset(dev);
 
     if (virtio_pci_init(dev) < 0) {
-        vv_log("writing read-only fields made device unresponsive");
+        rig_log("writing read-only fields made device unresponsive");
         TFAIL("!(dev->common->device_status & VIRTIO_STATUS_FEATURES_OK)");
     }
 

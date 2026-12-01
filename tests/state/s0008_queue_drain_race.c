@@ -24,9 +24,9 @@ static test_result_t test_queue_drain_race(struct virtio_dev *dev,
 
     /* Set up multiple in-flight read requests */
     for (int i = 0; i < NUM_REQUESTS; i++) {
-        hdrs[i] = vv_alloc_pages(1);
-        datas[i] = vv_alloc_pages(1);
-        statuses[i] = vv_alloc_pages(1);
+        hdrs[i] = rig_alloc_pages(1);
+        datas[i] = rig_alloc_pages(1);
+        statuses[i] = rig_alloc_pages(1);
 
         hdrs[i]->type = VIRTIO_BLK_T_IN;
         hdrs[i]->ioprio = 0;
@@ -100,8 +100,8 @@ static test_result_t test_queue_drain_race(struct virtio_dev *dev,
 
     /* Verify with a clean request */
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
     *status = 0xFF;
 
     vv_desc(&vr2, 0, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, 1);

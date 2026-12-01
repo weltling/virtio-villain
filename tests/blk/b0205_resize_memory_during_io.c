@@ -27,9 +27,9 @@ struct read_slot {
 static void setup_slots(struct vring *vr, struct read_slot *slots)
 {
     for (int j = 0; j < BATCH; j++) {
-        slots[j].hdr = vv_alloc_pages(1);
-        slots[j].data = vv_alloc_pages(1);
-        slots[j].st = vv_alloc_pages(1);
+        slots[j].hdr = rig_alloc_pages(1);
+        slots[j].data = rig_alloc_pages(1);
+        slots[j].st = rig_alloc_pages(1);
         slots[j].hdr->type = VIRTIO_BLK_T_IN;
         slots[j].hdr->ioprio = 0;
         slots[j].hdr->sector = (uint64_t)j;

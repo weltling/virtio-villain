@@ -11,12 +11,12 @@ static test_result_t test_blk_write_read_same_sector(struct virtio_dev *dev,
                                                      struct vring *vr)
 {
     struct virtio_blk_outhdr *hdr_w = blk_hdr(VIRTIO_BLK_T_OUT, 0);
-    uint8_t *data_w = vv_alloc_pages(1);
-    uint8_t *status_w = vv_alloc_pages(1);
+    uint8_t *data_w = rig_alloc_pages(1);
+    uint8_t *status_w = rig_alloc_pages(1);
 
     struct virtio_blk_outhdr *hdr_r = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data_r = vv_alloc_pages(1);
-    uint8_t *status_r = vv_alloc_pages(1);
+    uint8_t *data_r = rig_alloc_pages(1);
+    uint8_t *status_r = rig_alloc_pages(1);
 
     memset(data_w, 0x42, 512);
     *status_w = 0xFF;

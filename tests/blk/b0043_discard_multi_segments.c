@@ -13,7 +13,7 @@ static test_result_t test_blk_discard_multi_segments(struct virtio_dev *dev,
                                                      struct vring *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_DISCARD, 0);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 
@@ -22,7 +22,7 @@ static test_result_t test_blk_discard_multi_segments(struct virtio_dev *dev,
      * a different range. All are valid (within capacity for a 16MiB disk
      * = 32768 sectors).
      */
-    struct virtio_blk_discard_write_zeroes *segs = vv_alloc_pages(1);
+    struct virtio_blk_discard_write_zeroes *segs = rig_alloc_pages(1);
     segs[0].sector = 0;
     segs[0].num_sectors = 8;
     segs[0].flags = 0;

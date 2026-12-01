@@ -17,7 +17,7 @@ static test_result_t submit_chain(struct virtio_dev *dev, struct vring *vr,
                                   uint8_t *req_page, size_t in_len,
                                   size_t tail_off)
 {
-    uint64_t req_phys = vv_virt_to_phys(req_page);
+    uint64_t req_phys = rig_virt_to_phys(req_page);
 
     vring_raw_set_desc(vr, 0, req_phys, in_len,
                        VRING_DESC_F_NEXT, 1);
@@ -32,7 +32,7 @@ static test_result_t submit_chain(struct virtio_dev *dev, struct vring *vr,
 static test_result_t test_iommu_unmap_overlaps_two_maps(struct virtio_dev *dev,
                                                        struct vring *vr)
 {
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
 
     /* MAP A */
     struct virtio_iommu_req_map *m = (void *)page;

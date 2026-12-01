@@ -13,7 +13,7 @@
 static test_result_t test_rng_cross_page(struct virtio_dev *dev,
                                          struct vring *vr)
 {
-    uint8_t *pages = vv_alloc_pages(2);
+    uint8_t *pages = rig_alloc_pages(2);
     /* Start 32 bytes before the page boundary */
     uint8_t *buf = pages + 4096 - 32;
     memset(buf, 0, 64);

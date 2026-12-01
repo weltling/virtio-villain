@@ -21,7 +21,7 @@ static test_result_t test_vsock_rapid_reopen(struct virtio_dev *dev,
     vring_attach(dev, &txvr, 1);
 
     /* Packet 0: CONNECT */
-    struct virtio_vsock_hdr *conn = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *conn = rig_alloc_pages(1);
     conn->src_cid = 3;
     conn->dst_cid = 2;
     conn->src_port = 8000;
@@ -34,7 +34,7 @@ static test_result_t test_vsock_rapid_reopen(struct virtio_dev *dev,
     conn->fwd_cnt = 0;
 
     /* Packet 1: SHUTDOWN */
-    struct virtio_vsock_hdr *shut = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *shut = rig_alloc_pages(1);
     shut->src_cid = 3;
     shut->dst_cid = 2;
     shut->src_port = 8000;
@@ -47,7 +47,7 @@ static test_result_t test_vsock_rapid_reopen(struct virtio_dev *dev,
     shut->fwd_cnt = 0;
 
     /* Packet 2: CONNECT again (reopen) */
-    struct virtio_vsock_hdr *recon = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *recon = rig_alloc_pages(1);
     recon->src_cid = 3;
     recon->dst_cid = 2;
     recon->src_port = 8000;

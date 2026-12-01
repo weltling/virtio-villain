@@ -10,9 +10,9 @@
 static test_result_t test_scsi_mode_select6(struct virtio_dev *dev,
                                             struct vring *vr)
 {
-    struct virtio_scsi_cmd_req *req = vv_alloc_pages(1);
-    struct virtio_scsi_cmd_resp *resp = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
+    struct virtio_scsi_cmd_req *req = rig_alloc_pages(1);
+    struct virtio_scsi_cmd_resp *resp = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
 
     uint16_t seq = scsi_clear_ua(dev, vr, 0);
 

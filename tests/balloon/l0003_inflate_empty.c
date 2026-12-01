@@ -12,7 +12,7 @@
 static test_result_t test_balloon_inflate_empty(struct virtio_dev *dev,
                                                 struct vring *vr)
 {
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
 
     /* Zero-length descriptor */
     vv_desc(vr, 0, buf, 0, 0, 0);

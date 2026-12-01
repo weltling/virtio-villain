@@ -26,8 +26,8 @@ static test_result_t blk_req(struct virtio_dev *dev, struct vring *vr,
     static struct virtio_blk_outhdr *hdr;
     static uint8_t *st;
     if (!hdr) {
-        hdr = vv_alloc_pages(1);
-        st = vv_alloc_pages(1);
+        hdr = rig_alloc_pages(1);
+        st = rig_alloc_pages(1);
     }
     hdr->type = type;
     *st = 0xFF;
@@ -46,7 +46,7 @@ static test_result_t blk_req(struct virtio_dev *dev, struct vring *vr,
 static test_result_t test_blk_ro_unsupp_type(struct virtio_dev *dev,
                                              struct vring *vr)
 {
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
     uint8_t st;
     int bad = 0;
 

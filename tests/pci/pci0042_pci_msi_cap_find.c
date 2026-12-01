@@ -7,7 +7,7 @@
  * 64-bit and per-vector masking support.
  */
 #include "villain/virtio_test.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 static test_result_t test_pci_msi_cap_find(struct virtio_dev *dev,
                                            struct vring *vr)

@@ -17,9 +17,9 @@ static test_result_t test_blk_flush_ordering(struct virtio_dev *dev,
         return TEST_SKIP;
 
     /* Step 1: WRITE sector 0 with pattern 0xAA */
-    struct virtio_blk_outhdr *h1 = vv_alloc_pages(1);
-    uint8_t *d1 = vv_alloc_pages(1);
-    uint8_t *s1 = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *h1 = rig_alloc_pages(1);
+    uint8_t *d1 = rig_alloc_pages(1);
+    uint8_t *s1 = rig_alloc_pages(1);
     h1->type = VIRTIO_BLK_T_OUT; h1->ioprio = 0; h1->sector = 0;
     memset(d1, 0xAA, 512); *s1 = 0xFF;
 
@@ -31,8 +31,8 @@ static test_result_t test_blk_flush_ordering(struct virtio_dev *dev,
     if (*s1 != VIRTIO_BLK_S_OK) TFAIL("write0 status %u", *s1);
 
     /* Step 2: FLUSH */
-    struct virtio_blk_outhdr *hf = vv_alloc_pages(1);
-    uint8_t *sf = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *hf = rig_alloc_pages(1);
+    uint8_t *sf = rig_alloc_pages(1);
     hf->type = VIRTIO_BLK_T_FLUSH; hf->ioprio = 0; hf->sector = 0;
     *sf = 0xFF;
 
@@ -46,9 +46,9 @@ static test_result_t test_blk_flush_ordering(struct virtio_dev *dev,
     if (*sf != VIRTIO_BLK_S_OK) TFAIL("flush status %u", *sf);
 
     /* Step 3: WRITE sector 1 with pattern 0xBB */
-    struct virtio_blk_outhdr *h2 = vv_alloc_pages(1);
-    uint8_t *d2 = vv_alloc_pages(1);
-    uint8_t *s2 = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *h2 = rig_alloc_pages(1);
+    uint8_t *d2 = rig_alloc_pages(1);
+    uint8_t *s2 = rig_alloc_pages(1);
     h2->type = VIRTIO_BLK_T_OUT; h2->ioprio = 0; h2->sector = 1;
     memset(d2, 0xBB, 512); *s2 = 0xFF;
 
@@ -63,9 +63,9 @@ static test_result_t test_blk_flush_ordering(struct virtio_dev *dev,
     if (*s2 != VIRTIO_BLK_S_OK) TFAIL("write1 status %u", *s2);
 
     /* Step 4: READ both sectors and verify patterns */
-    struct virtio_blk_outhdr *hr = vv_alloc_pages(1);
-    uint8_t *dr = vv_alloc_pages(1);
-    uint8_t *sr = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *hr = rig_alloc_pages(1);
+    uint8_t *dr = rig_alloc_pages(1);
+    uint8_t *sr = rig_alloc_pages(1);
     hr->type = VIRTIO_BLK_T_IN; hr->ioprio = 0; hr->sector = 0;
     memset(dr, 0, 512); *sr = 0xFF;
 

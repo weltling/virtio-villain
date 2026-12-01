@@ -10,7 +10,7 @@
 static test_result_t test_vsock_shutdown_send(struct virtio_dev *dev,
                                              struct vring *vr)
 {
-    struct virtio_vsock_hdr *conn = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *conn = rig_alloc_pages(1);
     conn->src_cid = 3; conn->dst_cid = 2;
     conn->src_port = 1200; conn->dst_port = 1200;
     conn->len = 0; conn->type = VIRTIO_VSOCK_TYPE_STREAM;
@@ -21,7 +21,7 @@ static test_result_t test_vsock_shutdown_send(struct virtio_dev *dev,
     test_result_t r = vv_submit_and_wait(dev, vr, 0);
     if (r != TEST_PASS) return r;
 
-    struct virtio_vsock_hdr *shut = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *shut = rig_alloc_pages(1);
     shut->src_cid = 3; shut->dst_cid = 2;
     shut->src_port = 1200; shut->dst_port = 1200;
     shut->len = 0; shut->type = VIRTIO_VSOCK_TYPE_STREAM;

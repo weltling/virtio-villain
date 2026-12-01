@@ -19,16 +19,16 @@ static test_result_t test_net_ctrl_three_inflight(struct virtio_dev *dev,
     if (!virtio_pci_feature_offered(dev, VIRTIO_NET_F_CTRL_VQ))
         return TEST_SKIP;
 
-    struct virtio_net_ctrl_hdr *h0 = vv_alloc_pages(1);
-    struct virtio_net_ctrl_hdr *h1 = vv_alloc_pages(1);
-    struct virtio_net_ctrl_hdr *h2 = vv_alloc_pages(1);
-    uint8_t *promisc = vv_alloc_pages(1);
-    uint8_t *mac = vv_alloc_pages(1);
-    struct mac_table_zero *uni = vv_alloc_pages(1);
-    struct mac_table_zero *multi = vv_alloc_pages(1);
-    uint8_t *a0 = vv_alloc_pages(1);
-    uint8_t *a1 = vv_alloc_pages(1);
-    uint8_t *a2 = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *h0 = rig_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *h1 = rig_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *h2 = rig_alloc_pages(1);
+    uint8_t *promisc = rig_alloc_pages(1);
+    uint8_t *mac = rig_alloc_pages(1);
+    struct mac_table_zero *uni = rig_alloc_pages(1);
+    struct mac_table_zero *multi = rig_alloc_pages(1);
+    uint8_t *a0 = rig_alloc_pages(1);
+    uint8_t *a1 = rig_alloc_pages(1);
+    uint8_t *a2 = rig_alloc_pages(1);
 
     h0->class = VIRTIO_NET_CTRL_RX;
     h0->command = VIRTIO_NET_CTRL_RX_PROMISC;

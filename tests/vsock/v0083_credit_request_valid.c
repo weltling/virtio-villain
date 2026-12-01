@@ -12,7 +12,7 @@ static test_result_t test_vsock_credit_request(struct virtio_dev *dev,
                                                struct vring *vr)
 {
     /* CONNECT */
-    struct virtio_vsock_hdr *conn = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *conn = rig_alloc_pages(1);
     conn->src_cid = 3; conn->dst_cid = 2;
     conn->src_port = 5500; conn->dst_port = 5500;
     conn->len = 0; conn->type = VIRTIO_VSOCK_TYPE_STREAM;
@@ -24,7 +24,7 @@ static test_result_t test_vsock_credit_request(struct virtio_dev *dev,
     if (r != TEST_PASS) return r;
 
     /* CREDIT_REQUEST */
-    struct virtio_vsock_hdr *creq = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *creq = rig_alloc_pages(1);
     creq->src_cid = 3; creq->dst_cid = 2;
     creq->src_port = 5500; creq->dst_port = 5500;
     creq->len = 0; creq->type = VIRTIO_VSOCK_TYPE_STREAM;

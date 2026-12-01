@@ -12,11 +12,11 @@
 static test_result_t test_blk_gather_write(struct virtio_dev *dev,
                                            struct vring *vr)
 {
-    struct virtio_blk_outhdr *hdr = vv_alloc_pages(1);
-    uint8_t *w0 = vv_alloc_pages(1);
-    uint8_t *w1 = vv_alloc_pages(1);
-    uint8_t *w2 = vv_alloc_pages(1);
-    uint8_t *st = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *hdr = rig_alloc_pages(1);
+    uint8_t *w0 = rig_alloc_pages(1);
+    uint8_t *w1 = rig_alloc_pages(1);
+    uint8_t *w2 = rig_alloc_pages(1);
+    uint8_t *st = rig_alloc_pages(1);
 
     for (int i = 0; i < 100; i++) w0[i] = (uint8_t)(i ^ 0x71);
     for (int i = 0; i < 300; i++) w1[i] = (uint8_t)((i + 100) ^ 0x71);
@@ -35,7 +35,7 @@ static test_result_t test_blk_gather_write(struct virtio_dev *dev,
     if (*st != VIRTIO_BLK_S_OK) TFAIL("write status %u", *st);
 
     /* READ back in one descriptor */
-    uint8_t *rd = vv_alloc_pages(1);
+    uint8_t *rd = rig_alloc_pages(1);
     memset(rd, 0, 512); *st = 0xFF;
     hdr->type = VIRTIO_BLK_T_IN;
     vv_desc(vr, 0, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, 1);

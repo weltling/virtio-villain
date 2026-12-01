@@ -15,9 +15,9 @@ static test_result_t test_net_vlan_del(struct virtio_dev *dev, struct vring *vr)
     if (!(cfg->device_feature & (1U << VIRTIO_NET_F_CTRL_VQ)))
         return TEST_SKIP;
 
-    struct virtio_net_ctrl_hdr *hdr = vv_alloc_pages(1);
-    uint16_t *vid = vv_alloc_pages(1);
-    uint8_t *ack = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *hdr = rig_alloc_pages(1);
+    uint16_t *vid = rig_alloc_pages(1);
+    uint8_t *ack = rig_alloc_pages(1);
 
     /* ADD */
     hdr->class = VIRTIO_NET_CTRL_VLAN;

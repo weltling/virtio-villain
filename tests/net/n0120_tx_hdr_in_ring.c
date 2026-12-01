@@ -15,10 +15,10 @@
 static test_result_t test_net_tx_hdr_in_ring(struct virtio_dev *dev,
                                              struct vring *vr)
 {
-    uint8_t *payload = vv_alloc_pages(1);
+    uint8_t *payload = rig_alloc_pages(1);
     memset(payload, 0xAB, 64);
 
-    uint64_t avail_phys = vv_virt_to_phys((void *)vr->avail);
+    uint64_t avail_phys = rig_virt_to_phys((void *)vr->avail);
 
     vring_raw_set_desc(vr, 0, avail_phys, 12,
                        VRING_DESC_F_NEXT, 1);

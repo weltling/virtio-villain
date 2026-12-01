@@ -15,16 +15,16 @@ static test_result_t test_net_mq_too_many_pairs(struct virtio_dev *dev,
         !virtio_pci_feature_offered(dev, VIRTIO_NET_F_MQ))
         return TEST_SKIP;
 
-    struct virtio_net_ctrl_hdr *ctrl = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *ctrl = rig_alloc_pages(1);
     uint16_t *pairs = (uint16_t *)((uint8_t *)ctrl + sizeof(*ctrl));
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     ctrl->class = VIRTIO_NET_CTRL_MQ;
     ctrl->command = VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET;
     /* Request 0xFFFF pairs - way beyond any device limit */
     *pairs = 0xFFFF;
 
-    uint64_t ctrl_phys = vv_virt_to_phys(ctrl);
+    uint64_t ctrl_phys = rig_virt_to_phys(ctrl);
 
     vring_raw_set_desc(vr, 0, ctrl_phys, sizeof(*ctrl),
                        VRING_DESC_F_NEXT, 1);

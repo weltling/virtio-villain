@@ -1,15 +1,15 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-#include "villain/mmio.h"
+#include "rig/mmio.h"
 #include "villain/virtio_pci.h"
 
 #define PROBE(width) \
 uint##width##_t probe_read##width(const volatile void *addr) \
 { \
-    return vv_mmio_read##width(addr); \
+    return rig_mmio_read##width(addr); \
 } \
 void probe_write##width(volatile void *addr, uint##width##_t value) \
 { \
-    vv_mmio_write##width(addr, value); \
+    rig_mmio_write##width(addr, value); \
 }
 
 PROBE(8)
@@ -28,5 +28,5 @@ void probe_write64(volatile void *addr, uint64_t value)
 
 void probe_read_bytes(void *dst, const volatile void *src, size_t len)
 {
-    vv_mmio_read_bytes(dst, src, len);
+    rig_mmio_read_bytes(dst, src, len);
 }

@@ -16,9 +16,9 @@ static test_result_t test_packed_indirect_too_many_entries(struct virtio_dev *de
     uint32_t bytes = n * (uint32_t)sizeof(struct vring_packed_desc);
     uint32_t pages = (bytes + 4095) / 4096;
 
-    struct vring_packed_desc *tab = vv_alloc_pages(pages);
-    uint8_t *scratch = vv_alloc_pages(1);
-    uint64_t sp = vv_virt_to_phys(scratch);
+    struct vring_packed_desc *tab = rig_alloc_pages(pages);
+    uint8_t *scratch = rig_alloc_pages(1);
+    uint64_t sp = rig_virt_to_phys(scratch);
 
     for (uint32_t i = 0; i < n; i++) {
         tab[i].addr = sp;
@@ -31,7 +31,7 @@ static test_result_t test_packed_indirect_too_many_entries(struct virtio_dev *de
     uint16_t a0 = vr->next_avail;
     uint8_t w0 = vr->wrap_counter;
 
-    pk_append(vr, vv_virt_to_phys(tab), bytes, a0,
+    pk_append(vr, rig_virt_to_phys(tab), bytes, a0,
               VRING_PACKED_DESC_F_INDIRECT);
 
     return vv_kick_and_wait_packed(dev, vr, 0, a0, w0, VV_TIMEOUT_MS);

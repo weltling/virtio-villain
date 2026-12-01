@@ -20,10 +20,10 @@ static test_result_t test_net_vq_coal_readback(struct virtio_dev *dev,
         !virtio_pci_feature_offered(dev, VIRTIO_NET_F_VQ_NOTF_COAL))
         return TEST_SKIP;
 
-    struct virtio_net_ctrl_hdr *ctrl = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *ctrl = rig_alloc_pages(1);
     struct virtio_net_ctrl_coal_vq *cvq =
         (struct virtio_net_ctrl_coal_vq *)((uint8_t *)ctrl + sizeof(*ctrl));
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
     uint16_t ai = 0;
 
     /* SET coalescing parameters for virtqueue 0. */
@@ -46,7 +46,7 @@ static test_result_t test_net_vq_coal_readback(struct virtio_dev *dev,
     /* GET them back and verify they match. */
     struct virtio_net_ctrl_coal_vq_get_req *req =
         (struct virtio_net_ctrl_coal_vq_get_req *)((uint8_t *)ctrl + sizeof(*ctrl));
-    struct virtio_net_ctrl_coal_vq_get_resp *resp = vv_alloc_pages(1);
+    struct virtio_net_ctrl_coal_vq_get_resp *resp = rig_alloc_pages(1);
     ctrl->class = VIRTIO_NET_CTRL_NOTF_COAL;
     ctrl->command = VIRTIO_NET_CTRL_NOTF_COAL_VQ_GET;
     req->vq_index = 0;

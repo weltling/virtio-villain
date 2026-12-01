@@ -21,14 +21,14 @@ static test_result_t test_vsock_two_conn_data(struct virtio_dev *dev,
                                              struct vring *vr)
 {
     /* CONNECT port 5100 */
-    struct virtio_vsock_hdr *c1 = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *c1 = rig_alloc_pages(1);
     mkconn(c1, 5100, VIRTIO_VSOCK_OP_REQUEST);
     vv_desc(vr, 0, c1, sizeof(*c1), 0, 0);
     test_result_t r = vv_submit_and_wait(dev, vr, 0);
     if (r != TEST_PASS) return r;
 
     /* CONNECT port 5101 */
-    struct virtio_vsock_hdr *c2 = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *c2 = rig_alloc_pages(1);
     mkconn(c2, 5101, VIRTIO_VSOCK_OP_REQUEST);
     vv_desc(vr, 0, c2, sizeof(*c2), 0, 0);
     vring_raw_set_avail(vr, 1, 0);
@@ -37,10 +37,10 @@ static test_result_t test_vsock_two_conn_data(struct virtio_dev *dev,
     if (r != TEST_PASS) return r;
 
     /* RW on both connections in one batch */
-    struct virtio_vsock_hdr *d1 = vv_alloc_pages(1);
-    uint8_t *p1 = vv_alloc_pages(1);
-    struct virtio_vsock_hdr *d2 = vv_alloc_pages(1);
-    uint8_t *p2 = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *d1 = rig_alloc_pages(1);
+    uint8_t *p1 = rig_alloc_pages(1);
+    struct virtio_vsock_hdr *d2 = rig_alloc_pages(1);
+    uint8_t *p2 = rig_alloc_pages(1);
 
     mkconn(d1, 5100, VIRTIO_VSOCK_OP_RW); d1->len = 16;
     mkconn(d2, 5101, VIRTIO_VSOCK_OP_RW); d2->len = 16;

@@ -15,9 +15,9 @@ static test_result_t test_admin_three_inflight(struct virtio_dev *dev)
     vring_attach(dev, &avr, 0);
 
     for (int i = 0; i < 3; i++) {
-        struct virtio_admin_cmd_hdr *cmd = vv_alloc_pages(1);
-        uint8_t *data = vv_alloc_pages(1);
-        uint8_t *result = vv_alloc_pages(1);
+        struct virtio_admin_cmd_hdr *cmd = rig_alloc_pages(1);
+        uint8_t *data = rig_alloc_pages(1);
+        uint8_t *result = rig_alloc_pages(1);
         memset(result, 0xFF, 64);
 
         cmd->opcode = VIRTIO_ADMIN_CMD_LIST_USE;

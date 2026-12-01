@@ -14,12 +14,12 @@
 static test_result_t test_scsi_read_huge_len_past_ram(struct virtio_dev *dev,
                                                       struct vring *vr)
 {
-    uint64_t ram_top = vv_parse_ram_top();
+    uint64_t ram_top = rig_parse_ram_top();
     if (ram_top == 0)
         return TEST_SKIP;
 
-    struct virtio_scsi_cmd_req *req = vv_alloc_pages(1);
-    struct virtio_scsi_cmd_resp *resp = vv_alloc_pages(1);
+    struct virtio_scsi_cmd_req *req = rig_alloc_pages(1);
+    struct virtio_scsi_cmd_resp *resp = rig_alloc_pages(1);
 
     /* Target 0, LUN 0 in virtio-scsi LUN addressing. */
     req->lun[0] = 1;
@@ -32,7 +32,7 @@ static test_result_t test_scsi_read_huge_len_past_ram(struct virtio_dev *dev,
     resp->response = 0xFF;
 
     uint64_t data_phys;
-    if (!vv_alloc_page_near_ram_top(ram_top, &data_phys))
+    if (!rig_alloc_page_near_ram_top(ram_top, &data_phys))
         return TEST_SKIP;
 
     uint64_t overshoot = (ram_top - data_phys) + (1ULL << 30);

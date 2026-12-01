@@ -13,7 +13,7 @@
  * Regression coverage for https://github.com/microsoft/openvmm/pull/4914.
  */
 #include "villain/virtio_test.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 #include <errno.h>
 
@@ -39,7 +39,7 @@ static test_result_t wait_tx_completion(struct virtio_dev *dev,
 
     __sync_synchronize();
     uint16_t completed = (uint16_t)(vr->used->idx - before);
-    uint8_t status = vv_mmio_read8(&dev->common->device_status);
+    uint8_t status = rig_mmio_read8(&dev->common->device_status);
     if (!(status & VIRTIO_STATUS_DRIVER_OK) ||
         (status & (VIRTIO_STATUS_NEEDS_RESET | VIRTIO_STATUS_FAILED)))
         TWEDGED("device became unhealthy after notification: status=0x%02x",
@@ -61,8 +61,8 @@ static test_result_t send_notification(struct virtio_dev *dev,
                                         unsigned width, uint32_t value,
                                         int via_cfg)
 {
-    struct virtio_net_hdr_mrg *hdr = vv_alloc_pages(1);
-    uint8_t *frame = vv_alloc_pages(1);
+    struct virtio_net_hdr_mrg *hdr = rig_alloc_pages(1);
+    uint8_t *frame = rig_alloc_pages(1);
     uint16_t before = vr->used->idx;
     uint16_t head = (uint16_t)((before % (vr->size / 2)) * 2);
 
@@ -83,23 +83,23 @@ static test_result_t send_notification(struct virtio_dev *dev,
             TFAIL("PCI configuration access window did not retain selection");
     }
 
-    vv_log("%s %u bit notification value=0x%04x",
+    rig_log("%s %u bit notification value=0x%04x",
            via_cfg ? "PCI cfg" : "MMIO", width * 8, value);
-    vv_mmio_write16(&dev->common->queue_select, 0);
+    rig_mmio_write16(&dev->common->queue_select, 0);
     vring_submit(vr, head);
     if (via_cfg)
         pci_cfg_write32(target->fd, target->cap + 16, value);
     else if (width == 2)
-        vv_mmio_write16(target->address, (uint16_t)value);
+        rig_mmio_write16(target->address, (uint16_t)value);
     else
-        vv_mmio_write32(target->address, value);
+        rig_mmio_write32(target->address, value);
     __sync_synchronize();
 
     test_result_t result = wait_tx_completion(dev, vr, before, head);
     if (result != TEST_REJECT)
         return result;
 
-    vv_mmio_write16(target->address, vr->queue);
+    rig_mmio_write16(target->address, vr->queue);
     __sync_synchronize();
     result = wait_tx_completion(dev, vr, before, head);
     if (result == TEST_REJECT)
@@ -109,7 +109,7 @@ static test_result_t send_notification(struct virtio_dev *dev,
     if (width == 2 && value == vr->queue)
         TFAIL("valid %s notification was ignored",
               via_cfg ? "PCI cfg" : "MMIO");
-    vv_log("malformed notification was rejected and valid recovery succeeded");
+    rig_log("malformed notification was rejected and valid recovery succeeded");
     return TEST_REJECT;
 }
 
@@ -134,9 +134,9 @@ static test_result_t exercise_notifications(struct virtio_dev *dev,
     uint32_t notify_length = pci_cfg_read32(fd, notify_cap + 12);
     uint64_t offsets[2];
     for (uint16_t q = 0; q < 2; q++) {
-        vv_mmio_write16(&dev->common->queue_select, q);
+        rig_mmio_write16(&dev->common->queue_select, q);
         __sync_synchronize();
-        offsets[q] = (uint64_t)vv_mmio_read16(
+        offsets[q] = (uint64_t)rig_mmio_read16(
             &dev->common->queue_notify_off) * multiplier;
     }
     if (offsets[0] == offsets[1])

@@ -11,8 +11,8 @@
 static test_result_t test_net_tx_zero_data(struct virtio_dev *dev,
                                            struct vring *vr)
 {
-    struct virtio_net_hdr_mrg *hdr = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
+    struct virtio_net_hdr_mrg *hdr = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
 
     /* Header descriptor (readable) */
     vv_desc(vr, 0, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, 1);

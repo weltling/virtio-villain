@@ -13,7 +13,7 @@
 static test_result_t test_console_tx_huge(struct virtio_dev *dev,
                                           struct vring *vr)
 {
-    uint8_t *buf = vv_alloc_pages(16);
+    uint8_t *buf = rig_alloc_pages(16);
     memset(buf, 0x42, 16 * 4096);
 
     vv_desc(vr, 0, buf, 16 * 4096, 0, 0);

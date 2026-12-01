@@ -15,8 +15,8 @@
 static test_result_t test_net_tx_qinq_double_tag(struct virtio_dev *dev,
                                                  struct vring *vr)
 {
-    struct virtio_net_hdr_mrg *hdr = vv_alloc_pages(1);
-    uint8_t *frame = vv_alloc_pages(1);
+    struct virtio_net_hdr_mrg *hdr = rig_alloc_pages(1);
+    uint8_t *frame = rig_alloc_pages(1);
 
     hdr->flags = 0;
     hdr->gso_type = VIRTIO_NET_HDR_GSO_NONE;
@@ -38,7 +38,7 @@ static test_result_t test_net_tx_qinq_double_tag(struct virtio_dev *dev,
 
     uint32_t frame_len = (uint32_t)(p - frame);
 
-    uint64_t hdr_phys = vv_virt_to_phys(hdr);
+    uint64_t hdr_phys = rig_virt_to_phys(hdr);
 
     vring_raw_set_desc(vr, 0, hdr_phys, sizeof(*hdr), VRING_DESC_F_NEXT, 1);
     vv_desc(vr, 1, frame, frame_len, 0, 0);

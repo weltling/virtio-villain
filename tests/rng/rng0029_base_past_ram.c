@@ -23,7 +23,7 @@
 static test_result_t test_rng_base_past_ram(struct virtio_dev *dev,
                                             struct vring *vr)
 {
-    uint64_t ram_top = vv_parse_ram_top();
+    uint64_t ram_top = rig_parse_ram_top();
     if (ram_top == 0)
         return TEST_SKIP;
 

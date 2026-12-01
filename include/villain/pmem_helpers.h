@@ -2,7 +2,7 @@
 #ifndef VV_PMEM_HELPERS_H
 #define VV_PMEM_HELPERS_H
 
-#include "villain/pci.h"
+#include "rig/pci.h"
 #include "villain/virtio_test.h"
 
 static inline test_result_t
@@ -15,10 +15,10 @@ pmem_read_config_range(struct virtio_dev *dev, struct pmem_config *range)
     volatile struct pmem_config *cfg = dev->device_cfg;
     int stable = 0;
     for (int i = 0; i < 100; i++) {
-        uint8_t generation = vv_mmio_read8(&dev->common->config_generation);
+        uint8_t generation = rig_mmio_read8(&dev->common->config_generation);
         range->start = virtio_load64(&cfg->start);
         range->size = virtio_load64(&cfg->size);
-        if (generation == vv_mmio_read8(&dev->common->config_generation)) {
+        if (generation == rig_mmio_read8(&dev->common->config_generation)) {
             stable = 1;
             break;
         }
@@ -65,9 +65,9 @@ pmem_read_shmem_range(struct virtio_dev *dev, struct pmem_config *range)
 static inline test_result_t
 pmem_start_queue(struct virtio_dev *dev, struct vring *vr)
 {
-    vv_mmio_write16(&dev->common->queue_select, 0);
+    rig_mmio_write16(&dev->common->queue_select, 0);
     __sync_synchronize();
-    uint16_t size = vv_mmio_read16(&dev->common->queue_size);
+    uint16_t size = rig_mmio_read16(&dev->common->queue_size);
     if (size < 2)
         TSKIP("pmem queue cannot hold a FLUSH descriptor chain");
     if (size > 16)
@@ -75,8 +75,8 @@ pmem_start_queue(struct virtio_dev *dev, struct vring *vr)
     if (vring_alloc(vr, size) < 0)
         TFAIL("cannot allocate pmem queue");
     vring_attach(dev, vr, 0);
-    uint8_t status = vv_mmio_read8(&dev->common->device_status);
-    vv_mmio_write8(&dev->common->device_status,
+    uint8_t status = rig_mmio_read8(&dev->common->device_status);
+    rig_mmio_write8(&dev->common->device_status,
                    status | VIRTIO_STATUS_DRIVER_OK);
     __sync_synchronize();
     return TEST_PASS;
@@ -85,8 +85,8 @@ pmem_start_queue(struct virtio_dev *dev, struct vring *vr)
 static inline test_result_t
 pmem_flush(struct virtio_dev *dev, struct vring *vr)
 {
-    struct virtio_pmem_req *req = vv_alloc_pages(1);
-    struct virtio_pmem_resp *resp = vv_alloc_pages(1);
+    struct virtio_pmem_req *req = rig_alloc_pages(1);
+    struct virtio_pmem_resp *resp = rig_alloc_pages(1);
     uint16_t used_before = vr->used->idx;
 
     req->type = VIRTIO_PMEM_REQ_TYPE_FLUSH;

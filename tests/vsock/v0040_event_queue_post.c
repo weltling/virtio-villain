@@ -24,7 +24,7 @@ static test_result_t test_vsock_event_queue(struct virtio_dev *dev,
     vring_attach(dev, &evvr, 2);
 
     /* Post a writable buffer for events */
-    struct virtio_vsock_event *evt = vv_alloc_pages(1);
+    struct virtio_vsock_event *evt = rig_alloc_pages(1);
     memset(evt, 0xFF, sizeof(*evt));
 
     vv_desc(&evvr, 0, evt, sizeof(*evt), VRING_DESC_F_WRITE, 0);

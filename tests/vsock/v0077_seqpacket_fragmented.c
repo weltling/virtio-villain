@@ -16,7 +16,7 @@ static test_result_t test_vsock_seqpacket_frag(struct virtio_dev *dev,
         return TEST_SKIP;
 
     /* CONNECT */
-    struct virtio_vsock_hdr *conn = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *conn = rig_alloc_pages(1);
     conn->src_cid = 3; conn->dst_cid = 2;
     conn->src_port = 8000; conn->dst_port = 8000;
     conn->len = 0;
@@ -30,8 +30,8 @@ static test_result_t test_vsock_seqpacket_frag(struct virtio_dev *dev,
     if (r != TEST_PASS) return r;
 
     /* Fragment 1: no EOM */
-    struct virtio_vsock_hdr *frag1 = vv_alloc_pages(1);
-    uint8_t *p1 = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *frag1 = rig_alloc_pages(1);
+    uint8_t *p1 = rig_alloc_pages(1);
     frag1->src_cid = 3; frag1->dst_cid = 2;
     frag1->src_port = 8000; frag1->dst_port = 8000;
     frag1->len = 16;
@@ -42,8 +42,8 @@ static test_result_t test_vsock_seqpacket_frag(struct virtio_dev *dev,
     memset(p1, 'A', 16);
 
     /* Fragment 2: EOM + EOR */
-    struct virtio_vsock_hdr *frag2 = vv_alloc_pages(1);
-    uint8_t *p2 = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *frag2 = rig_alloc_pages(1);
+    uint8_t *p2 = rig_alloc_pages(1);
     frag2->src_cid = 3; frag2->dst_cid = 2;
     frag2->src_port = 8000; frag2->dst_port = 8000;
     frag2->len = 16;

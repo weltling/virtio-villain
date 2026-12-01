@@ -20,7 +20,7 @@ static test_result_t test_watchdog_keepalive_across_timeout(
     struct virtio_dev *dev, struct vring *vr)
 {
     volatile struct virtio_pci_common_cfg *cfg = dev->common;
-    uint8_t *resp = vv_alloc_pages(1);
+    uint8_t *resp = rig_alloc_pages(1);
 
     for (uint16_t i = 0; i < PING_COUNT; i++) {
         *resp = 0;

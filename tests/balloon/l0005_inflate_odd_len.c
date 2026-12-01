@@ -12,8 +12,8 @@
 static test_result_t test_balloon_inflate_odd_len(struct virtio_dev *dev,
                                                   struct vring *vr)
 {
-    uint32_t *pfns = vv_alloc_pages(1);
-    uint64_t base = vv_virt_to_phys(vv_alloc_pages(1));
+    uint32_t *pfns = rig_alloc_pages(1);
+    uint64_t base = rig_virt_to_phys(rig_alloc_pages(1));
     pfns[0] = (uint32_t)(base >> VIRTIO_BALLOON_PFN_SHIFT);
 
     /* 5 bytes instead of 4 — not aligned to PFN entry size */

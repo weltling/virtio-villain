@@ -21,7 +21,7 @@ static test_result_t test_fs_forget_unknown(struct virtio_dev *dev,
                                             struct vring *vr)
 {
     /* Phase 1: FUSE_INIT on requestq (vr = queue 1) */
-    uint8_t *init_page = vv_alloc_pages(1);
+    uint8_t *init_page = rig_alloc_pages(1);
 
     struct fuse_in_header *ihdr = (struct fuse_in_header *)init_page;
     struct fuse_init_in *init =
@@ -34,7 +34,7 @@ static test_result_t test_fs_forget_unknown(struct virtio_dev *dev,
     init->minor  = 31;
     init->max_readahead = 4096;
 
-    uint64_t init_phys = vv_virt_to_phys(init_page);
+    uint64_t init_phys = rig_virt_to_phys(init_page);
 
     vring_raw_set_desc(vr, 0, init_phys, ihdr->len,
                        VRING_DESC_F_NEXT, 1);
@@ -52,7 +52,7 @@ static test_result_t test_fs_forget_unknown(struct virtio_dev *dev,
     vring_alloc(&hiprio, 16);
     vring_attach(dev, &hiprio, 0);
 
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
 
     struct fuse_in_header *hdr = (struct fuse_in_header *)page;
     struct fuse_forget_in *forget =

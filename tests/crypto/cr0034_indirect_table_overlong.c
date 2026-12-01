@@ -28,9 +28,9 @@ static test_result_t test_crypto_indirect_overlong(struct virtio_dev *dev,
     if (!virtio_pci_feature_offered(dev, VIRTIO_F_INDIRECT_DESC))
         return TEST_SKIP;
 
-    struct virtio_crypto_op_data_req *dreq = vv_alloc_pages(1);
-    uint8_t *buf = vv_alloc_pages(1);
-    struct vring_desc *table = vv_alloc_pages(1);
+    struct virtio_crypto_op_data_req *dreq = rig_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
+    struct vring_desc *table = rig_alloc_pages(1);
 
     dreq->header.opcode = VIRTIO_CRYPTO_CIPHER_ENCRYPT;
     dreq->header.algo = VIRTIO_CRYPTO_CIPHER_AES_CBC;
@@ -43,7 +43,7 @@ static test_result_t test_crypto_indirect_overlong(struct virtio_dev *dev,
     /* Build an oversized indirect table chained 0 -> 1 -> ... -> N-1. */
     memset(table, 0, INDIRECT_OVERLONG_ENTRIES * sizeof(*table));
     for (int i = 0; i < INDIRECT_OVERLONG_ENTRIES; i++) {
-        table[i].addr = i == 0 ? vv_virt_to_phys(dreq) : vv_virt_to_phys(buf);
+        table[i].addr = i == 0 ? rig_virt_to_phys(dreq) : rig_virt_to_phys(buf);
         table[i].len = i == 0 ? sizeof(*dreq) : 64;
         int last = i == INDIRECT_OVERLONG_ENTRIES - 1;
         table[i].flags = last ? 0 : VRING_DESC_F_NEXT;

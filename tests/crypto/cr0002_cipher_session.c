@@ -28,9 +28,9 @@ static test_result_t test_crypto_cipher_session(struct virtio_dev *dev,
     if (!(cfg->cipher_algo_l & (1u << VIRTIO_CRYPTO_CIPHER_AES_CBC)))
         return TEST_SKIP;
 
-    struct virtio_crypto_op_ctrl_req *req = vv_alloc_pages(1);
-    uint8_t *key = vv_alloc_pages(1);
-    struct virtio_crypto_session_input *sin = vv_alloc_pages(1);
+    struct virtio_crypto_op_ctrl_req *req = rig_alloc_pages(1);
+    uint8_t *key = rig_alloc_pages(1);
+    struct virtio_crypto_session_input *sin = rig_alloc_pages(1);
 
     /* Create an AES-CBC encrypt session with a 16 byte key. */
     req->header.opcode = VIRTIO_CRYPTO_CIPHER_CREATE_SESSION;

@@ -13,7 +13,7 @@
 static test_result_t test_fs_hiprio_interrupt(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
     struct fuse_in_header_min *hdr = (struct fuse_in_header_min *)page;
     struct fuse_interrupt_in *intr =
         (struct fuse_interrupt_in *)(page + sizeof(*hdr));

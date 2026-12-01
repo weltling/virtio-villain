@@ -15,7 +15,7 @@ static test_result_t test_fs_statfs_root(struct virtio_dev *dev,
                                          struct vring *vr)
 {
     /* Phase 1: FUSE_INIT */
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
 
     struct fuse_in_header *hdr = (struct fuse_in_header *)page;
     struct fuse_init_in *init = (struct fuse_init_in *)(page + sizeof(*hdr));
@@ -27,7 +27,7 @@ static test_result_t test_fs_statfs_root(struct virtio_dev *dev,
     init->minor = 31;
     init->max_readahead = 4096;
 
-    uint64_t phys = vv_virt_to_phys(page);
+    uint64_t phys = rig_virt_to_phys(page);
 
     vring_raw_set_desc(vr, 0, phys, hdr->len, VRING_DESC_F_NEXT, 1);
     vring_raw_set_desc(vr, 1, phys + 256, 256, VRING_DESC_F_WRITE, 0);
@@ -36,7 +36,7 @@ static test_result_t test_fs_statfs_root(struct virtio_dev *dev,
         return r;
 
     /* Phase 2: FUSE_STATFS on root, no request body. */
-    uint8_t *page2 = vv_alloc_pages(1);
+    uint8_t *page2 = rig_alloc_pages(1);
 
     struct fuse_in_header *shdr = (struct fuse_in_header *)page2;
     shdr->len    = sizeof(*shdr);
@@ -44,7 +44,7 @@ static test_result_t test_fs_statfs_root(struct virtio_dev *dev,
     shdr->unique = 200;
     shdr->nodeid = 1; /* root inode */
 
-    uint64_t phys2 = vv_virt_to_phys(page2);
+    uint64_t phys2 = rig_virt_to_phys(page2);
     uint8_t *resp = page2 + 256;
 
     vring_raw_set_desc(vr, 2, phys2, shdr->len, VRING_DESC_F_NEXT, 3);

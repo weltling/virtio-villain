@@ -24,7 +24,7 @@ static test_result_t test_net_mrg_rxbuf_overflow(struct virtio_dev *dev,
      * Post a single tiny RX buffer (64 bytes) on queue 0.
      * This is far too small for a full frame with mergeable headers.
      */
-    uint8_t *rxbuf = vv_alloc_pages(1);
+    uint8_t *rxbuf = rig_alloc_pages(1);
     vv_desc(vr, 0, rxbuf, 64, VRING_DESC_F_WRITE, 0);
     vring_submit(vr, 0);
     __sync_synchronize();
@@ -36,8 +36,8 @@ static test_result_t test_net_mrg_rxbuf_overflow(struct virtio_dev *dev,
     vring_attach(dev, &txvr, 1);
 
     /* Send a TX frame larger than our RX buffer */
-    struct virtio_net_hdr_mrg *txhdr = vv_alloc_pages(1);
-    uint8_t *frame = vv_alloc_pages(1);
+    struct virtio_net_hdr_mrg *txhdr = rig_alloc_pages(1);
+    uint8_t *frame = rig_alloc_pages(1);
 
     memset(frame, 0xFF, 6);       /* dst broadcast */
     memset(frame + 6, 0x02, 6);   /* src */

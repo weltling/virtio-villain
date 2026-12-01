@@ -46,7 +46,7 @@ static test_result_t test_pci_non_pow2_queue_size(struct virtio_dev *dev)
     virtio_pci_reset(dev);
 
     if (virtio_pci_init(dev) < 0) {
-        vv_log("non-power-of-two queue_size (7) made device unresponsive");
+        rig_log("non-power-of-two queue_size (7) made device unresponsive");
         TFAIL("!(dev->common->device_status & VIRTIO_STATUS_FEATURES_OK)");
     }
 

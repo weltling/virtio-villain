@@ -60,8 +60,8 @@ static test_result_t test_blk_recover_after_bad(struct virtio_dev *dev,
 
     /* Phase 4: valid read */
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *st = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *st = rig_alloc_pages(1);
     *st = 0xFF;
     vv_desc(&nv, 0, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, 1);
     vv_desc(&nv, 1, data, 512, VRING_DESC_F_NEXT | VRING_DESC_F_WRITE, 2);

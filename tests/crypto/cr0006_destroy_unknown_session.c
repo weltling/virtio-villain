@@ -24,8 +24,8 @@ static test_result_t test_crypto_destroy_unknown(struct virtio_dev *dev)
     vring_alloc(&cvr, 16);
     vring_attach(dev, &cvr, (uint16_t)cfg->max_dataqueues);
 
-    struct virtio_crypto_op_ctrl_req *req = vv_alloc_pages(1);
-    struct virtio_crypto_inhdr *inhdr = vv_alloc_pages(1);
+    struct virtio_crypto_op_ctrl_req *req = rig_alloc_pages(1);
+    struct virtio_crypto_inhdr *inhdr = rig_alloc_pages(1);
     req->header.opcode = VIRTIO_CRYPTO_CIPHER_DESTROY_SESSION;
     req->u.destroy.session_id = 0xdeadbeefcafef00dULL;
     inhdr->status = 0xFF;

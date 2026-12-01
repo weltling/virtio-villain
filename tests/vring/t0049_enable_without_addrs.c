@@ -41,7 +41,7 @@ static test_result_t test_enable_without_addrs(struct virtio_dev *dev)
     virtio_pci_reset(dev);
 
     if (virtio_pci_init(dev) < 0) {
-        vv_log("enable without addresses made device unresponsive");
+        rig_log("enable without addresses made device unresponsive");
         TFAIL("!(dev->common->device_status & VIRTIO_STATUS_FEATURES_OK)");
     }
 

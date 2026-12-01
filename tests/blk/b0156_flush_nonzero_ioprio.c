@@ -12,7 +12,7 @@ static test_result_t test_blk_flush_nonzero_ioprio(struct virtio_dev *dev,
                                                    struct vring *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_FLUSH, 0);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     hdr->ioprio = 0xCAFEBABE;
     *status = 0xFF;

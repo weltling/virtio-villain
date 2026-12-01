@@ -24,8 +24,8 @@ static test_result_t test(struct virtio_dev *dev, struct vring *vr)
     if (vring_alloc(&cq, 16) < 0) return TEST_SKIP;
     vring_attach(dev, &cq, 2);
 
-    struct virtio_console_control *open_msg  = vv_alloc_pages(1);
-    struct virtio_console_control *close_msg = vv_alloc_pages(1);
+    struct virtio_console_control *open_msg  = rig_alloc_pages(1);
+    struct virtio_console_control *close_msg = rig_alloc_pages(1);
     open_msg->id  = 0; open_msg->event  = VIRTIO_CONSOLE_PORT_OPEN; open_msg->value  = 1;
     close_msg->id = 0; close_msg->event = VIRTIO_CONSOLE_PORT_OPEN; close_msg->value = 0;
 

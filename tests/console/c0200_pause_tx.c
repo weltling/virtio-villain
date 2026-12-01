@@ -12,9 +12,9 @@
 static test_result_t do_tx(struct virtio_dev *dev, struct vring *vr,
                            const char *msg, size_t mlen)
 {
-    char *buf = (char *)vv_alloc_pages(1);
+    char *buf = (char *)rig_alloc_pages(1);
     memcpy(buf, msg, mlen);
-    uint64_t buf_phys = vv_virt_to_phys(buf);
+    uint64_t buf_phys = rig_virt_to_phys(buf);
     uint16_t idx = vr->avail->idx;
     vring_raw_set_desc(vr, idx % vr->size, buf_phys, (uint32_t)mlen, 0, 0);
     vring_raw_set_avail(vr, idx % vr->size, idx % vr->size);
@@ -37,7 +37,7 @@ REGISTER_TEST_Q(C0200, VIRTIO_PCI_DEVICE_CONSOLE, test_console_pause_tx,
 static test_result_t do_tx_mmio(struct virtio_mmio_dev *dev,
                                struct vring *ring, const char *message)
 {
-    char *buffer = vv_alloc_pages(1);
+    char *buffer = rig_alloc_pages(1);
     size_t length = strlen(message);
     memcpy(buffer, message, length);
     vv_desc(ring, 0, buffer, length, 0, 0);

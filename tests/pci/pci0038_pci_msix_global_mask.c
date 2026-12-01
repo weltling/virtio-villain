@@ -7,7 +7,7 @@
  * then clear it. Verify device survives and interrupts resume.
  */
 #include "villain/virtio_test.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 #define MSIX_MSGCTRL_FMASK 0x4000  /* Function Mask bit (bit 14) */
 

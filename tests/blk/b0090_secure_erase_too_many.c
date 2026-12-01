@@ -14,8 +14,8 @@ static test_result_t test_blk_secure_erase_too_many(struct virtio_dev *dev,
                                                     struct vring *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_SECURE_ERASE, 0);
-    struct virtio_blk_discard_write_zeroes *segs = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    struct virtio_blk_discard_write_zeroes *segs = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     /* Fill 256 segments (4096 bytes = 1 page) */
     for (int i = 0; i < 256; i++) {

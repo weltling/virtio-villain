@@ -10,8 +10,8 @@
 static test_result_t test_mem_unaligned(struct virtio_dev *dev,
                                         struct vring *vr)
 {
-    struct virtio_mem_req *req = vv_alloc_pages(1);
-    struct virtio_mem_resp *resp = vv_alloc_pages(1);
+    struct virtio_mem_req *req = rig_alloc_pages(1);
+    struct virtio_mem_resp *resp = rig_alloc_pages(1);
     req->type = VIRTIO_MEM_REQ_PLUG;
     req->addr = *(volatile uint64_t *)((uint8_t *)dev->device_cfg + 16) + 1;
     req->nb_blocks = 1;

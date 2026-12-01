@@ -12,9 +12,9 @@
 static test_result_t test_pmem_short_resp(struct virtio_dev *dev,
                                           struct vring *vr)
 {
-    struct virtio_pmem_req *req = vv_alloc_pages(1);
+    struct virtio_pmem_req *req = rig_alloc_pages(1);
     req->type = VIRTIO_PMEM_REQ_TYPE_FLUSH;
-    void *r = vv_alloc_pages(1);
+    void *r = rig_alloc_pages(1);
 
     vv_desc(vr, 0, req, sizeof(*req), VRING_DESC_F_NEXT, 1);
     vv_desc(vr, 1, r, 1, VRING_DESC_F_WRITE, 0);

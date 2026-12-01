@@ -13,14 +13,14 @@
 static test_result_t test_iommu_detach_none(struct virtio_dev *dev,
                                             struct vring *vr)
 {
-    struct virtio_iommu_req_detach *req = vv_alloc_pages(1);
+    struct virtio_iommu_req_detach *req = rig_alloc_pages(1);
 
     req->head.type = VIRTIO_IOMMU_T_DETACH;
     req->domain = 9999;
     req->endpoint = 0x0008;
     req->tail.status = 0xFF;
 
-    uint64_t base = vv_virt_to_phys(req);
+    uint64_t base = rig_virt_to_phys(req);
     size_t in_len = (size_t)((uint8_t *)&req->tail - (uint8_t *)req);
 
     vring_raw_set_desc(vr, 0, base, (uint32_t)in_len,

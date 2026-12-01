@@ -12,35 +12,35 @@ static test_result_t test_packed_duplicate_id(struct virtio_dev *dev,
                                               struct vring_packed *vr)
 {
     struct virtio_blk_outhdr *hdr1 = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data1 = vv_alloc_pages(1);
-    uint8_t *status1 = vv_alloc_pages(1);
+    uint8_t *data1 = rig_alloc_pages(1);
+    uint8_t *status1 = rig_alloc_pages(1);
     struct virtio_blk_outhdr *hdr2 = blk_hdr(VIRTIO_BLK_T_IN, 1);
-    uint8_t *data2 = vv_alloc_pages(1);
-    uint8_t *status2 = vv_alloc_pages(1);
+    uint8_t *data2 = rig_alloc_pages(1);
+    uint8_t *status2 = rig_alloc_pages(1);
 
     *status1 = 0xFF;
 
     *status2 = 0xFF;
 
     /* Chain 1: descs 0-2 with id=0 */
-    vring_packed_set_desc(vr, 0, vv_virt_to_phys(hdr1), sizeof(*hdr1), 0,
+    vring_packed_set_desc(vr, 0, rig_virt_to_phys(hdr1), sizeof(*hdr1), 0,
                           VRING_PACKED_DESC_F_NEXT);
     vring_packed_advance(vr);
-    vring_packed_set_desc(vr, 1, vv_virt_to_phys(data1), 512, 0,
+    vring_packed_set_desc(vr, 1, rig_virt_to_phys(data1), 512, 0,
                           VRING_PACKED_DESC_F_NEXT | VRING_PACKED_DESC_F_WRITE);
     vring_packed_advance(vr);
-    vring_packed_set_desc(vr, 2, vv_virt_to_phys(status1), 1, 0,
+    vring_packed_set_desc(vr, 2, rig_virt_to_phys(status1), 1, 0,
                           VRING_PACKED_DESC_F_WRITE);
     vring_packed_advance(vr);
 
     /* Chain 2: descs 3-5 with SAME id=0 (duplicate!) */
-    vring_packed_set_desc(vr, 3, vv_virt_to_phys(hdr2), sizeof(*hdr2), 0,
+    vring_packed_set_desc(vr, 3, rig_virt_to_phys(hdr2), sizeof(*hdr2), 0,
                           VRING_PACKED_DESC_F_NEXT);
     vring_packed_advance(vr);
-    vring_packed_set_desc(vr, 4, vv_virt_to_phys(data2), 512, 0,
+    vring_packed_set_desc(vr, 4, rig_virt_to_phys(data2), 512, 0,
                           VRING_PACKED_DESC_F_NEXT | VRING_PACKED_DESC_F_WRITE);
     vring_packed_advance(vr);
-    vring_packed_set_desc(vr, 5, vv_virt_to_phys(status2), 1, 0,
+    vring_packed_set_desc(vr, 5, rig_virt_to_phys(status2), 1, 0,
                           VRING_PACKED_DESC_F_WRITE);
     vring_packed_advance(vr);
 

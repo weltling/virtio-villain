@@ -11,17 +11,17 @@
 static test_result_t test_iommu_unmap_ok(struct virtio_dev *dev,
                                          struct vring *vr)
 {
-    struct virtio_iommu_req_attach *a = vv_alloc_pages(1);
-    struct virtio_iommu_req_map *m = vv_alloc_pages(1);
-    struct virtio_iommu_req_unmap *u = vv_alloc_pages(1);
+    struct virtio_iommu_req_attach *a = rig_alloc_pages(1);
+    struct virtio_iommu_req_map *m = rig_alloc_pages(1);
+    struct virtio_iommu_req_unmap *u = rig_alloc_pages(1);
 
     a->head.type = VIRTIO_IOMMU_T_ATTACH;
     a->domain = 40; a->endpoint = 0; a->tail.status = 0xFF;
 
-    void *backing = vv_alloc_pages(1);
+    void *backing = rig_alloc_pages(1);
     m->head.type = VIRTIO_IOMMU_T_MAP;
     m->domain = 40; m->virt_start = 0xD0000; m->virt_end = 0xD0FFF;
-    m->phys_start = vv_virt_to_phys(backing);
+    m->phys_start = rig_virt_to_phys(backing);
     m->flags = VIRTIO_IOMMU_MAP_F_READ | VIRTIO_IOMMU_MAP_F_WRITE;
     m->tail.status = 0xFF;
 

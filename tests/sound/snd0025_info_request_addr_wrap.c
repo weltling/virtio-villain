@@ -4,7 +4,7 @@
 static test_result_t test_info_request_addr_wrap(struct virtio_dev *dev,
                                                  struct vring *vr)
 {
-    uint8_t *resp = vv_alloc_pages(1);
+    uint8_t *resp = rig_alloc_pages(1);
     memset(resp, 0xff, sizeof(struct virtio_snd_hdr));
 
     vring_raw_set_desc(vr, 0, 0xfffffffffffff000ULL, 0x2000,

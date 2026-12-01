@@ -7,7 +7,7 @@
  * Exercise the MSI-X table directly through the BAR mapping.
  */
 #include "villain/virtio_test.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 /* MSI-X table entry layout */
 static test_result_t test_pci_msix_table_write(struct virtio_dev *dev)

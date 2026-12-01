@@ -31,8 +31,8 @@ static test_result_t test_mq_no_ctrl_config(struct virtio_dev *dev)
     vring_alloc(&txvr, 16);
     vring_attach(dev, &txvr, tx_q);
 
-    struct virtio_net_hdr *hdr = vv_alloc_pages(1);
-    uint8_t *frame = vv_alloc_pages(1);
+    struct virtio_net_hdr *hdr = rig_alloc_pages(1);
+    uint8_t *frame = rig_alloc_pages(1);
 
     memset(frame, 0xFF, 6);
     memset(frame + 6, 0x02, 6);

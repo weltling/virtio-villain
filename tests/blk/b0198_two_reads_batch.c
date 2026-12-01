@@ -10,12 +10,12 @@
 static test_result_t test_blk_two_reads(struct virtio_dev *dev,
                                         struct vring *vr)
 {
-    struct virtio_blk_outhdr *h1 = vv_alloc_pages(1);
-    uint8_t *d1 = vv_alloc_pages(1);
-    uint8_t *s1 = vv_alloc_pages(1);
-    struct virtio_blk_outhdr *h2 = vv_alloc_pages(1);
-    uint8_t *d2 = vv_alloc_pages(1);
-    uint8_t *s2 = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *h1 = rig_alloc_pages(1);
+    uint8_t *d1 = rig_alloc_pages(1);
+    uint8_t *s1 = rig_alloc_pages(1);
+    struct virtio_blk_outhdr *h2 = rig_alloc_pages(1);
+    uint8_t *d2 = rig_alloc_pages(1);
+    uint8_t *s2 = rig_alloc_pages(1);
 
     h1->type = VIRTIO_BLK_T_IN; h1->ioprio = 0; h1->sector = 0;
     h2->type = VIRTIO_BLK_T_IN; h2->ioprio = 0; h2->sector = 1;

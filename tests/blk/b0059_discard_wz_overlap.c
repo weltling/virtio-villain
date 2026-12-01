@@ -31,8 +31,8 @@ static test_result_t test_blk_discard_wz_overlap(struct virtio_dev *dev,
 
     /* DISCARD on queue 0 */
     struct virtio_blk_outhdr *hdr0 = blk_hdr(VIRTIO_BLK_T_DISCARD, 0);
-    struct virtio_blk_discard_write_zeroes *seg0 = vv_alloc_pages(1);
-    uint8_t *st0 = vv_alloc_pages(1);
+    struct virtio_blk_discard_write_zeroes *seg0 = rig_alloc_pages(1);
+    uint8_t *st0 = rig_alloc_pages(1);
 
     seg0->sector = 0;
     seg0->num_sectors = 8;
@@ -46,8 +46,8 @@ static test_result_t test_blk_discard_wz_overlap(struct virtio_dev *dev,
 
     /* WRITE_ZEROES on queue 1 - same sector range */
     struct virtio_blk_outhdr *hdr1 = blk_hdr(VIRTIO_BLK_T_WRITE_ZEROES, 0);
-    struct virtio_blk_discard_write_zeroes *seg1 = vv_alloc_pages(1);
-    uint8_t *st1 = vv_alloc_pages(1);
+    struct virtio_blk_discard_write_zeroes *seg1 = rig_alloc_pages(1);
+    uint8_t *st1 = rig_alloc_pages(1);
 
     seg1->sector = 0;
     seg1->num_sectors = 8;

@@ -18,7 +18,7 @@ static test_result_t test_packed_indirect_entry_wrap(struct virtio_dev *dev,
                                                      struct vring_packed *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 
@@ -26,8 +26,8 @@ static test_result_t test_packed_indirect_entry_wrap(struct virtio_dev *dev,
      * Indirect table: header valid, data entry wraps past 2^64
      * (base 2^64 - 4096, len 0x2000 -> end 0x1000), status valid.
      */
-    struct vring_packed_desc *indirect = vv_alloc_pages(1);
-    indirect[0].addr = vv_virt_to_phys(hdr);
+    struct vring_packed_desc *indirect = rig_alloc_pages(1);
+    indirect[0].addr = rig_virt_to_phys(hdr);
     indirect[0].len = sizeof(*hdr);
     indirect[0].id = 0;
     indirect[0].flags = VRING_PACKED_DESC_F_NEXT;
@@ -35,12 +35,12 @@ static test_result_t test_packed_indirect_entry_wrap(struct virtio_dev *dev,
     indirect[1].len = 0x2000;
     indirect[1].id = 0;
     indirect[1].flags = VRING_PACKED_DESC_F_NEXT | VRING_PACKED_DESC_F_WRITE;
-    indirect[2].addr = vv_virt_to_phys(status);
+    indirect[2].addr = rig_virt_to_phys(status);
     indirect[2].len = 1;
     indirect[2].id = 0;
     indirect[2].flags = VRING_PACKED_DESC_F_WRITE;
 
-    vring_packed_set_desc(vr, 0, vv_virt_to_phys(indirect),
+    vring_packed_set_desc(vr, 0, rig_virt_to_phys(indirect),
                           3 * sizeof(struct vring_packed_desc), 0,
                           VRING_PACKED_DESC_F_INDIRECT);
 

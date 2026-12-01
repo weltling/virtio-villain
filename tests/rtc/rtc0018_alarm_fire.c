@@ -55,7 +55,7 @@ static test_result_t test_rtc_alarm_fire(struct virtio_dev *dev)
     __sync_synchronize();
 
     /* Post writable buffer on alarmq */
-    struct rtc_notif_alarm *notif = vv_alloc_pages(1);
+    struct rtc_notif_alarm *notif = rig_alloc_pages(1);
     vv_desc(&aq, 0, notif, sizeof(*notif), VRING_DESC_F_WRITE, 0);
     vring_raw_set_avail(&aq, 0, 0);
     vring_raw_set_avail_idx(&aq, 1);
@@ -63,8 +63,8 @@ static test_result_t test_rtc_alarm_fire(struct virtio_dev *dev)
     virtio_pci_kick(dev, 1);
 
     /* Build SET_ALARM on requestq */
-    struct rtc_req_set_alarm_nested *req = vv_alloc_pages(1);
-    struct rtc_resp_head *resp = vv_alloc_pages(1);
+    struct rtc_req_set_alarm_nested *req = rig_alloc_pages(1);
+    struct rtc_resp_head *resp = rig_alloc_pages(1);
     memset(resp, 0xFF, sizeof(*resp));
     req->head.msg_type = VIRTIO_RTC_REQ_SET_ALARM;
     req->alarm_time = 0;

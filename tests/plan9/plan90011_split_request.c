@@ -17,17 +17,17 @@ static test_result_t test(struct virtio_dev *dev, struct vring *vr)
 
     struct plan9_chain_desc descs[] = {
         {
-            .addr = vv_virt_to_phys(request),
+            .addr = rig_virt_to_phys(request),
             .len = 5,
             .flags = 0,
         },
         {
-            .addr = vv_virt_to_phys((uint8_t *)request + 5),
+            .addr = rig_virt_to_phys((uint8_t *)request + 5),
             .len = sizeof(*request) - 5,
             .flags = 0,
         },
         {
-            .addr = vv_virt_to_phys(response),
+            .addr = rig_virt_to_phys(response),
             .len = PLAN9_RESPONSE_SIZE,
             .flags = VRING_DESC_F_WRITE,
         },

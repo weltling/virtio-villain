@@ -18,8 +18,8 @@ static test_result_t test_net_tx_broadcast(struct virtio_dev *dev)
     vring_alloc(&txvr, 16);
     vring_attach(dev, &txvr, 1);
 
-    struct virtio_net_hdr *hdr = vv_alloc_pages(1);
-    uint8_t *frame = vv_alloc_pages(1);
+    struct virtio_net_hdr *hdr = rig_alloc_pages(1);
+    uint8_t *frame = rig_alloc_pages(1);
 
     hdr->gso_type = VIRTIO_NET_HDR_GSO_NONE;
 

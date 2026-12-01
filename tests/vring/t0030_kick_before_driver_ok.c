@@ -48,7 +48,7 @@ static test_result_t test_kick_before_driver_ok(struct virtio_dev *dev)
     virtio_pci_reset(dev);
 
     if (virtio_pci_init(dev) < 0) {
-        vv_log("device did not accept FEATURES_OK after kick-before-ready");
+        rig_log("device did not accept FEATURES_OK after kick-before-ready");
         TFAIL("!(dev->common->device_status & VIRTIO_STATUS_FEATURES_OK)");
     }
 

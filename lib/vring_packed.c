@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "villain/vring_packed.h"
-#include "villain/util.h"
+#include "rig/util.h"
 
 #include <string.h>
 #include <unistd.h>
@@ -16,16 +16,16 @@ int vring_packed_alloc(struct vring_packed *vr, uint16_t size)
     /* Descriptor ring: size * 16 bytes, page-aligned */
     size_t desc_pages = (size * sizeof(struct vring_packed_desc) +
                          PAGE_SIZE - 1) / PAGE_SIZE;
-    vr->desc = vv_alloc_pages(desc_pages ? desc_pages : 1);
-    vr->desc_phys = vv_virt_to_phys(vr->desc);
+    vr->desc = rig_alloc_pages(desc_pages ? desc_pages : 1);
+    vr->desc_phys = rig_virt_to_phys(vr->desc);
 
     /* Driver event suppression (4 bytes, page-aligned) */
-    vr->driver_event = vv_alloc_pages(1);
-    vr->driver_event_phys = vv_virt_to_phys(vr->driver_event);
+    vr->driver_event = rig_alloc_pages(1);
+    vr->driver_event_phys = rig_virt_to_phys(vr->driver_event);
 
     /* Device event suppression (4 bytes, page-aligned) */
-    vr->device_event = vv_alloc_pages(1);
-    vr->device_event_phys = vv_virt_to_phys(vr->device_event);
+    vr->device_event = rig_alloc_pages(1);
+    vr->device_event_phys = rig_virt_to_phys(vr->device_event);
 
     return 0;
 }

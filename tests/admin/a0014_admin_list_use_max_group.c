@@ -14,9 +14,9 @@ static test_result_t test_admin_list_use_max_group(struct virtio_dev *dev)
     vring_alloc(&avr, 16);
     vring_attach(dev, &avr, 0);
 
-    struct virtio_admin_cmd_hdr *cmd = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *result = vv_alloc_pages(1);
+    struct virtio_admin_cmd_hdr *cmd = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *result = rig_alloc_pages(1);
 
     cmd->opcode = VIRTIO_ADMIN_CMD_LIST_USE;
     cmd->group_type = 0x7FFF; /* high valid-ish value */

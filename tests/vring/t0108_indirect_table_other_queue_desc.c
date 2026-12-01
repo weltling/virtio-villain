@@ -24,8 +24,8 @@ static test_result_t test_indirect_table_other_queue_desc(struct virtio_dev *dev
     vring_attach(dev, &vr2, 1);
 
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 
@@ -36,17 +36,17 @@ static test_result_t test_indirect_table_other_queue_desc(struct virtio_dev *dev
      */
     struct vring_desc *indirect = vr2.desc;
 
-    indirect[0].addr = vv_virt_to_phys(hdr);
+    indirect[0].addr = rig_virt_to_phys(hdr);
     indirect[0].len = sizeof(*hdr);
     indirect[0].flags = VRING_DESC_F_NEXT;
     indirect[0].next = 1;
 
-    indirect[1].addr = vv_virt_to_phys(data);
+    indirect[1].addr = rig_virt_to_phys(data);
     indirect[1].len = 512;
     indirect[1].flags = VRING_DESC_F_NEXT | VRING_DESC_F_WRITE;
     indirect[1].next = 2;
 
-    indirect[2].addr = vv_virt_to_phys(status);
+    indirect[2].addr = rig_virt_to_phys(status);
     indirect[2].len = 1;
     indirect[2].flags = VRING_DESC_F_WRITE;
     indirect[2].next = 0;

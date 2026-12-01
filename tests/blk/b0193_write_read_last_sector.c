@@ -20,9 +20,9 @@ static test_result_t test_blk_last_sector_rw(struct virtio_dev *dev,
     if (cap < 2) return TEST_SKIP;
     uint64_t last = cap - 1;
 
-    struct virtio_blk_outhdr *hdr = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *st = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *hdr = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *st = rig_alloc_pages(1);
 
     /* Write */
     hdr->type = VIRTIO_BLK_T_OUT; hdr->ioprio = 0; hdr->sector = last;

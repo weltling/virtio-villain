@@ -25,7 +25,7 @@ static test_result_t test(struct virtio_dev *dev, struct vring *vr)
     uint32_t bad = c->domain_range.end + 1;
     if (bad < c->domain_range.end) return TEST_SKIP;
 
-    struct virtio_iommu_req_attach *a = vv_alloc_pages(1);
+    struct virtio_iommu_req_attach *a = rig_alloc_pages(1);
     a->head.type = VIRTIO_IOMMU_T_ATTACH;
     a->domain = bad;
     a->endpoint = 0;

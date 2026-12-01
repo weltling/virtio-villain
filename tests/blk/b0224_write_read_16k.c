@@ -14,10 +14,10 @@ static test_result_t test_blk_16k(struct virtio_dev *dev, struct vring *vr)
         (volatile struct virtio_blk_config_head *)dev->device_cfg;
     if (!bcfg || bcfg->capacity < 32) return TEST_SKIP;
 
-    struct virtio_blk_outhdr *hdr = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *hdr = rig_alloc_pages(1);
     uint8_t *pg[4];
-    for (int k = 0; k < 4; k++) pg[k] = vv_alloc_pages(1);
-    uint8_t *st = vv_alloc_pages(1);
+    for (int k = 0; k < 4; k++) pg[k] = rig_alloc_pages(1);
+    uint8_t *st = rig_alloc_pages(1);
 
     /* Fill each page with a continuous pattern */
     for (int k = 0; k < 4; k++)

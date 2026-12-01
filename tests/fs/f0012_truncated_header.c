@@ -11,10 +11,10 @@
 static test_result_t test_fs_truncated_header(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
 
     /* Only provide 4 bytes of readable data */
-    uint64_t phys = vv_virt_to_phys(page);
+    uint64_t phys = rig_virt_to_phys(page);
 
     vring_raw_set_desc(vr, 0, phys, 4, VRING_DESC_F_NEXT, 1);
     vring_raw_set_desc(vr, 1, phys + 256, 256,

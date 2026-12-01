@@ -12,7 +12,7 @@
 static test_result_t test_iommu_attach_verify(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    struct virtio_iommu_req_attach *a = vv_alloc_pages(1);
+    struct virtio_iommu_req_attach *a = rig_alloc_pages(1);
 
     a->head.type = VIRTIO_IOMMU_T_ATTACH;
     a->domain = 50;

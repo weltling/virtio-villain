@@ -12,8 +12,8 @@ static test_result_t test_blk_write_then_flush(struct virtio_dev *dev,
                                                struct vring *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_OUT, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     /* First: write one sector */
     memset(data, 0xAB, 512);
@@ -27,7 +27,7 @@ static test_result_t test_blk_write_then_flush(struct virtio_dev *dev,
 
     /* Second: flush */
     struct virtio_blk_outhdr *flush_hdr = blk_hdr(VIRTIO_BLK_T_FLUSH, 0);
-    uint8_t *flush_status = vv_alloc_pages(1);
+    uint8_t *flush_status = rig_alloc_pages(1);
 
     *flush_status = 0xFF;
 

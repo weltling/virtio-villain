@@ -11,10 +11,10 @@
 static test_result_t test_net_tx_batch(struct virtio_dev *dev,
                                        struct vring *vr)
 {
-    struct virtio_net_hdr *h1 = vv_alloc_pages(1);
-    uint8_t *f1 = vv_alloc_pages(1);
-    struct virtio_net_hdr *h2 = vv_alloc_pages(1);
-    uint8_t *f2 = vv_alloc_pages(1);
+    struct virtio_net_hdr *h1 = rig_alloc_pages(1);
+    uint8_t *f1 = rig_alloc_pages(1);
+    struct virtio_net_hdr *h2 = rig_alloc_pages(1);
+    uint8_t *f2 = rig_alloc_pages(1);
 
     /* Frame 1 */
     h1->flags = 0; h1->gso_type = VIRTIO_NET_HDR_GSO_NONE;

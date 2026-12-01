@@ -15,20 +15,20 @@
 static test_result_t test_iommu_probe_huge_len_past_ram(struct virtio_dev *dev,
                                                         struct vring *vr)
 {
-    uint64_t ram_top = vv_parse_ram_top();
+    uint64_t ram_top = rig_parse_ram_top();
     if (ram_top == 0)
         return TEST_SKIP;
 
-    struct virtio_iommu_req_probe *req = vv_alloc_pages(1);
+    struct virtio_iommu_req_probe *req = rig_alloc_pages(1);
 
     req->head.type   = VIRTIO_IOMMU_T_PROBE;
     req->endpoint    = 0;
     req->tail.status = 0xFF;
 
-    uint64_t req_phys = vv_virt_to_phys(req);
+    uint64_t req_phys = rig_virt_to_phys(req);
     size_t   in_len   = (size_t)((uint8_t *)&req->properties - (uint8_t *)req);
     uint64_t out_phys;
-    if (!vv_alloc_page_near_ram_top(ram_top, &out_phys))
+    if (!rig_alloc_page_near_ram_top(ram_top, &out_phys))
         return TEST_SKIP;
 
     uint64_t overshoot = (ram_top - out_phys) + (1ULL << 30);

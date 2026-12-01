@@ -11,7 +11,7 @@
 #include <sys/reboot.h>
 #include <unistd.h>
 
-#include "villain/util.h"
+#include "rig/util.h"
 #include "villain/virtio_pci.h"
 #include "villain/vring.h"
 #include "villain/virtio_spec.h"
@@ -170,9 +170,9 @@ found_device:
             uint32_t payload_pages = (target->payload_len + 4095) / 4096;
             if (payload_pages == 0)
                 payload_pages = 1;
-            uint8_t *payload_buf = vv_alloc_pages(payload_pages);
+            uint8_t *payload_buf = rig_alloc_pages(payload_pages);
             memcpy(payload_buf, target->payload, target->payload_len);
-            uint64_t payload_phys = vv_virt_to_phys(payload_buf);
+            uint64_t payload_phys = rig_virt_to_phys(payload_buf);
             uint32_t offset = 0;
             for (uint16_t i = 0; i < nd; i++) {
                 uint32_t len = target->descs[i].len;

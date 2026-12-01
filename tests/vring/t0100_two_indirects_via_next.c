@@ -12,16 +12,16 @@
 static test_result_t test_vring_two_indirects(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    struct vring_desc *ind1 = vv_alloc_pages(1);
-    struct vring_desc *ind2 = vv_alloc_pages(1);
-    uint8_t *buf = vv_alloc_pages(1);
+    struct vring_desc *ind1 = rig_alloc_pages(1);
+    struct vring_desc *ind2 = rig_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
 
-    ind1[0].addr = vv_virt_to_phys(buf);
+    ind1[0].addr = rig_virt_to_phys(buf);
     ind1[0].len = 1;
     ind1[0].flags = VRING_DESC_F_WRITE;
     ind1[0].next = 0;
 
-    ind2[0].addr = vv_virt_to_phys(buf);
+    ind2[0].addr = rig_virt_to_phys(buf);
     ind2[0].len = 1;
     ind2[0].flags = VRING_DESC_F_WRITE;
     ind2[0].next = 0;

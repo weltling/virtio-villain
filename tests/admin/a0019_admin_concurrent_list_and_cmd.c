@@ -18,8 +18,8 @@ static test_result_t test_admin_concurrent(struct virtio_dev *dev)
     vring_attach(dev, &avr, 0);
 
     /* Chain 1: LIST_USE command */
-    struct virtio_admin_cmd_hdr_short *cmd1 = vv_alloc_pages(1);
-    uint8_t *result1 = vv_alloc_pages(1);
+    struct virtio_admin_cmd_hdr_short *cmd1 = rig_alloc_pages(1);
+    uint8_t *result1 = rig_alloc_pages(1);
     memset(result1, 0xFF, 64);
 
     cmd1->opcode = ADMIN_OPCODE_LIST_USE;
@@ -28,8 +28,8 @@ static test_result_t test_admin_concurrent(struct virtio_dev *dev)
     cmd1->command_specific_data_len = 0;
 
     /* Chain 2: LIST_QUERY command */
-    struct virtio_admin_cmd_hdr_short *cmd2 = vv_alloc_pages(1);
-    uint8_t *result2 = vv_alloc_pages(1);
+    struct virtio_admin_cmd_hdr_short *cmd2 = rig_alloc_pages(1);
+    uint8_t *result2 = rig_alloc_pages(1);
     memset(result2, 0xFF, 64);
 
     cmd2->opcode = ADMIN_OPCODE_LIST_QUERY;

@@ -15,8 +15,8 @@ static test_result_t test_mem_three_state(struct virtio_dev *dev,
         *(volatile uint64_t *)((uint8_t *)dev->device_cfg + 16);
 
     for (int i = 0; i < 3; i++) {
-        struct virtio_mem_req *req = vv_alloc_pages(1);
-        struct virtio_mem_resp *resp = vv_alloc_pages(1);
+        struct virtio_mem_req *req = rig_alloc_pages(1);
+        struct virtio_mem_resp *resp = rig_alloc_pages(1);
         memset(resp, 0xFF, sizeof(*resp));
 
         req->type      = VIRTIO_MEM_REQ_STATE;

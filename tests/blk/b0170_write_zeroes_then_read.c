@@ -17,8 +17,8 @@ static test_result_t test_blk_wz_then_read(struct virtio_dev *dev,
 
     /* First: write non-zero data to sector 0 so we know zeroes are fresh */
     struct virtio_blk_outhdr *whdr = blk_hdr(VIRTIO_BLK_T_OUT, 0);
-    uint8_t *wdata = vv_alloc_pages(1);
-    uint8_t *wst = vv_alloc_pages(1);
+    uint8_t *wdata = rig_alloc_pages(1);
+    uint8_t *wst = rig_alloc_pages(1);
 
     memset(wdata, 0xAA, 512);
     *wst = 0xFF;
@@ -35,8 +35,8 @@ static test_result_t test_blk_wz_then_read(struct virtio_dev *dev,
 
     /* Second: WRITE_ZEROES sectors 0..7 */
     struct virtio_blk_outhdr *zhdr = blk_hdr(VIRTIO_BLK_T_WRITE_ZEROES, 0);
-    struct virtio_blk_discard_write_zeroes *zseg = vv_alloc_pages(1);
-    uint8_t *zst = vv_alloc_pages(1);
+    struct virtio_blk_discard_write_zeroes *zseg = rig_alloc_pages(1);
+    uint8_t *zst = rig_alloc_pages(1);
 
     zseg->sector = 0;
     zseg->num_sectors = 8;
@@ -58,8 +58,8 @@ static test_result_t test_blk_wz_then_read(struct virtio_dev *dev,
 
     /* Third: READ sector 0, verify all zeros */
     struct virtio_blk_outhdr *rhdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *rdata = vv_alloc_pages(1);
-    uint8_t *rst = vv_alloc_pages(1);
+    uint8_t *rdata = rig_alloc_pages(1);
+    uint8_t *rst = rig_alloc_pages(1);
 
     memset(rdata, 0xBB, 512);
     *rst = 0xFF;

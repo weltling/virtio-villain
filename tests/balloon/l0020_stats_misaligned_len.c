@@ -25,7 +25,7 @@ static test_result_t test_balloon_stats_misaligned(struct virtio_dev *dev,
     vring_alloc(&stats_vr, 16);
     vring_attach(dev, &stats_vr, 2);
 
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
 
     /* sizeof(virtio_balloon_stat) is 10 bytes; 17 is misaligned */
     vv_desc(&stats_vr, 0, buf, 17, 0, 0);

@@ -11,10 +11,10 @@
 static test_result_t test_mem_plug_unplug_batch(struct virtio_dev *dev,
                                                 struct vring *vr)
 {
-    struct virtio_mem_req *req1 = vv_alloc_pages(1);
-    struct virtio_mem_resp *resp1 = vv_alloc_pages(1);
-    struct virtio_mem_req *req2 = vv_alloc_pages(1);
-    struct virtio_mem_resp *resp2 = vv_alloc_pages(1);
+    struct virtio_mem_req *req1 = rig_alloc_pages(1);
+    struct virtio_mem_resp *resp1 = rig_alloc_pages(1);
+    struct virtio_mem_req *req2 = rig_alloc_pages(1);
+    struct virtio_mem_resp *resp2 = rig_alloc_pages(1);
     memset(resp1, 0xFF, sizeof(*resp1));
     memset(resp2, 0xFF, sizeof(*resp2));
 

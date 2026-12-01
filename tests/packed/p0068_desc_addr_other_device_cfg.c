@@ -10,7 +10,7 @@
  * triggered host problem. Skips when no second device is found.
  */
 #include "villain/packed_util.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 #define PCI_CAP_ID_VNDR        0x09
 #define VIRTIO_PCI_CAP_COMMON  1

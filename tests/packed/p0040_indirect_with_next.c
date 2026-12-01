@@ -11,9 +11,9 @@
 static test_result_t test_packed_indirect_next(struct virtio_dev *dev,
                                                struct vring_packed *vr)
 {
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
 
-    vring_packed_set_desc(vr, 0, vv_virt_to_phys(buf), 4096, 0,
+    vring_packed_set_desc(vr, 0, rig_virt_to_phys(buf), 4096, 0,
                           VRING_PACKED_DESC_F_INDIRECT
                           | VRING_PACKED_DESC_F_NEXT);
     vring_packed_advance(vr);

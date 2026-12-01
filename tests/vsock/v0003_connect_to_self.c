@@ -10,7 +10,7 @@
 static test_result_t test_vsock_connect_self(struct virtio_dev *dev,
                                              struct vring *vr)
 {
-    struct virtio_vsock_hdr *pkt = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *pkt = rig_alloc_pages(1);
 
     /* Both src and dst are the same CID */
     pkt->src_cid = 3;

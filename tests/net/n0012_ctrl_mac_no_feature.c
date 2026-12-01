@@ -14,9 +14,9 @@ static test_result_t test_net_ctrl_mac_no_feature(struct virtio_dev *dev,
     if (!virtio_pci_feature_offered(dev, VIRTIO_NET_F_CTRL_VQ))
         return TEST_SKIP;
 
-    struct virtio_net_ctrl_hdr *ctrl = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *ctrl = rig_alloc_pages(1);
     uint8_t *mac_data = (uint8_t *)ctrl + sizeof(*ctrl);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     /* MAC address set command without negotiating feature */
     ctrl->class = VIRTIO_NET_CTRL_MAC;
@@ -29,7 +29,7 @@ static test_result_t test_net_ctrl_mac_no_feature(struct virtio_dev *dev,
     mac_data[4] = 0xEF;
     mac_data[5] = 0x01;
 
-    uint64_t ctrl_phys = vv_virt_to_phys(ctrl);
+    uint64_t ctrl_phys = rig_virt_to_phys(ctrl);
 
     vring_raw_set_desc(vr, 0, ctrl_phys, sizeof(*ctrl),
                        VRING_DESC_F_NEXT, 1);

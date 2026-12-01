@@ -12,8 +12,8 @@ static test_result_t test_tx_header_writable(struct virtio_dev *dev,
     if (result != TEST_PASS)
         return result;
 
-    struct virtio_snd_pcm_xfer *xfer = vv_alloc_pages(1);
-    struct virtio_snd_pcm_status *status = vv_alloc_pages(1);
+    struct virtio_snd_pcm_xfer *xfer = rig_alloc_pages(1);
+    struct virtio_snd_pcm_status *status = rig_alloc_pages(1);
     uint16_t used_idx = tx_vr->used->idx;
     xfer->stream_id = stream_id;
     memset(status, 0xff, sizeof(*status));

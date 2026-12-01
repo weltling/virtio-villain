@@ -12,7 +12,7 @@ static test_result_t test_packed_indirect_page_boundary(struct virtio_dev *dev,
                                                         struct vring_packed *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 
@@ -36,7 +36,7 @@ static test_result_t test_packed_indirect_page_boundary(struct virtio_dev *dev,
         ((char *)two_pages + PAGE_SIZE - sizeof(struct vring_packed_desc));
 
     /* Only first entry is accessible */
-    indirect[0].addr = vv_virt_to_phys(hdr);
+    indirect[0].addr = rig_virt_to_phys(hdr);
     indirect[0].len = sizeof(*hdr);
     indirect[0].id = 0;
     indirect[0].flags = VRING_PACKED_DESC_F_NEXT;
@@ -46,7 +46,7 @@ static test_result_t test_packed_indirect_page_boundary(struct virtio_dev *dev,
     uint16_t check_idx = vr->next_avail;
 
     /* Submit indirect claiming 3 entries, only 1 is accessible */
-    vring_packed_set_desc(vr, vr->next_avail, vv_virt_to_phys(indirect),
+    vring_packed_set_desc(vr, vr->next_avail, rig_virt_to_phys(indirect),
                           3 * sizeof(struct vring_packed_desc), 0,
                           VRING_PACKED_DESC_F_INDIRECT);
     vring_packed_advance(vr);

@@ -29,8 +29,8 @@ static test_result_t test_desc_table_unaligned(struct virtio_dev *dev)
         return TEST_SKIP;
 
     /* Allocate pages for queue structures */
-    void *page = vv_alloc_pages(4);
-    uint64_t phys = vv_virt_to_phys(page);
+    void *page = rig_alloc_pages(4);
+    uint64_t phys = rig_virt_to_phys(page);
 
     cfg->queue_select = 0;
     __sync_synchronize();
@@ -55,8 +55,8 @@ static test_result_t test_desc_table_unaligned(struct virtio_dev *dev)
     misaligned_vr.queue = 0;
 
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *st = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *st = rig_alloc_pages(1);
 
     *st = 0xFF;
 

@@ -14,7 +14,7 @@ static test_result_t test_iommu_unknown_type(struct virtio_dev *dev,
                                              struct vring *vr)
 {
     /* A buffer large enough for any defined request, plus the tail. */
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
 
     struct virtio_iommu_req_head *head = (struct virtio_iommu_req_head *)buf;
     head->type = 0xAA;
@@ -22,7 +22,7 @@ static test_result_t test_iommu_unknown_type(struct virtio_dev *dev,
         (struct virtio_iommu_req_tail *)(buf + 60);
     tail->status = 0xFF;
 
-    uint64_t buf_phys  = vv_virt_to_phys(buf);
+    uint64_t buf_phys  = rig_virt_to_phys(buf);
     uint64_t tail_phys = buf_phys + 60;
 
     vring_raw_set_desc(vr, 0, buf_phys, 60,

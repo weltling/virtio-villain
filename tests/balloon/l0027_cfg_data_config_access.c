@@ -10,7 +10,7 @@
  * offsets without crashing.
  */
 #include "villain/virtio_test.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 static test_result_t test_balloon_cfg_data_config(struct virtio_dev *dev,
                                                   struct vring *vr)

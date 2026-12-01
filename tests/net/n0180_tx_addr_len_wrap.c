@@ -18,7 +18,7 @@
 static test_result_t test_net_tx_addr_len_wrap(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    struct virtio_net_hdr *hdr = vv_alloc_pages(1);
+    struct virtio_net_hdr *hdr = rig_alloc_pages(1);
     hdr->gso_type = VIRTIO_NET_HDR_GSO_NONE;
 
     vv_desc(vr, 0, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, 1);

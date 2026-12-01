@@ -15,8 +15,8 @@
 static test_result_t test_iommu_detach_wrong_domain(struct virtio_dev *dev,
                                                     struct vring *vr)
 {
-    struct virtio_iommu_req_attach *a = vv_alloc_pages(1);
-    struct virtio_iommu_req_detach *d = vv_alloc_pages(1);
+    struct virtio_iommu_req_attach *a = rig_alloc_pages(1);
+    struct virtio_iommu_req_detach *d = rig_alloc_pages(1);
 
     a->head.type = VIRTIO_IOMMU_T_ATTACH;
     a->domain    = 13;
@@ -28,8 +28,8 @@ static test_result_t test_iommu_detach_wrong_domain(struct virtio_dev *dev,
     d->endpoint  = 0;
     d->tail.status = 0xFF;
 
-    uint64_t a_p = vv_virt_to_phys(a);
-    uint64_t d_p = vv_virt_to_phys(d);
+    uint64_t a_p = rig_virt_to_phys(a);
+    uint64_t d_p = rig_virt_to_phys(d);
     size_t   a_in = (size_t)((uint8_t *)&a->tail - (uint8_t *)a);
     size_t   d_in = (size_t)((uint8_t *)&d->tail - (uint8_t *)d);
 

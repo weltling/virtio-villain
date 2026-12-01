@@ -16,8 +16,8 @@ static test_result_t test_rtc_alarm_disable(struct virtio_dev *dev,
         return TEST_SKIP;
 
     /* SET_ALARM_ENABLED with flag=0 (disable) */
-    struct rtc_req_set_alarm_nested *req = vv_alloc_pages(1);
-    struct rtc_resp_head *resp = vv_alloc_pages(1);
+    struct rtc_req_set_alarm_nested *req = rig_alloc_pages(1);
+    struct rtc_resp_head *resp = rig_alloc_pages(1);
 
     req->head.msg_type = VIRTIO_RTC_REQ_SET_ALARM_ENABLED;
     req->clock_id = 0;

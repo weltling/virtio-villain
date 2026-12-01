@@ -13,7 +13,7 @@
  * when no second virtio device or its common config cap is found.
  */
 #include "villain/virtio_test.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 #define PCI_CAP_ID_VNDR        0x09
 #define VIRTIO_PCI_CAP_COMMON  1
@@ -62,7 +62,7 @@ static test_result_t test_desc_addr_other_device_cfg(struct virtio_dev *dev,
         return TEST_SKIP;
 
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 

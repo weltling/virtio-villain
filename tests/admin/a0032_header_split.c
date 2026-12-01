@@ -17,18 +17,18 @@ static test_result_t test_admin_header_split(struct virtio_dev *dev)
     vring_alloc(&avr, 16);
     vring_attach(dev, &avr, 0);
 
-    uint8_t *backing = vv_alloc_pages(1);
+    uint8_t *backing = rig_alloc_pages(1);
     struct virtio_admin_cmd_hdr *cmd = (struct virtio_admin_cmd_hdr *)backing;
     cmd->opcode          = VIRTIO_ADMIN_CMD_LIST_USE;
     cmd->group_type      = 1;
     cmd->group_member_id = 0;
 
-    uint8_t *data   = vv_alloc_pages(1);
-    uint8_t *result = vv_alloc_pages(1);
+    uint8_t *data   = rig_alloc_pages(1);
+    uint8_t *result = rig_alloc_pages(1);
     memset(data, 0, 64);
     memset(result, 0xFF, 64);
 
-    uint64_t cmd_phys = vv_virt_to_phys(cmd);
+    uint64_t cmd_phys = rig_virt_to_phys(cmd);
     uint32_t first  = 8;
     uint32_t second = (uint32_t)sizeof(*cmd) - first;
 

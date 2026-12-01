@@ -31,11 +31,11 @@ static test_result_t test_balloon_free_page_hint(struct virtio_dev *dev)
 
     /* Submit a command ID descriptor followed by a page range.
      * The first buffer is 4 bytes containing the command ID. */
-    uint32_t *cmd_id = vv_alloc_pages(1);
+    uint32_t *cmd_id = rig_alloc_pages(1);
     *cmd_id = 2; /* arbitrary non-zero, non-STOP, non-DONE value */
 
-    void *page = vv_alloc_pages(1);
-    uint64_t cmd_phys = vv_virt_to_phys(cmd_id);
+    void *page = rig_alloc_pages(1);
+    uint64_t cmd_phys = rig_virt_to_phys(cmd_id);
 
     /* Desc 0: command ID (4 bytes, readable) */
     vring_raw_set_desc(&fpq, 0, cmd_phys, 4, VRING_DESC_F_NEXT, 1);

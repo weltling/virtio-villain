@@ -18,27 +18,27 @@ static test_result_t test_packed_ring_full(struct virtio_dev *dev,
      * descriptor (the indirect pointer), consuming all queue_size slots.
      */
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 
     /* Build a shared indirect table for all slots */
-    struct vring_desc *indirect = vv_alloc_pages(1);
-    indirect[0].addr = vv_virt_to_phys(hdr);
+    struct vring_desc *indirect = rig_alloc_pages(1);
+    indirect[0].addr = rig_virt_to_phys(hdr);
     indirect[0].len = sizeof(*hdr);
     indirect[0].flags = VRING_DESC_F_NEXT;
     indirect[0].next = 1;
-    indirect[1].addr = vv_virt_to_phys(data);
+    indirect[1].addr = rig_virt_to_phys(data);
     indirect[1].len = 512;
     indirect[1].flags = VRING_DESC_F_WRITE | VRING_DESC_F_NEXT;
     indirect[1].next = 2;
-    indirect[2].addr = vv_virt_to_phys(status);
+    indirect[2].addr = rig_virt_to_phys(status);
     indirect[2].len = 1;
     indirect[2].flags = VRING_DESC_F_WRITE;
     indirect[2].next = 0;
 
-    uint64_t ind_phys = vv_virt_to_phys(indirect);
+    uint64_t ind_phys = rig_virt_to_phys(indirect);
 
     /* Fill every slot in the ring */
     for (uint16_t i = 0; i < qsz; i++) {

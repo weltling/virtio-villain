@@ -10,7 +10,7 @@
 
 static test_result_t test(struct virtio_dev *dev, struct vring *vr)
 {
-    struct virtio_iommu_req_map *req = vv_alloc_pages(1);
+    struct virtio_iommu_req_map *req = rig_alloc_pages(1);
     req->head.type = VIRTIO_IOMMU_T_MAP;
     req->head.reserved[0] = 0x55;
     req->head.reserved[1] = 0xAA;

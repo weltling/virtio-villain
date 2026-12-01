@@ -11,25 +11,25 @@ static test_result_t test_blk_indirect_read(struct virtio_dev *dev,
                                             struct vring *vr)
 {
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 
     /* Build indirect descriptor table (3 entries, 16 bytes each) */
-    struct vring_desc *indirect = vv_alloc_pages(1);
+    struct vring_desc *indirect = rig_alloc_pages(1);
 
-    indirect[0].addr = vv_virt_to_phys(hdr);
+    indirect[0].addr = rig_virt_to_phys(hdr);
     indirect[0].len = sizeof(*hdr);
     indirect[0].flags = VRING_DESC_F_NEXT;
     indirect[0].next = 1;
 
-    indirect[1].addr = vv_virt_to_phys(data);
+    indirect[1].addr = rig_virt_to_phys(data);
     indirect[1].len = 512;
     indirect[1].flags = VRING_DESC_F_WRITE | VRING_DESC_F_NEXT;
     indirect[1].next = 2;
 
-    indirect[2].addr = vv_virt_to_phys(status);
+    indirect[2].addr = rig_virt_to_phys(status);
     indirect[2].len = 1;
     indirect[2].flags = VRING_DESC_F_WRITE;
     indirect[2].next = 0;

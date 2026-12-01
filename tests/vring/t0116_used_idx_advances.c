@@ -18,9 +18,9 @@ static test_result_t test_used_wrap(struct virtio_dev *dev, struct vring *vr)
     /* Use min(qsize, 8) to keep test fast but still exercise wrap */
     int n = qsize < 8 ? qsize : 8;
 
-    struct virtio_blk_outhdr *hdr = vv_alloc_pages(1);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *st = vv_alloc_pages(1);
+    struct virtio_blk_outhdr *hdr = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *st = rig_alloc_pages(1);
     hdr->type = VIRTIO_BLK_T_IN; hdr->ioprio = 0; hdr->sector = 0;
     *st = 0xFF;
 

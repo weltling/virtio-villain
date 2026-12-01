@@ -12,7 +12,7 @@ static test_result_t test_vsock_stream_rw(struct virtio_dev *dev,
                                           struct vring *vr)
 {
     /* CONNECT */
-    struct virtio_vsock_hdr *conn = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *conn = rig_alloc_pages(1);
     conn->src_cid = 3; conn->dst_cid = 2;
     conn->src_port = 4000; conn->dst_port = 4000;
     conn->len = 0;
@@ -26,8 +26,8 @@ static test_result_t test_vsock_stream_rw(struct virtio_dev *dev,
     if (r != TEST_PASS) return r;
 
     /* RW with payload */
-    struct virtio_vsock_hdr *rw = vv_alloc_pages(1);
-    uint8_t *payload = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *rw = rig_alloc_pages(1);
+    uint8_t *payload = rig_alloc_pages(1);
 
     rw->src_cid = 3; rw->dst_cid = 2;
     rw->src_port = 4000; rw->dst_port = 4000;

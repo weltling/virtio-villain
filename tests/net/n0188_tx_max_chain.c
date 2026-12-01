@@ -13,8 +13,8 @@
 static test_result_t test_net_tx_max_chain(struct virtio_dev *dev,
                                            struct vring *vr)
 {
-    struct virtio_net_hdr *hdr = vv_alloc_pages(1);
-    uint8_t *frag = vv_alloc_pages(1);
+    struct virtio_net_hdr *hdr = rig_alloc_pages(1);
+    uint8_t *frag = rig_alloc_pages(1);
     memset(frag, 0x5a, 64);
 
     vv_desc(vr, 0, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, 1);

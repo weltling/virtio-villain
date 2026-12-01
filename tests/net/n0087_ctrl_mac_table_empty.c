@@ -15,11 +15,11 @@ static test_result_t test_net_ctrl_mac_table_empty(struct virtio_dev *dev,
         !virtio_pci_feature_offered(dev, VIRTIO_NET_F_CTRL_RX))
         return TEST_SKIP;
 
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
     struct virtio_net_ctrl_hdr *hdr = (void *)page;
     uint32_t *uni_count = (uint32_t *)(page + sizeof(*hdr));
     uint32_t *mul_count = (uint32_t *)(page + sizeof(*hdr) + 4);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     hdr->class = VIRTIO_NET_CTRL_MAC;
     hdr->command = VIRTIO_NET_CTRL_MAC_TABLE_SET;
@@ -27,7 +27,7 @@ static test_result_t test_net_ctrl_mac_table_empty(struct virtio_dev *dev,
     *mul_count = 0;
     *status = 0xFF;
 
-    uint64_t base = vv_virt_to_phys(page);
+    uint64_t base = rig_virt_to_phys(page);
 
     vring_raw_set_desc(vr, 0, base, sizeof(*hdr),
                        VRING_DESC_F_NEXT, 1);

@@ -18,8 +18,8 @@ static test_result_t test_mem_reserved_bits(struct virtio_dev *dev,
     if (block_size == 0)
         return TEST_SKIP;
 
-    struct virtio_mem_req *req = vv_alloc_pages(1);
-    struct virtio_mem_resp *resp = vv_alloc_pages(1);
+    struct virtio_mem_req *req = rig_alloc_pages(1);
+    struct virtio_mem_resp *resp = rig_alloc_pages(1);
     memset(req, 0xFF, sizeof(*req)); /* Fill all with 0xFF */
     memset(resp, 0xFF, sizeof(*resp));
 

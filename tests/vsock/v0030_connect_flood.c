@@ -16,7 +16,7 @@ static test_result_t test_vsock_connect_flood(struct virtio_dev *dev,
     /* Allocate a page per packet */
     struct virtio_vsock_hdr *pkts[NUM_CONNECTS];
     for (int i = 0; i < NUM_CONNECTS; i++) {
-        pkts[i] = vv_alloc_pages(1);
+        pkts[i] = rig_alloc_pages(1);
         pkts[i]->src_cid = 3;
         pkts[i]->dst_cid = 2;
         pkts[i]->src_port = 10000 + i;

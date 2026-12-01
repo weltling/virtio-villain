@@ -52,11 +52,11 @@ static test_result_t test_crypto_rsa_roundtrip(struct virtio_dev *dev,
         TFAIL("private key session create did not ack OK");
 
     /* Message strictly below the modulus (leading byte zero). */
-    struct virtio_crypto_op_data_req *dreq = vv_alloc_pages(1);
-    uint8_t *msg = vv_alloc_pages(1);
-    uint8_t *cipher = vv_alloc_pages(1);
-    uint8_t *plain = vv_alloc_pages(1);
-    struct virtio_crypto_inhdr *inhdr = vv_alloc_pages(1);
+    struct virtio_crypto_op_data_req *dreq = rig_alloc_pages(1);
+    uint8_t *msg = rig_alloc_pages(1);
+    uint8_t *cipher = rig_alloc_pages(1);
+    uint8_t *plain = rig_alloc_pages(1);
+    struct virtio_crypto_inhdr *inhdr = rig_alloc_pages(1);
     memset(msg, 0, RSA_KEY_BYTES);
     for (int i = 1; i < RSA_KEY_BYTES; i++)
         msg[i] = (uint8_t)(i + 1);

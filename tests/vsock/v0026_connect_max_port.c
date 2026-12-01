@@ -11,7 +11,7 @@
 static test_result_t test_vsock_connect_max_port(struct virtio_dev *dev,
                                                  struct vring *vr)
 {
-    struct virtio_vsock_hdr *pkt = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *pkt = rig_alloc_pages(1);
 
     pkt->src_cid = 3;  /* our guest CID */
     pkt->dst_cid = 2;  /* host */

@@ -12,7 +12,7 @@ static test_result_t test_net_rx_on_tx_queue(struct virtio_dev *dev,
                                              struct vring *vr)
 {
     /* vr is the TX queue (queue 1). Post a writable buffer on it. */
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
 
     /* Mark as device-writable (like an RX buffer) on the TX queue */
     vv_desc(vr, 0, buf, 4096, VRING_DESC_F_WRITE, 0);

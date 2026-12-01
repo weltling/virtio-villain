@@ -25,17 +25,17 @@ static test_result_t test_net_mq_during_reset(struct virtio_dev *dev,
         return TEST_SKIP;
 
     /* Now send MQ VQ_PAIRS_SET via ctrl queue */
-    struct virtio_net_ctrl_hdr *ctrl = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *ctrl = rig_alloc_pages(1);
     struct virtio_net_ctrl_mq_pairs *pairs =
         (struct virtio_net_ctrl_mq_pairs *)((uint8_t *)ctrl + sizeof(*ctrl));
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     ctrl->class = VIRTIO_NET_CTRL_MQ;
     ctrl->command = VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET;
     pairs->virtqueue_pairs = 1;  /* Reduce to 1 pair */
     *status = 0xFF;
 
-    uint64_t ctrl_phys = vv_virt_to_phys(ctrl);
+    uint64_t ctrl_phys = rig_virt_to_phys(ctrl);
 
     vring_raw_set_desc(vr, 0, ctrl_phys, sizeof(*ctrl),
                        VRING_DESC_F_NEXT, 1);

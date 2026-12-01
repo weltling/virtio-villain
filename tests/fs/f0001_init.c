@@ -14,7 +14,7 @@
 static test_result_t test_fs_init(struct virtio_dev *dev,
                                   struct vring *vr)
 {
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
     struct fuse_in_header *hdr = (struct fuse_in_header *)page;
     struct fuse_init_in *init = (struct fuse_init_in *)(page + sizeof(*hdr));
     uint8_t *resp = page + 256;
@@ -28,8 +28,8 @@ static test_result_t test_fs_init(struct virtio_dev *dev,
     init->max_readahead = 4096;
     init->flags = 0;
 
-    uint64_t hdr_phys  = vv_virt_to_phys(page);
-    uint64_t resp_phys = vv_virt_to_phys(resp);
+    uint64_t hdr_phys  = rig_virt_to_phys(page);
+    uint64_t resp_phys = rig_virt_to_phys(resp);
 
     vring_raw_set_desc(vr, 0, hdr_phys, hdr->len, VRING_DESC_F_NEXT, 1);
     vring_raw_set_desc(vr, 1, resp_phys, 256, VRING_DESC_F_WRITE, 0);

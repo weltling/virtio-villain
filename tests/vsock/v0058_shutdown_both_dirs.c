@@ -11,7 +11,7 @@
 static test_result_t test_vsock_shutdown_both(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
     struct virtio_vsock_hdr *pkt = (void *)page;
     memset(page, 0, 4096);
 

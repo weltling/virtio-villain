@@ -28,13 +28,13 @@ static test_result_t test_balloon_stats_split(struct virtio_dev *dev,
     cfg->device_status |= VIRTIO_STATUS_DRIVER_OK;
     __sync_synchronize();
 
-    struct virtio_balloon_stat *stats = vv_alloc_pages(1);
+    struct virtio_balloon_stat *stats = rig_alloc_pages(1);
     for (int i = 0; i < 8; i++) {
         stats[i].tag = (uint16_t)i;
         stats[i].val = 0;
     }
 
-    uint64_t base = vv_virt_to_phys(stats);
+    uint64_t base = rig_virt_to_phys(stats);
     uint32_t seg = (uint32_t)(sizeof(*stats) * 2);
 
     vring_raw_set_desc(&sq, 0, base + seg * 0, seg,

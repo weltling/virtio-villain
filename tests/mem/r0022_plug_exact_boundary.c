@@ -19,8 +19,8 @@ static test_result_t test_mem_plug_exact_boundary(struct virtio_dev *dev,
     if (block_size == 0 || usable_size < block_size * 2)
         return TEST_SKIP;
 
-    struct virtio_mem_req *req = vv_alloc_pages(1);
-    struct virtio_mem_resp *resp = vv_alloc_pages(1);
+    struct virtio_mem_req *req = rig_alloc_pages(1);
+    struct virtio_mem_resp *resp = rig_alloc_pages(1);
 
     /* Plug last block in usable region */
     memset(resp, 0xFF, sizeof(*resp));

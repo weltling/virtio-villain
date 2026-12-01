@@ -12,7 +12,7 @@
 static test_result_t test_net_rx_max_chain(struct virtio_dev *dev,
                                            struct vring *vr)
 {
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
 
     for (int i = 0; i < CHAIN; i++) {
         uint16_t last = i == CHAIN - 1;

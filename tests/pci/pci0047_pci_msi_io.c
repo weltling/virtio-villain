@@ -7,7 +7,7 @@
  * MSI interrupt delivery path end-to-end.
  */
 #include "villain/virtio_test.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 static test_result_t test_pci_msi_io(struct virtio_dev *dev,
                                      struct vring *vr)
@@ -62,8 +62,8 @@ static test_result_t test_pci_msi_io(struct virtio_dev *dev,
 
     /* Now do a block read */
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *sts = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *sts = rig_alloc_pages(1);
 
     *sts = 0xFF;
 

@@ -11,7 +11,7 @@
 static test_result_t test_net_tx_bad_addr(struct virtio_dev *dev,
                                           struct vring *vr)
 {
-    struct virtio_net_hdr *hdr = vv_alloc_pages(1);
+    struct virtio_net_hdr *hdr = rig_alloc_pages(1);
 
     vv_desc(vr, 0, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, 1);
     vring_raw_set_desc(vr, 1, 0xdeadbeefdead0000ULL, 1514, 0, 0);

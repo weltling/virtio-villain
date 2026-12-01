@@ -26,8 +26,8 @@ static test_result_t test_crypto_wrong_queue_opcode(struct virtio_dev *dev)
     vring_alloc(&cvr, 16);
     vring_attach(dev, &cvr, (uint16_t)cfg->max_dataqueues);
 
-    struct virtio_crypto_op_ctrl_req *req = vv_alloc_pages(1);
-    struct virtio_crypto_session_input *sin = vv_alloc_pages(1);
+    struct virtio_crypto_op_ctrl_req *req = rig_alloc_pages(1);
+    struct virtio_crypto_session_input *sin = rig_alloc_pages(1);
     /* A data queue opcode submitted on the control queue. */
     req->header.opcode = VIRTIO_CRYPTO_CIPHER_ENCRYPT;
     req->header.algo = VIRTIO_CRYPTO_CIPHER_AES_CBC;

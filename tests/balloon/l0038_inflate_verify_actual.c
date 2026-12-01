@@ -19,9 +19,9 @@ static test_result_t test_balloon_inflate_actual(struct virtio_dev *dev,
         (volatile struct virtio_balloon_config_head *)dev->device_cfg;
 
     /* Inflate one page (PFN of a known page) */
-    uint32_t *pfn_buf = vv_alloc_pages(1);
-    void *page = vv_alloc_pages(1);
-    pfn_buf[0] = (uint32_t)(vv_virt_to_phys(page) >> VIRTIO_BALLOON_PFN_SHIFT);
+    uint32_t *pfn_buf = rig_alloc_pages(1);
+    void *page = rig_alloc_pages(1);
+    pfn_buf[0] = (uint32_t)(rig_virt_to_phys(page) >> VIRTIO_BALLOON_PFN_SHIFT);
 
     vv_desc(vr, 0, pfn_buf, 4, 0, 0);
     test_result_t r = vv_submit_and_wait(dev, vr, 0);

@@ -16,8 +16,8 @@ static test_result_t test(struct virtio_dev *dev, struct vring *vr)
     if (!(cfg->device_feature & (1U << VIRTIO_IOMMU_F_BYPASS)))
         return TEST_SKIP;
 
-    struct virtio_iommu_req_attach *a = vv_alloc_pages(1);
-    struct virtio_iommu_req_unmap  *u = vv_alloc_pages(1);
+    struct virtio_iommu_req_attach *a = rig_alloc_pages(1);
+    struct virtio_iommu_req_unmap  *u = rig_alloc_pages(1);
 
     a->head.type = VIRTIO_IOMMU_T_ATTACH;
     a->domain = 0x9601; a->endpoint = 0;

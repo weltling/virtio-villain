@@ -11,9 +11,9 @@
 static test_result_t test_watchdog_multi_chain(struct virtio_dev *dev,
                                                struct vring *vr)
 {
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
 
-    uint64_t phys = vv_virt_to_phys(buf);
+    uint64_t phys = rig_virt_to_phys(buf);
 
     vring_raw_set_desc(vr, 0, phys, 1,
                        VRING_DESC_F_WRITE | VRING_DESC_F_NEXT, 1);

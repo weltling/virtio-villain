@@ -13,7 +13,7 @@ static test_result_t test_fs_concurrent_requests(struct virtio_dev *dev,
                                                  struct vring *vr)
 {
     /* Phase 1: FUSE_INIT */
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
 
     struct fuse_in_header *hdr = (struct fuse_in_header *)page;
     struct fuse_init_in *init = (struct fuse_init_in *)(page + sizeof(*hdr));
@@ -25,15 +25,15 @@ static test_result_t test_fs_concurrent_requests(struct virtio_dev *dev,
     init->minor = 31;
     init->max_readahead = 4096;
 
-    uint64_t phys = vv_virt_to_phys(page);
+    uint64_t phys = rig_virt_to_phys(page);
 
     vring_raw_set_desc(vr, 0, phys, hdr->len, VRING_DESC_F_NEXT, 1);
     vring_raw_set_desc(vr, 1, phys + 256, 256, VRING_DESC_F_WRITE, 0);
     VV_TRY(vv_submit_and_wait(dev, vr, 0));
 
     /* Phase 2: Two LOOKUPs submitted in one batch */
-    uint8_t *p2 = vv_alloc_pages(1);
-    uint8_t *p3 = vv_alloc_pages(1);
+    uint8_t *p2 = rig_alloc_pages(1);
+    uint8_t *p3 = rig_alloc_pages(1);
 
     /* Request A */
     struct fuse_in_header *hdrA = (struct fuse_in_header *)p2;
@@ -53,8 +53,8 @@ static test_result_t test_fs_concurrent_requests(struct virtio_dev *dev,
     hdrB->unique = 101;
     hdrB->nodeid = 1;
 
-    uint64_t pA = vv_virt_to_phys(p2);
-    uint64_t pB = vv_virt_to_phys(p3);
+    uint64_t pA = rig_virt_to_phys(p2);
+    uint64_t pB = rig_virt_to_phys(p3);
 
     /* Chain A: desc 2 -> desc 3 */
     vring_raw_set_desc(vr, 2, pA, hdrA->len, VRING_DESC_F_NEXT, 3);

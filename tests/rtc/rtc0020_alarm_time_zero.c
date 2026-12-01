@@ -20,13 +20,13 @@ static test_result_t test_rtc_alarm_zero(struct virtio_dev *dev)
     vring_alloc(&alarmq, 16);
     vring_attach(dev, &alarmq, 1);
 
-    uint8_t *buf = vv_alloc_pages(1);
+    uint8_t *buf = rig_alloc_pages(1);
     struct rtc_req_set_alarm_flat *req = (void *)buf;
     req->msg_type = VIRTIO_RTC_REQ_SET_ALARM;
     req->alarm_id = 0;
     req->time_ns = 0;
 
-    uint64_t base = vv_virt_to_phys(buf);
+    uint64_t base = rig_virt_to_phys(buf);
     vring_raw_set_desc(&alarmq, 0, base, sizeof(*req),
                        VRING_DESC_F_NEXT, 1);
     vring_raw_set_desc(&alarmq, 1, base + 64, sizeof(struct rtc_resp),

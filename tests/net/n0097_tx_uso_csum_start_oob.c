@@ -11,7 +11,7 @@
 static test_result_t test_net_tx_uso_csum_oob(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    uint8_t *pkt = vv_alloc_pages(1);
+    uint8_t *pkt = rig_alloc_pages(1);
     struct virtio_net_hdr_mrg *h = (void *)pkt;
     uint16_t payload_len = 60;
 

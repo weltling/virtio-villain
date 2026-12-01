@@ -13,14 +13,14 @@
 static test_result_t test_fs_len_exceeds_desc(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
 
     struct fuse_in_header *hdr = (struct fuse_in_header *)page;
     hdr->len = 4096; /* claims big, desc is small */
     hdr->opcode = FUSE_INIT;
     hdr->unique = 7;
 
-    uint64_t phys = vv_virt_to_phys(page);
+    uint64_t phys = rig_virt_to_phys(page);
 
     /* Provide only sizeof(fuse_in_header) readable bytes */
     vring_raw_set_desc(vr, 0, phys, sizeof(*hdr),

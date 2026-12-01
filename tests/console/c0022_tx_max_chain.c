@@ -11,9 +11,9 @@
 static test_result_t test_console_tx_max_chain(struct virtio_dev *dev,
                                                struct vring *vr)
 {
-    char *buf = (char *)vv_alloc_pages(1);
+    char *buf = (char *)rig_alloc_pages(1);
     memset(buf, 'v', 256);
-    uint64_t buf_phys = vv_virt_to_phys(buf);
+    uint64_t buf_phys = rig_virt_to_phys(buf);
 
     uint16_t n = vr->size;
     for (uint16_t i = 0; i < n; i++) {

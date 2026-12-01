@@ -19,9 +19,9 @@ static test_result_t test_net_ctrl_rx_nobcast(struct virtio_dev *dev,
     vring_alloc(&ctrl_vr, 64);
     vring_attach(dev, &ctrl_vr, 2);
 
-    struct virtio_net_ctrl_hdr *hdr = vv_alloc_pages(1);
-    uint8_t *on_off = vv_alloc_pages(1);
-    uint8_t *ack = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *hdr = rig_alloc_pages(1);
+    uint8_t *on_off = rig_alloc_pages(1);
+    uint8_t *ack = rig_alloc_pages(1);
 
     hdr->class = VIRTIO_NET_CTRL_RX;
     hdr->command = VIRTIO_NET_CTRL_RX_NOBCAST;

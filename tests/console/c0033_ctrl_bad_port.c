@@ -26,7 +26,7 @@ static test_result_t test_console_ctrl_bad_port(struct virtio_dev *dev)
     cfg->device_status |= VIRTIO_STATUS_DRIVER_OK;
     __sync_synchronize();
 
-    struct virtio_console_control *msg = vv_alloc_pages(1);
+    struct virtio_console_control *msg = rig_alloc_pages(1);
     msg->id = 0xFFFFFFFF; /* invalid port id */
     msg->event = VIRTIO_CONSOLE_PORT_OPEN;
     msg->value = 1;

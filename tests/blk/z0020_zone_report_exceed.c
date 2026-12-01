@@ -11,8 +11,8 @@
 static test_result_t test_blk_zone_report_exceed(struct virtio_dev *dev,
                                                  struct vring *vr)
 {
-    struct virtio_blk_req *hdr = vv_alloc_pages(1);
-    uint8_t *result = vv_alloc_pages(2);
+    struct virtio_blk_req *hdr = rig_alloc_pages(1);
+    uint8_t *result = rig_alloc_pages(2);
     uint8_t *status = (uint8_t *)result + 4096;
 
     hdr->type = VIRTIO_BLK_T_ZONE_REPORT;

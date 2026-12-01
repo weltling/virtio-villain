@@ -14,8 +14,8 @@ static test_result_t test_net_tx_triple(struct virtio_dev *dev,
     uint8_t *frames[3];
 
     for (int i = 0; i < 3; i++) {
-        hdrs[i] = vv_alloc_pages(1);
-        frames[i] = vv_alloc_pages(1);
+        hdrs[i] = rig_alloc_pages(1);
+        frames[i] = rig_alloc_pages(1);
         hdrs[i]->flags = 0;
         hdrs[i]->gso_type = VIRTIO_NET_HDR_GSO_NONE;
         hdrs[i]->hdr_len = 0; hdrs[i]->gso_size = 0;

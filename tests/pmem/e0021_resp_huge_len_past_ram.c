@@ -14,14 +14,14 @@
 static test_result_t test_pmem_resp_huge_len_past_ram(struct virtio_dev *dev,
                                                       struct vring *vr)
 {
-    uint64_t ram_top = vv_parse_ram_top();
+    uint64_t ram_top = rig_parse_ram_top();
     if (ram_top == 0)
         return TEST_SKIP;
 
-    struct virtio_pmem_req *req = vv_alloc_pages(1);
+    struct virtio_pmem_req *req = rig_alloc_pages(1);
     req->type = VIRTIO_PMEM_REQ_TYPE_FLUSH;
     uint64_t r_phys;
-    if (!vv_alloc_page_near_ram_top(ram_top, &r_phys))
+    if (!rig_alloc_page_near_ram_top(ram_top, &r_phys))
         return TEST_SKIP;
 
     uint64_t overshoot = (ram_top - r_phys) + (1ULL << 30);

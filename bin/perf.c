@@ -11,7 +11,7 @@
 #include <unistd.h>
 
 #include "villain/perf_engine.h"
-#include "villain/util.h"
+#include "rig/util.h"
 #include "villain/virtio_pci.h"
 #include "villain/virtio_spec.h"
 #include "villain/vring.h"
@@ -212,7 +212,7 @@ static int perf_latency_init(struct perf_latency *latency,
     latency->sample_capacity = 1 + (iterations - 1) / sample_every;
     size_t pages = (latency->sample_capacity * sizeof(*latency->samples) +
                     PAGE_SIZE - 1) / PAGE_SIZE;
-    latency->samples = vv_alloc_pages(pages);
+    latency->samples = rig_alloc_pages(pages);
     return latency->tsc_hz ? 0 : -1;
 }
 #else
@@ -329,7 +329,7 @@ static int submit_slots(struct virtio_dev *dev,
                 };
             }
             if (chain->indirect == NULL && chain->use_indirect) {
-                chain->indirect = vv_alloc_pages(1);
+                chain->indirect = rig_alloc_pages(1);
             }
             if (chain->indirect) {
                 for (unsigned entry = 0; entry < chain->count; entry++) {
@@ -338,7 +338,7 @@ static int submit_slots(struct virtio_dev *dev,
                         request->slots[slot_index].id;
                 }
                 descriptors[0] = (struct vring_packed_desc){
-                    .addr = vv_virt_to_phys(chain->indirect),
+                    .addr = rig_virt_to_phys(chain->indirect),
                     .len = chain->count * sizeof(*chain->indirect),
                     .id = request->slots[slot_index].id,
                     .flags = VRING_PACKED_DESC_F_INDIRECT,
@@ -612,10 +612,10 @@ static uint16_t prepare_chain(struct vring *vr, unsigned slot,
     request->chains[slot].count = count;
         request->chains[slot].use_indirect = indirect;
     if (indirect) {
-        struct vring_desc *table = vv_alloc_pages(1);
+        struct vring_desc *table = rig_alloc_pages(1);
 
         memcpy(table, descriptors, count * sizeof(*table));
-        vring_raw_set_desc(vr, head, vv_virt_to_phys(table),
+        vring_raw_set_desc(vr, head, rig_virt_to_phys(table),
                            count * sizeof(*table), VRING_DESC_F_INDIRECT, 0);
         return head;
     }
@@ -647,25 +647,25 @@ static int prepare_blk(struct virtio_dev *dev, struct vring *vr,
 
         request->vr = &workload->vrings[queue];
         for (unsigned slot = 0; slot < workload->queue_depth; slot++) {
-            struct virtio_blk_outhdr *header = vv_alloc_pages(1);
-            uint8_t *data = vv_alloc_pages(1);
-            uint8_t *status = vv_alloc_pages(1);
+            struct virtio_blk_outhdr *header = rig_alloc_pages(1);
+            uint8_t *data = rig_alloc_pages(1);
+            uint8_t *status = rig_alloc_pages(1);
             struct vring_desc descriptors[3] = {
                 {
-                    .addr = vv_virt_to_phys(header),
+                    .addr = rig_virt_to_phys(header),
                     .len = sizeof(*header),
                     .flags = VRING_DESC_F_NEXT,
                     .next = 1,
                 },
                 {
-                    .addr = vv_virt_to_phys(data),
+                    .addr = rig_virt_to_phys(data),
                     .len = workload->request_size,
                     .flags = VRING_DESC_F_NEXT |
                              (workload->block_write ? 0 : VRING_DESC_F_WRITE),
                     .next = 2,
                 },
                 {
-                    .addr = vv_virt_to_phys(status),
+                    .addr = rig_virt_to_phys(status),
                     .len = 1,
                     .flags = VRING_DESC_F_WRITE,
                 },
@@ -759,9 +759,9 @@ static int prepare_rng(struct virtio_dev *dev, struct vring *vr,
 {
     (void)dev;
     for (unsigned slot = 0; slot < workload->queue_depth; slot++) {
-        uint8_t *data = vv_alloc_pages(1);
+        uint8_t *data = rig_alloc_pages(1);
         struct vring_desc descriptor = {
-            .addr = vv_virt_to_phys(data),
+            .addr = rig_virt_to_phys(data),
             .len = DEFAULT_BLOCK_SIZE,
             .flags = VRING_DESC_F_WRITE,
         };
@@ -806,17 +806,17 @@ static int prepare_net(struct virtio_dev *dev, struct vring *vr,
 {
     (void)dev;
     for (unsigned slot = 0; slot < workload->queue_depth; slot++) {
-        struct virtio_net_hdr *header = vv_alloc_pages(1);
-        uint8_t *frame = vv_alloc_pages(1);
+        struct virtio_net_hdr *header = rig_alloc_pages(1);
+        uint8_t *frame = rig_alloc_pages(1);
         struct vring_desc descriptors[2] = {
             {
-                .addr = vv_virt_to_phys(header),
+                .addr = rig_virt_to_phys(header),
                 .len = sizeof(*header),
                 .flags = VRING_DESC_F_NEXT,
                 .next = 1,
             },
             {
-                .addr = vv_virt_to_phys(frame),
+                .addr = rig_virt_to_phys(frame),
                 .len = 64,
             },
         };
@@ -861,17 +861,17 @@ static int prepare_net_rx(struct virtio_dev *dev, struct vring *vr,
 {
     (void)dev;
     for (unsigned slot = 0; slot < workload->queue_depth; slot++) {
-        struct virtio_net_hdr_mrg *header = vv_alloc_pages(1);
-        uint8_t *frame = vv_alloc_pages(1);
+        struct virtio_net_hdr_mrg *header = rig_alloc_pages(1);
+        uint8_t *frame = rig_alloc_pages(1);
         struct vring_desc descriptors[2] = {
             {
-                .addr = vv_virt_to_phys(header),
+                .addr = rig_virt_to_phys(header),
                 .len = workload->net_header_size,
                 .flags = VRING_DESC_F_WRITE | VRING_DESC_F_NEXT,
                 .next = 1,
             },
             {
-                .addr = vv_virt_to_phys(frame),
+                .addr = rig_virt_to_phys(frame),
                 .len = 64,
                 .flags = VRING_DESC_F_WRITE,
             },
@@ -928,7 +928,7 @@ static int prepare_vsock(struct virtio_dev *dev, struct vring *vr,
     if (!dev->device_cfg || dev->device_cfg_length < sizeof(uint64_t))
         return -1;
     for (unsigned slot = 0; slot < workload->queue_depth; slot++) {
-        struct virtio_vsock_hdr *header = vv_alloc_pages(1);
+        struct virtio_vsock_hdr *header = rig_alloc_pages(1);
 
         header->src_cid = *(volatile uint64_t *)dev->device_cfg;
         header->dst_cid = 2;
@@ -938,7 +938,7 @@ static int prepare_vsock(struct virtio_dev *dev, struct vring *vr,
         header->op = VIRTIO_VSOCK_OP_REQUEST;
         header->buf_alloc = 262144;
         struct vring_desc descriptor = {
-            .addr = vv_virt_to_phys(header),
+            .addr = rig_virt_to_phys(header),
             .len = sizeof(*header),
         };
         uint16_t head = prepare_chain(vr, slot, &descriptor, 1,
@@ -1316,9 +1316,9 @@ int main(void)
     }
     if (workload.device_id == VIRTIO_PCI_DEVICE_VSOCK) {
         for (unsigned slot = 0; slot < workload.queue_depth; slot++) {
-            workload.response[slot] = vv_alloc_pages(1);
+            workload.response[slot] = rig_alloc_pages(1);
             struct vring_desc descriptor = {
-                .addr = vv_virt_to_phys(workload.response[slot]),
+                .addr = rig_virt_to_phys(workload.response[slot]),
                 .len = sizeof(*workload.response[slot]),
                 .flags = VRING_DESC_F_WRITE,
             };

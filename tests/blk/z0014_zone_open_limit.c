@@ -20,8 +20,8 @@ static test_result_t test_blk_zone_open_limit(struct virtio_dev *dev,
      * max_open_zones < NUM_OPENS.
      */
     for (int i = 0; i < NUM_OPENS; i++) {
-        struct virtio_blk_req *hdr = vv_alloc_pages(1);
-        uint8_t *status = vv_alloc_pages(1);
+        struct virtio_blk_req *hdr = rig_alloc_pages(1);
+        uint8_t *status = rig_alloc_pages(1);
 
         hdr->type = VIRTIO_BLK_T_ZONE_OPEN;
         hdr->reserved = 0;

@@ -11,8 +11,8 @@
 static test_result_t test_blk_zone_finish(struct virtio_dev *dev,
                                           struct vring *vr)
 {
-    struct virtio_blk_req *hdr = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    struct virtio_blk_req *hdr = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     hdr->type = VIRTIO_BLK_T_ZONE_FINISH;
     hdr->reserved = 0;

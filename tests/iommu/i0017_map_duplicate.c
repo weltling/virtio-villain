@@ -15,8 +15,8 @@
 static test_result_t test_iommu_map_duplicate(struct virtio_dev *dev,
                                               struct vring *vr)
 {
-    struct virtio_iommu_req_map *r1 = vv_alloc_pages(1);
-    struct virtio_iommu_req_map *r2 = vv_alloc_pages(1);
+    struct virtio_iommu_req_map *r1 = rig_alloc_pages(1);
+    struct virtio_iommu_req_map *r2 = rig_alloc_pages(1);
 
     r1->head.type   = VIRTIO_IOMMU_T_MAP;
     r1->domain      = 0;
@@ -27,8 +27,8 @@ static test_result_t test_iommu_map_duplicate(struct virtio_dev *dev,
     r1->tail.status = 0xFF;
     *r2 = *r1;
 
-    uint64_t r1_phys = vv_virt_to_phys(r1);
-    uint64_t r2_phys = vv_virt_to_phys(r2);
+    uint64_t r1_phys = rig_virt_to_phys(r1);
+    uint64_t r2_phys = rig_virt_to_phys(r2);
     size_t   in_len  = (size_t)((uint8_t *)&r1->tail - (uint8_t *)r1);
 
     vring_raw_set_desc(vr, 0, r1_phys, in_len,

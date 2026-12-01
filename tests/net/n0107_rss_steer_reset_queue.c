@@ -24,10 +24,10 @@ static test_result_t test_net_rss_reset_queue(struct virtio_dev *dev,
     __sync_synchronize();
 
     /* Now configure RSS to steer to queue 0 via ctrl VQ */
-    struct virtio_net_ctrl_hdr *ctrl = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *ctrl = rig_alloc_pages(1);
     struct virtio_net_rss_config_full *rss =
         (struct virtio_net_rss_config_full *)((uint8_t *)ctrl + sizeof(*ctrl));
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     ctrl->class = VIRTIO_NET_CTRL_MQ;
     ctrl->command = VIRTIO_NET_CTRL_MQ_RSS_CONFIG;
@@ -41,7 +41,7 @@ static test_result_t test_net_rss_reset_queue(struct virtio_dev *dev,
     memset(rss->hash_key, 0x6D, 40);
     *status = 0xFF;
 
-    uint64_t ctrl_phys = vv_virt_to_phys(ctrl);
+    uint64_t ctrl_phys = rig_virt_to_phys(ctrl);
 
     vring_raw_set_desc(vr, 0, ctrl_phys, sizeof(*ctrl),
                        VRING_DESC_F_NEXT, 1);

@@ -16,7 +16,7 @@ static test_result_t test_fs_readdir_tiny_buffer(struct virtio_dev *dev,
                                                  struct vring *vr)
 {
     /* Phase 1: FUSE_INIT to establish session */
-    uint8_t *init_page = vv_alloc_pages(1);
+    uint8_t *init_page = rig_alloc_pages(1);
 
     struct fuse_in_header *ihdr = (struct fuse_in_header *)init_page;
     struct fuse_init_in *init =
@@ -29,7 +29,7 @@ static test_result_t test_fs_readdir_tiny_buffer(struct virtio_dev *dev,
     init->minor  = 31;
     init->max_readahead = 4096;
 
-    uint64_t init_phys = vv_virt_to_phys(init_page);
+    uint64_t init_phys = rig_virt_to_phys(init_page);
 
     vring_raw_set_desc(vr, 0, init_phys, ihdr->len,
                        VRING_DESC_F_NEXT, 1);
@@ -40,7 +40,7 @@ static test_result_t test_fs_readdir_tiny_buffer(struct virtio_dev *dev,
         return r;
 
     /* Phase 2: READDIR with 1 byte writable buffer */
-    uint8_t *page = vv_alloc_pages(1);
+    uint8_t *page = rig_alloc_pages(1);
 
     struct fuse_in_header *hdr = (struct fuse_in_header *)page;
     struct fuse_read_in *rd =
@@ -54,7 +54,7 @@ static test_result_t test_fs_readdir_tiny_buffer(struct virtio_dev *dev,
     rd->offset  = 0;
     rd->size    = 1; /* request only 1 byte of dirents */
 
-    uint64_t phys = vv_virt_to_phys(page);
+    uint64_t phys = rig_virt_to_phys(page);
 
     /* Readable: header + read_in */
     vring_raw_set_desc(vr, 2, phys, hdr->len, VRING_DESC_F_NEXT, 3);

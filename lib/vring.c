@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "villain/vring.h"
-#include "villain/util.h"
+#include "rig/util.h"
 
 #include <string.h>
 #include <unistd.h>
@@ -10,13 +10,13 @@ int vring_alloc(struct vring *vr, uint16_t size)
     vr->size = size;
     vr->free_head = 0;
 
-    vr->desc = vv_alloc_pages(1);
-    vr->avail = vv_alloc_pages(1);
-    vr->used = vv_alloc_pages(1);
+    vr->desc = rig_alloc_pages(1);
+    vr->avail = rig_alloc_pages(1);
+    vr->used = rig_alloc_pages(1);
 
-    vr->desc_phys = vv_virt_to_phys(vr->desc);
-    vr->avail_phys = vv_virt_to_phys(vr->avail);
-    vr->used_phys = vv_virt_to_phys(vr->used);
+    vr->desc_phys = rig_virt_to_phys(vr->desc);
+    vr->avail_phys = rig_virt_to_phys(vr->avail);
+    vr->used_phys = rig_virt_to_phys(vr->used);
 
     return 0;
 }

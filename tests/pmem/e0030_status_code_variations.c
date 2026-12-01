@@ -12,8 +12,8 @@
 static test_result_t test_pmem_status_variations(struct virtio_dev *dev,
                                                  struct vring *vr)
 {
-    struct virtio_pmem_req  *req  = vv_alloc_pages(1);
-    struct virtio_pmem_resp *resp = vv_alloc_pages(1);
+    struct virtio_pmem_req  *req  = rig_alloc_pages(1);
+    struct virtio_pmem_resp *resp = rig_alloc_pages(1);
 
     static const uint32_t sentinels[] = {0, 0xFF, 0xFFFFFFFFu};
     for (unsigned i = 0; i < 3; i++) {

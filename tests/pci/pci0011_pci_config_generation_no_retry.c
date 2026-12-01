@@ -10,7 +10,7 @@
  * We trigger a config generation change by resetting mid-read.
  */
 #include "villain/virtio_test.h"
-#include "villain/pci.h"
+#include "rig/pci.h"
 
 static test_result_t test_pci_config_gen_no_retry(struct virtio_dev *dev,
                                                   struct vring *vr)
@@ -83,8 +83,8 @@ static test_result_t test_pci_config_gen_no_retry(struct virtio_dev *dev,
     __sync_synchronize();
 
     struct virtio_blk_outhdr *hdr = blk_hdr(VIRTIO_BLK_T_IN, 0);
-    uint8_t *data = vv_alloc_pages(1);
-    uint8_t *status = vv_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
 
     *status = 0xFF;
 

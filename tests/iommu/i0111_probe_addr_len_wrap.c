@@ -18,7 +18,7 @@
 static test_result_t test_iommu_probe_addr_len_wrap(struct virtio_dev *dev,
                                                     struct vring *vr)
 {
-    struct virtio_iommu_req_probe *req = vv_alloc_pages(1);
+    struct virtio_iommu_req_probe *req = rig_alloc_pages(1);
 
     req->head.type   = VIRTIO_IOMMU_T_PROBE;
     req->endpoint    = 0;

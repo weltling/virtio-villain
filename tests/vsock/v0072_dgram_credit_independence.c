@@ -13,7 +13,7 @@ static test_result_t test(struct virtio_dev *dev, struct vring *vr)
     if (!virtio_pci_feature_offered(dev, VIRTIO_VSOCK_F_DGRAM))
         return TEST_SKIP;
 
-    struct virtio_vsock_hdr *h = vv_alloc_pages(1);
+    struct virtio_vsock_hdr *h = rig_alloc_pages(1);
     h->src_cid = 3; h->dst_cid = 2;
     h->src_port = 1234; h->dst_port = 5678;
     h->len = 0;

@@ -13,9 +13,9 @@ static test_result_t test_ctrl_guest_offloads(struct virtio_dev *dev,
     if (!virtio_pci_feature_offered(dev, VIRTIO_NET_F_CTRL_VQ))
         return TEST_SKIP;
 
-    struct virtio_net_ctrl_hdr *ctrl = vv_alloc_pages(1);
-    uint64_t *offloads = vv_alloc_pages(1);
-    uint8_t *ack = vv_alloc_pages(1);
+    struct virtio_net_ctrl_hdr *ctrl = rig_alloc_pages(1);
+    uint64_t *offloads = rig_alloc_pages(1);
+    uint8_t *ack = rig_alloc_pages(1);
 
     ctrl->class = VIRTIO_NET_CTRL_GUEST_OFFLOADS;
     ctrl->command = VIRTIO_NET_CTRL_GUEST_OFFLOADS_SET;
