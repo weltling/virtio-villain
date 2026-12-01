@@ -39,7 +39,7 @@ static test_result_t check_pages(struct mshv_fixture *f, uint8_t *page)
 static test_result_t synic_state(struct mshv_fixture *f)
 {
     if (mshv_create_configured(f, 1U << MSHV_PT_BIT_LAPIC,
-                               VV_TLFS_BASIC_FEATURES | VV_HV_FEATURE_SYNIC) != TEST_PASS)
+                               MSHV_TLFS_BASIC_FEATURES | MSHV_HV_FEATURE_SYNIC) != TEST_PASS)
         return TEST_FAIL;
     uint8_t *page = mmap(NULL, MSHV_HV_PAGE_SIZE, PROT_READ | PROT_WRITE,
                          MAP_SHARED | MAP_ANONYMOUS, -1, 0);

@@ -23,13 +23,13 @@ static test_result_t check_table(uint32_t name, const struct hv_x64_table_regist
 
 static test_result_t table_registers(struct mshv_fixture *f)
 {
-    const uint32_t names[] = {VV_IDTR, VV_GDTR};
+    const uint32_t names[] = {MSHV_IDTR, MSHV_GDTR};
     struct hv_register_assoc regs[2] = {0};
     union hv_register_value expected[2], actual[2];
     struct mshv_vp_registers args = {.count = 2, .regs = regs};
     const uint16_t limits[2][2] = {{0x0123, 0xfedc}, {UINT16_MAX, 0}};
 
-    if (mshv_create_configured(f, VV_MSHV_PARTITION_FLAGS_NONE, VV_TLFS_BASIC_FEATURES) != TEST_PASS ||
+    if (mshv_create_configured(f, MSHV_PARTITION_FLAGS_NONE, MSHV_TLFS_BASIC_FEATURES) != TEST_PASS ||
         mshv_set_long_mode(f, 0) != TEST_PASS)
         return TEST_FAIL;
     for (unsigned cycle = 0; cycle < 2; ++cycle) {

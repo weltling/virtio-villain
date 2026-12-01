@@ -15,7 +15,7 @@ static test_result_t check_gva_range(struct mshv_fixture *f, struct mshv_paging_
         uint64_t gva;
         enum hv_translate_gva_result_code result;
     } cases[] = {
-        {VV_GVA_VIRTUAL_BASE + 0x123, HV_TRANSLATE_GVA_SUCCESS},
+        {MSHV_GVA_VIRTUAL_BASE + 0x123, HV_TRANSLATE_GVA_SUCCESS},
         {UINT64_C(0xffff800000200123), HV_TRANSLATE_GVA_SUCCESS},
         {UINT64_C(0x0001000000200123), HV_TRANSLATE_GVA_PAGE_NOT_PRESENT},
         {UINT64_C(0x0000800000200123), HV_TRANSLATE_GVA_PAGE_NOT_PRESENT},
@@ -25,7 +25,7 @@ static test_result_t check_gva_range(struct mshv_fixture *f, struct mshv_paging_
         if (mshv_check_translation(f, cases[i].gva,
                                    HV_TRANSLATE_GVA_SUPERVISOR_ACCESS | HV_TRANSLATE_GVA_VALIDATE_READ,
                                    cases[i].result,
-                                   VV_GVA_GUEST_BASE + 4 * MSHV_HV_PAGE_SIZE + 0x123) != TEST_PASS)
+                                   MSHV_GVA_GUEST_BASE + 4 * MSHV_HV_PAGE_SIZE + 0x123) != TEST_PASS)
             return TEST_FAIL;
     }
     return TEST_PASS;

@@ -37,7 +37,7 @@ static test_result_t vp_cpuid(struct mshv_fixture *f)
                           "MSHV_GET_VP_CPUID_VALUES function=1", 0) != TEST_PASS)
         return TEST_FAIL;
 
-    return mshv_roundtrip(f, 4, VV_GPR_SEED_VP_CPUID);
+    return mshv_roundtrip(f, 4, MSHV_GPR_SEED_VP_CPUID);
 }
 
 REGISTER_MSHV_TEST(MR0004, vp_cpuid,

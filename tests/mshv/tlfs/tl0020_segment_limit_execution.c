@@ -68,7 +68,7 @@ static test_result_t check_completion(const struct hv_message *message, uint32_t
               io.header.intercept_access_type, io.access_info, io.rax, io.header.rflags, marker);
     struct hv_x64_segment_register actual;
     memcpy(&actual, &io.header.cs, sizeof(actual));
-    return mshv_check_segment_value(VV_CS, cs, &actual);
+    return mshv_check_segment_value(MSHV_CS, cs, &actual);
 }
 
 static test_result_t execute_segment(struct mshv_fixture *f, uint8_t *memory)
@@ -89,34 +89,34 @@ static test_result_t execute_segment(struct mshv_fixture *f, uint8_t *memory)
         .intercept_parameter = EXIT_PORT,
     };
     const struct hv_register_assoc initial[] = {
-        {.name = VV_CR0, .value.reg64 = UINT64_C(0x10033)},
-        {.name = VV_CR3, .value.reg64 = 0},
-        {.name = VV_CR4, .value.reg64 = 0},
-        {.name = VV_EFER, .value.reg64 = 0},
-        {.name = VV_RFLAGS, .value.reg64 = 2},
-        {.name = VV_RIP, .value.reg64 = 0},
-        {.name = VV_RSP, .value.reg64 = CODE_GPA + MSHV_HV_PAGE_SIZE},
-        {.name = VV_SS, .value.segment = {
+        {.name = MSHV_CR0, .value.reg64 = UINT64_C(0x10033)},
+        {.name = MSHV_CR3, .value.reg64 = 0},
+        {.name = MSHV_CR4, .value.reg64 = 0},
+        {.name = MSHV_EFER, .value.reg64 = 0},
+        {.name = MSHV_RFLAGS, .value.reg64 = 2},
+        {.name = MSHV_RIP, .value.reg64 = 0},
+        {.name = MSHV_RSP, .value.reg64 = CODE_GPA + MSHV_HV_PAGE_SIZE},
+        {.name = MSHV_SS, .value.segment = {
             .limit = UINT32_MAX, .selector = 0x10, .attributes = 0xc093,
         }},
-        {.name = VV_DS, .value.segment = {
+        {.name = MSHV_DS, .value.segment = {
             .limit = UINT32_MAX, .selector = 0x10, .attributes = 0xc093,
         }},
-        {.name = VV_ES, .value.segment = {
+        {.name = MSHV_ES, .value.segment = {
             .limit = UINT32_MAX, .selector = 0x10, .attributes = 0xc093,
         }},
-        {.name = VV_FS, .value.segment = {
+        {.name = MSHV_FS, .value.segment = {
             .limit = UINT32_MAX, .selector = 0x10, .attributes = 0xc093,
         }},
-        {.name = VV_GS, .value.segment = {
+        {.name = MSHV_GS, .value.segment = {
             .limit = UINT32_MAX, .selector = 0x10, .attributes = 0xc093,
         }},
-        {.name = VV_LDTR, .value.segment = {.limit = 0xffff, .attributes = 0x82}},
-        {.name = VV_TR, .value.segment = {
+        {.name = MSHV_LDTR, .value.segment = {.limit = 0xffff, .attributes = 0x82}},
+        {.name = MSHV_TR, .value.segment = {
             .limit = 0xffff, .selector = 0x18, .attributes = 0x8b,
         }},
     };
-    struct hv_register_assoc cs = {.name = VV_CS, .value.segment = {
+    struct hv_register_assoc cs = {.name = MSHV_CS, .value.segment = {
         .base = CODE_GPA, .limit = UINT32_C(0x12345fff),
         .selector = 8, .attributes = 0xc09b,
     }};
@@ -129,7 +129,7 @@ static test_result_t execute_segment(struct mshv_fixture *f, uint8_t *memory)
     if (run_segment(f, "control", marker, &message) != TEST_PASS ||
         check_completion(&message, *marker, &cs.value.segment) != TEST_PASS)
         return TEST_FAIL;
-    const struct hv_register_assoc restart = {.name = VV_RIP, .value.reg64 = 0};
+    const struct hv_register_assoc restart = {.name = MSHV_RIP, .value.reg64 = 0};
     if (mshv_set_registers(f->vp, 0, &restart, 1) != TEST_PASS)
         return TEST_FAIL;
     *marker = 0;
@@ -157,7 +157,7 @@ static test_result_t execute_segment(struct mshv_fixture *f, uint8_t *memory)
            actual.segment.limit, actual.segment.attributes);
     if (rejected)
         cs.value.segment.limit |= 1;
-    if (mshv_check_segment_value(VV_CS, &cs.value.segment, &actual.segment) != TEST_PASS)
+    if (mshv_check_segment_value(MSHV_CS, &cs.value.segment, &actual.segment) != TEST_PASS)
         return TEST_FAIL;
     if (rejected) {
         printf("mshv-segment-execution malformed limit rejected before VP entry\n");
@@ -185,7 +185,7 @@ static test_result_t execute_segment(struct mshv_fixture *f, uint8_t *memory)
 
 static test_result_t segment_limit_execution(struct mshv_fixture *f)
 {
-    if (mshv_create_configured(f, VV_MSHV_PARTITION_FLAGS_NONE, VV_TLFS_BASIC_FEATURES) != TEST_PASS)
+    if (mshv_create_configured(f, MSHV_PARTITION_FLAGS_NONE, MSHV_TLFS_BASIC_FEATURES) != TEST_PASS)
         return TEST_FAIL;
     uint8_t *memory = mmap(NULL, MSHV_HV_PAGE_SIZE, PROT_READ | PROT_WRITE,
                             MAP_SHARED | MAP_ANONYMOUS, -1, 0);

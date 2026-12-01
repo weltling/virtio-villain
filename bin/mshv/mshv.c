@@ -4,7 +4,7 @@
 int main(int argc, char **argv)
 {
     const struct rig_appliance suite = {
-        .contract = VV_MSHV_SUITE_ID,
+        .contract = MSHV_SUITE_ID,
         .tag = RIG_TAG,
         .protocol_prefix = "MSHV",
         .begin = __start_mshv_registry,

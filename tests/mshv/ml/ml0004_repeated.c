@@ -28,7 +28,7 @@ static test_result_t repeated(struct mshv_fixture *f)
             return TEST_FAIL;
         if (i % 2 && mshv_close(&f->partition, "close partition before VP") != TEST_PASS)
             return TEST_FAIL;
-        uint64_t seed = i % 2 ? VV_GPR_SEED_DESCENDING : VV_GPR_SEED_LIFECYCLE;
+        uint64_t seed = i % 2 ? MSHV_GPR_SEED_DESCENDING : MSHV_GPR_SEED_LIFECYCLE;
         if (mshv_roundtrip(f, 1, seed) != TEST_PASS)
             return TEST_FAIL;
         if (mshv_cleanup(f) != TEST_PASS)

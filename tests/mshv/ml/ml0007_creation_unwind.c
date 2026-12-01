@@ -55,11 +55,11 @@ static test_result_t creation_unwind(struct mshv_fixture *b)
     struct rlimit saved;
     struct mshv_fixture a;
     struct mshv_create_partition partition = {
-        .pt_flags = VV_MSHV_PARTITION_FLAGS_NONE,
+        .pt_flags = MSHV_PARTITION_FLAGS_NONE,
         .pt_isolation = MSHV_PT_ISOLATION_NONE,
     };
     struct mshv_create_vp vp = {.vp_index = 1};
-    uint64_t seed = VV_GPR_SEED_DESCENDING;
+    uint64_t seed = MSHV_GPR_SEED_DESCENDING;
     test_result_t result = TEST_FAIL;
     mshv_init_context(&a);
 
@@ -103,7 +103,7 @@ static test_result_t creation_unwind(struct mshv_fixture *b)
         if (mshv_cleanup(&a) != TEST_PASS ||
             mshv_check_gprs(b, UNWIND_REGISTERS, seed) != TEST_PASS)
             goto out;
-        seed ^= VV_GPR_CYCLE_XOR + cycle;
+        seed ^= MSHV_GPR_CYCLE_XOR + cycle;
         if (mshv_roundtrip(b, UNWIND_REGISTERS, seed) != TEST_PASS)
             goto out;
     }

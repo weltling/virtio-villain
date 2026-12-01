@@ -42,7 +42,7 @@ static test_result_t invalid_descriptor(struct mshv_fixture *f)
             return TEST_FAIL;
     }
 
-    return mshv_roundtrip(f, 4, VV_GPR_SEED_INVALID_DESCRIPTOR);
+    return mshv_roundtrip(f, 4, MSHV_GPR_SEED_INVALID_DESCRIPTOR);
 }
 
 REGISTER_MSHV_TEST(ML0009, invalid_descriptor,

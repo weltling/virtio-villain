@@ -37,7 +37,7 @@ static test_result_t partition_property(struct mshv_fixture *f)
     /* Query with valid buffer structure */
     ioctl(f->partition, MSHV_GET_PARTITION_PROPERTY, &prop);
 
-    return mshv_roundtrip(f, 4, VV_GPR_SEED_PARTITION_PROPERTY);
+    return mshv_roundtrip(f, 4, MSHV_GPR_SEED_PARTITION_PROPERTY);
 }
 
 REGISTER_MSHV_TEST(ML0013, partition_property,

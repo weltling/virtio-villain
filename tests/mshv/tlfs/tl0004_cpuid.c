@@ -12,14 +12,14 @@
 static test_result_t cpuid(struct mshv_fixture *f)
 {
     const uint64_t policies[] = {
-        VV_HV_FEATURE_HYPERVISOR_PRESENT | VV_HV_FEATURE_HV1,
-        VV_TLFS_BASIC_FEATURES,
+        MSHV_HV_FEATURE_HYPERVISOR_PRESENT | MSHV_HV_FEATURE_HV1,
+        MSHV_TLFS_BASIC_FEATURES,
     };
     struct mshv_get_vp_cpuid_values args;
 
     for (unsigned i = 0; i < sizeof(policies) / sizeof(policies[0]); ++i) {
-        if (mshv_create_configured(f, VV_MSHV_PARTITION_FLAGS_NONE, policies[i]) != TEST_PASS ||
-            mshv_query_cpuid(f, VV_X86_CPUID_FEATURES, &args) != TEST_PASS)
+        if (mshv_create_configured(f, MSHV_PARTITION_FLAGS_NONE, policies[i]) != TEST_PASS ||
+            mshv_query_cpuid(f, MSHV_X86_CPUID_FEATURES, &args) != TEST_PASS)
             return TEST_FAIL;
         if (!(args.ecx & HYPERV_HYPERVISOR_PRESENT_BIT))
             TFAIL("child CPUID.1: expected hypervisor present, actual ECX=0x%x", args.ecx);
@@ -30,14 +30,14 @@ static test_result_t cpuid(struct mshv_fixture *f)
                   HYPERV_CPUID_IMPLEMENTATION_LIMITS, args.eax);
         if (mshv_query_cpuid(f, HYPERV_CPUID_INTERFACE, &args) != TEST_PASS)
             return TEST_FAIL;
-        if (args.eax != VV_HYPERV_INTERFACE_HV1_SIGNATURE)
+        if (args.eax != MSHV_HYPERV_INTERFACE_HV1_SIGNATURE)
             TFAIL("child CPUID interface: expected Hv#1 0x%x, actual 0x%x",
-                  VV_HYPERV_INTERFACE_HV1_SIGNATURE, args.eax);
+                  MSHV_HYPERV_INTERFACE_HV1_SIGNATURE, args.eax);
         if (mshv_query_cpuid(f, HYPERV_CPUID_FEATURES, &args) != TEST_PASS)
             return TEST_FAIL;
-        uint32_t expected_index = policies[i] & VV_HV_FEATURE_VP_INDEX ?
-                                  VV_HV_CPUID_ACCESS_VP_INDEX : 0;
-        if ((args.eax & VV_HV_CPUID_ACCESS_VP_INDEX) != expected_index)
+        uint32_t expected_index = policies[i] & MSHV_HV_FEATURE_VP_INDEX ?
+                                  MSHV_HV_CPUID_ACCESS_VP_INDEX : 0;
+        if ((args.eax & MSHV_HV_CPUID_ACCESS_VP_INDEX) != expected_index)
             TFAIL("child CPUID VP index feature: expected 0x%x, actual EAX=0x%x",
                   expected_index, args.eax);
         if (args.ebx & HV_CREATE_PARTITIONS)

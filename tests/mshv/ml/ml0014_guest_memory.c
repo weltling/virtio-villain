@@ -69,7 +69,7 @@ static test_result_t guest_memory(struct mshv_fixture *f)
                           "MSHV_SET_GUEST_MEMORY bad flags", EINVAL) != TEST_PASS)
         return TEST_FAIL;
 
-    return mshv_roundtrip(f, 4, VV_GPR_SEED_GUEST_MEMORY);
+    return mshv_roundtrip(f, 4, MSHV_GPR_SEED_GUEST_MEMORY);
 }
 
 REGISTER_MSHV_TEST(ML0014, guest_memory,

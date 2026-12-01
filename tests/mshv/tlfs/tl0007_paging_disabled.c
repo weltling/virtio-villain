@@ -10,11 +10,11 @@
 
 static test_result_t paging_disabled(struct mshv_fixture *f)
 {
-    if (mshv_create_configured(f, VV_MSHV_PARTITION_FLAGS_NONE, VV_TLFS_BASIC_FEATURES) != TEST_PASS)
+    if (mshv_create_configured(f, MSHV_PARTITION_FLAGS_NONE, MSHV_TLFS_BASIC_FEATURES) != TEST_PASS)
         return TEST_FAIL;
     const struct hv_register_assoc mode[] = {
-        {.name = VV_CR0, .value.reg64 = UINT64_C(0x10033)},
-        {.name = VV_CR3, .value.reg64 = VV_GVA_GUEST_BASE},
+        {.name = MSHV_CR0, .value.reg64 = UINT64_C(0x10033)},
+        {.name = MSHV_CR3, .value.reg64 = MSHV_GVA_GUEST_BASE},
     };
     if (mshv_set_registers(f->vp, 0, mode, sizeof(mode) / sizeof(mode[0])) != TEST_PASS)
         return TEST_FAIL;
@@ -24,7 +24,7 @@ static test_result_t paging_disabled(struct mshv_fixture *f)
     } cases[] = {
         {0, HV_TRANSLATE_GVA_VALIDATE_READ},
         {0x321, HV_TRANSLATE_GVA_VALIDATE_WRITE},
-        {VV_GVA_VIRTUAL_BASE + VV_GVA_PAGE_MASK, HV_TRANSLATE_GVA_VALIDATE_EXECUTE},
+        {MSHV_GVA_VIRTUAL_BASE + MSHV_GVA_PAGE_MASK, HV_TRANSLATE_GVA_VALIDATE_EXECUTE},
         {0x12345037, HV_TRANSLATE_GVA_VALIDATE_READ | HV_TRANSLATE_GVA_VALIDATE_WRITE |
                      HV_TRANSLATE_GVA_VALIDATE_EXECUTE},
     };

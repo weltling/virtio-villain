@@ -13,24 +13,24 @@
 static test_result_t check_unmapped_tables(struct mshv_fixture *f,
                                           struct mshv_paging_fixture *tables)
 {
-    const uint64_t unmapped_gpa = VV_GVA_GUEST_BASE + VV_GVA_PAGES * MSHV_HV_PAGE_SIZE;
+    const uint64_t unmapped_gpa = MSHV_GVA_GUEST_BASE + MSHV_GVA_PAGES * MSHV_HV_PAGE_SIZE;
     const uint64_t flags = HV_TRANSLATE_GVA_SUPERVISOR_ACCESS | HV_TRANSLATE_GVA_VALIDATE_READ;
-    if (mshv_expect_translation(f, VV_TRANSLATE_HVCALL, VV_GVA_VIRTUAL_BASE + 0x321, flags,
+    if (mshv_expect_translation(f, MSHV_TRANSLATE_HVCALL, MSHV_GVA_VIRTUAL_BASE + 0x321, flags,
                                 HV_TRANSLATE_GVA_SUCCESS,
-                                VV_GVA_GUEST_BASE + 4 * MSHV_HV_PAGE_SIZE + 0x321) != TEST_PASS)
+                                MSHV_GVA_GUEST_BASE + 4 * MSHV_HV_PAGE_SIZE + 0x321) != TEST_PASS)
         return TEST_FAIL;
     test_result_t result = TEST_PASS;
-    for (unsigned level = 0; level < VV_GVA_LEVELS; ++level) {
+    for (unsigned level = 0; level < MSHV_GVA_LEVELS; ++level) {
         mshv_reset_page_tables(tables);
         const struct hv_register_assoc cr3 = {
-            .name = VV_CR3, .value.reg64 = level == 0 ? unmapped_gpa : VV_GVA_GUEST_BASE,
+            .name = MSHV_CR3, .value.reg64 = level == 0 ? unmapped_gpa : MSHV_GVA_GUEST_BASE,
         };
         if (mshv_set_registers(f->vp, 0, &cr3, 1) != TEST_PASS)
             return TEST_FAIL;
         if (level)
-            *tables->walk[level - 1] = unmapped_gpa | VV_PTE_PRESENT | VV_PTE_WRITABLE;
+            *tables->walk[level - 1] = unmapped_gpa | MSHV_PTE_PRESENT | MSHV_PTE_WRITABLE;
         printf("mshv-unmapped-page-table level=%u\n", level);
-        if (mshv_expect_translation(f, VV_TRANSLATE_HVCALL, VV_GVA_VIRTUAL_BASE + 0x321, flags,
+        if (mshv_expect_translation(f, MSHV_TRANSLATE_HVCALL, MSHV_GVA_VIRTUAL_BASE + 0x321, flags,
                                     HV_TRANSLATE_GVA_GPA_UNMAPPED, unmapped_gpa) != TEST_PASS)
             result = TEST_FAIL;
     }

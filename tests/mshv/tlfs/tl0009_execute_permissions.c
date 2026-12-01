@@ -11,21 +11,21 @@
 static test_result_t check_execute(struct mshv_fixture *f, struct mshv_paging_fixture *tables)
 {
     struct mshv_get_vp_cpuid_values cpuid;
-    if (mshv_query_cpuid(f, VV_X86_CPUID_EXTENDED_MAX, &cpuid) != TEST_PASS)
+    if (mshv_query_cpuid(f, MSHV_X86_CPUID_EXTENDED_MAX, &cpuid) != TEST_PASS)
         return TEST_FAIL;
-    if (cpuid.eax < VV_X86_CPUID_EXTENDED_FEATURES)
+    if (cpuid.eax < MSHV_X86_CPUID_EXTENDED_FEATURES)
         TSKIP("requires child extended CPUID features, actual maximum=0x%x", cpuid.eax);
-    if (mshv_query_cpuid(f, VV_X86_CPUID_EXTENDED_FEATURES, &cpuid) != TEST_PASS)
+    if (mshv_query_cpuid(f, MSHV_X86_CPUID_EXTENDED_FEATURES, &cpuid) != TEST_PASS)
         return TEST_FAIL;
-    if (!(cpuid.edx & VV_X86_CPUID_NX))
+    if (!(cpuid.edx & MSHV_X86_CPUID_NX))
         TSKIP("requires child NX support, actual extended CPUID EDX=0x%x", cpuid.edx);
     const struct hv_register_assoc efer = {
-        .name = VV_EFER, .value.reg64 = UINT64_C(0x500) | VV_X64_EFER_NXE,
+        .name = MSHV_EFER, .value.reg64 = UINT64_C(0x500) | MSHV_X64_EFER_NXE,
     };
     if (mshv_set_registers(f->vp, 0, &efer, 1) != TEST_PASS)
         return TEST_FAIL;
-    const uint64_t executable_gva = VV_GVA_VIRTUAL_BASE + 0x123;
-    const uint64_t executable_gpa = VV_GVA_GUEST_BASE + 4 * MSHV_HV_PAGE_SIZE + 0x123;
+    const uint64_t executable_gva = MSHV_GVA_VIRTUAL_BASE + 0x123;
+    const uint64_t executable_gpa = MSHV_GVA_GUEST_BASE + 4 * MSHV_HV_PAGE_SIZE + 0x123;
     const uint64_t nx_gva = executable_gva + MSHV_HV_PAGE_SIZE;
     const uint64_t nx_gpa = executable_gpa + MSHV_HV_PAGE_SIZE;
     if (mshv_check_translation(f, executable_gva,
@@ -36,7 +36,7 @@ static test_result_t check_execute(struct mshv_fixture *f, struct mshv_paging_fi
                                HV_TRANSLATE_GVA_VALIDATE_WRITE | HV_TRANSLATE_GVA_VALIDATE_EXECUTE,
                                HV_TRANSLATE_GVA_SUCCESS, executable_gpa) != TEST_PASS)
         return TEST_FAIL;
-    tables->walk[3][1] |= VV_PTE_NX;
+    tables->walk[3][1] |= MSHV_PTE_NX;
     if (mshv_check_translation(f, nx_gva,
                                HV_TRANSLATE_GVA_SUPERVISOR_ACCESS | HV_TRANSLATE_GVA_VALIDATE_READ,
                                HV_TRANSLATE_GVA_SUCCESS, nx_gpa) != TEST_PASS ||
@@ -48,7 +48,7 @@ static test_result_t check_execute(struct mshv_fixture *f, struct mshv_paging_fi
                                HV_TRANSLATE_GVA_VALIDATE_EXECUTE,
                                HV_TRANSLATE_GVA_PRIVILEGE_VIOLATION, 0) != TEST_PASS)
         return TEST_FAIL;
-    *tables->walk[2] |= VV_PTE_NX;
+    *tables->walk[2] |= MSHV_PTE_NX;
     if (mshv_check_translation(f, executable_gva,
                                HV_TRANSLATE_GVA_SUPERVISOR_ACCESS | HV_TRANSLATE_GVA_VALIDATE_READ,
                                HV_TRANSLATE_GVA_SUCCESS, executable_gpa) != TEST_PASS ||

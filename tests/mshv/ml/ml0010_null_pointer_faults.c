@@ -23,7 +23,7 @@ static test_result_t null_pointer_faults(struct mshv_fixture *f)
         return TEST_FAIL;
 
     const int fds[] = {f->device, f->partition, f->vp};
-    const unsigned targets[] = {VV_IOCTL_DEVICE, VV_IOCTL_PARTITION, VV_IOCTL_VP};
+    const unsigned targets[] = {MSHV_IOCTL_DEVICE, MSHV_IOCTL_PARTITION, MSHV_IOCTL_VP};
     const char *descriptions[] = {"device", "partition", "VP"};
     for (size_t i = 0; i < mshv_ioctl_count; ++i) {
         const struct mshv_ioctl_entry *entry = &mshv_ioctl_table[i];
@@ -39,7 +39,7 @@ static test_result_t null_pointer_faults(struct mshv_fixture *f)
         }
     }
 
-    return mshv_roundtrip(f, 4, VV_GPR_SEED_NULL_POINTER_FAULTS);
+    return mshv_roundtrip(f, 4, MSHV_GPR_SEED_NULL_POINTER_FAULTS);
 }
 
 REGISTER_MSHV_TEST(ML0010, null_pointer_faults,

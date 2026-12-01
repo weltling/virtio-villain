@@ -69,8 +69,8 @@ enum mock_translation_fault {
     MOCK_TRANSLATE_WRONG_FAULT_GPA,
 };
 static enum mock_translation_fault translation_fault;
-static enum vv_translation_path translation_fault_path;
-static uint32_t child_cpuid_extended_max = VV_X86_CPUID_EXTENDED_FEATURES;
+static enum mshv_translation_path translation_fault_path;
+static uint32_t child_cpuid_extended_max = MSHV_X86_CPUID_EXTENDED_FEATURES;
 static int child_nx = 1;
 static pthread_mutex_t mock_lock = PTHREAD_MUTEX_INITIALIZER;
 static int fd_flags = FD_CLOEXEC;
@@ -89,7 +89,7 @@ static struct mock_partition {
 } partitions[2];
 static unsigned cpuid_ecx = HYPERV_HYPERVISOR_PRESENT_BIT;
 static unsigned cpuid_max = HYPERV_CPUID_FEATURES;
-static unsigned cpuid_interface = VV_HYPERV_INTERFACE_HV1_SIGNATURE;
+static unsigned cpuid_interface = MSHV_HYPERV_INTERFACE_HV1_SIGNATURE;
 static unsigned cpuid_privileges = HV_CREATE_PARTITIONS;
 
 void mshv_test_cpuid(unsigned leaf, unsigned *eax, unsigned *ebx,
@@ -97,7 +97,7 @@ void mshv_test_cpuid(unsigned leaf, unsigned *eax, unsigned *ebx,
 {
     *eax = *ebx = *ecx = *edx = 0;
     switch (leaf) {
-    case VV_X86_CPUID_FEATURES:
+    case MSHV_X86_CPUID_FEATURES:
         *ecx = cpuid_ecx;
         break;
     case HYPERV_CPUID_VENDOR_AND_MAX_FUNCTIONS:
@@ -269,24 +269,24 @@ static int access_register(struct mock_partition *partition, unsigned index,
     unsigned state_index = shared_vps ? 0 : index;
     uint64_t *scalar = NULL;
     union hv_register_value *wide = NULL;
-    int segment = reg->name >= VV_ES && reg->name <= VV_TR;
-    int table = reg->name == VV_IDTR || reg->name == VV_GDTR;
-    if (reg->name >= VV_RAX && reg->name <= VV_RSP)
-        scalar = &partition->values[state_index][reg->name - VV_RAX];
-    else if (reg->name == VV_XMM0 || reg->name == VV_XMM1)
-        wide = &partition->xmm[state_index][reg->name - VV_XMM0];
+    int segment = reg->name >= MSHV_ES && reg->name <= MSHV_TR;
+    int table = reg->name == MSHV_IDTR || reg->name == MSHV_GDTR;
+    if (reg->name >= MSHV_RAX && reg->name <= MSHV_RSP)
+        scalar = &partition->values[state_index][reg->name - MSHV_RAX];
+    else if (reg->name == MSHV_XMM0 || reg->name == MSHV_XMM1)
+        wide = &partition->xmm[state_index][reg->name - MSHV_XMM0];
     else if (segment)
-        wide = &partition->segments[state_index][alias_segments ? 0 : reg->name - VV_ES];
+        wide = &partition->segments[state_index][alias_segments ? 0 : reg->name - MSHV_ES];
     else if (table)
-        wide = &partition->tables[state_index][alias_tables ? 0 : reg->name - VV_IDTR];
+        wide = &partition->tables[state_index][alias_tables ? 0 : reg->name - MSHV_IDTR];
     else {
         switch (reg->name) {
-        case VV_VP_INDEX:
+        case MSHV_VP_INDEX:
             if (set)
                 return accept_bad_write == 1 ? 0 : reject(EINVAL);
             reg->value = (union hv_register_value){.reg64 = index + wrong_index};
             return 0;
-        case VV_RFLAGS:
+        case MSHV_RFLAGS:
             if (set && reg->value.reg64 == 2 && partition->rflags[state_index] == 0)
                 ++rflags_repairs;
             if (set && (!(reg->value.reg64 & 2) || (reg->value.reg64 & 8)) &&
@@ -294,23 +294,23 @@ static int access_register(struct mock_partition *partition, unsigned index,
                 return reject(EINVAL);
             scalar = &partition->rflags[state_index];
             break;
-        case VV_RIP:
+        case MSHV_RIP:
             scalar = &partition->rip[state_index];
             break;
-        case VV_CR0:
+        case MSHV_CR0:
             scalar = &partition->cr0[state_index];
             break;
-        case VV_CR3:
+        case MSHV_CR3:
             scalar = &partition->cr3[state_index];
             break;
-        case VV_CR4:
+        case MSHV_CR4:
             scalar = &partition->cr4[state_index];
             break;
-        case VV_EFER:
+        case MSHV_EFER:
             scalar = &partition->efer[state_index];
             break;
-        case VV_GUEST_OS_ID:
-            assert(partition->features & VV_HV_FEATURE_HYPERCALL_REGS);
+        case MSHV_GUEST_OS_ID:
+            assert(partition->features & MSHV_HV_FEATURE_HYPERCALL_REGS);
             scalar = &partition->guest_os_id;
             break;
         default:
@@ -319,15 +319,15 @@ static int access_register(struct mock_partition *partition, unsigned index,
                 return 0;
             }
             if (corrupt_rejected_name)
-                partition->values[state_index][VV_RSP - VV_RAX] ^= 1;
+                partition->values[state_index][MSHV_RSP - MSHV_RAX] ^= 1;
             return reject(EINVAL);
         }
     }
     if (set && segment) {
         const struct hv_x64_segment_register *value = &reg->value.segment;
-        if (((value->attributes & VV_SEGMENT_RESERVED_ATTRIBUTES) && !accept_segment_reserved) ||
-            (!(value->attributes & VV_SEGMENT_LONG) && (value->attributes & VV_SEGMENT_GRANULARITY) &&
-             (value->limit & VV_GVA_PAGE_MASK) != VV_GVA_PAGE_MASK && !accept_segment_limit)) {
+        if (((value->attributes & MSHV_SEGMENT_RESERVED_ATTRIBUTES) && !accept_segment_reserved) ||
+            (!(value->attributes & MSHV_SEGMENT_LONG) && (value->attributes & MSHV_SEGMENT_GRANULARITY) &&
+             (value->limit & MSHV_GVA_PAGE_MASK) != MSHV_GVA_PAGE_MASK && !accept_segment_limit)) {
             if (corrupt_rejected_segment)
                 wide->segment.base ^= 1;
             return reject(EINVAL);
@@ -346,17 +346,17 @@ static int access_register(struct mock_partition *partition, unsigned index,
             reg->value = (union hv_register_value){.reg64 = *scalar};
         else
             reg->value = *wide;
-        if (reg->name >= VV_RAX && reg->name <= VV_RSP) {
+        if (reg->name >= MSHV_RAX && reg->name <= MSHV_RSP) {
             reg->value.reg64 ^= corrupt_read;
             reg->value.words[1] = corrupt_high;
         }
-        if (corrupt_xmm && (reg->name == VV_XMM0 || reg->name == VV_XMM1))
+        if (corrupt_xmm && (reg->name == MSHV_XMM0 || reg->name == MSHV_XMM1))
             reg->value.words[1] = 0;
-        if (reg->name == VV_GUEST_OS_ID)
+        if (reg->name == MSHV_GUEST_OS_ID)
             reg->value.reg64 ^= nonzero_guest_os_id;
         if (segment) {
             if (poison_reserved_readback)
-                reg->value.segment.attributes |= VV_SEGMENT_RESERVED_ATTRIBUTES;
+                reg->value.segment.attributes |= MSHV_SEGMENT_RESERVED_ATTRIBUTES;
             if (fault) {
                 switch (register_corruption) {
                 case 1:
@@ -397,7 +397,7 @@ static int access_register(struct mock_partition *partition, unsigned index,
 static enum hv_translate_gva_result_code translate_page(struct mock_partition *partition,
                                                         uint64_t gva_page, uint64_t flags,
                                                         uint64_t *gpa_page,
-                                                        enum vv_translation_path path)
+                                                        enum mshv_translation_path path)
 {
     enum mock_translation_fault fault = path == translation_fault_path ?
                                          translation_fault : MOCK_TRANSLATE_CORRECT;
@@ -434,20 +434,20 @@ static enum hv_translate_gva_result_code translate_page(struct mock_partition *p
         assert(offset + sizeof(uint64_t) <= partition->memory.size);
         uint64_t *entry = (uint64_t *)(uintptr_t)
             (partition->memory.userspace_addr + offset);
-        if (!(*entry & VV_PTE_PRESENT))
+        if (!(*entry & MSHV_PTE_PRESENT))
             return corrupt_translation == 3 ? HV_TRANSLATE_GVA_PRIVILEGE_VIOLATION :
                                              HV_TRANSLATE_GVA_PAGE_NOT_PRESENT;
-        if ((*entry & VV_PTE_NX) && !(partition->efer[0] & VV_X64_EFER_NXE) &&
+        if ((*entry & MSHV_PTE_NX) && !(partition->efer[0] & MSHV_X64_EFER_NXE) &&
             fault != MOCK_TRANSLATE_ACCEPT_RESERVED_NX)
             return HV_TRANSLATE_GVA_INVALID_PAGE_TABLE_FLAGS;
-        writable &= !!(*entry & VV_PTE_WRITABLE);
-        nx |= !!((*entry & VV_PTE_NX) && (partition->efer[0] & VV_X64_EFER_NXE));
+        writable &= !!(*entry & MSHV_PTE_WRITABLE);
+        nx |= !!((*entry & MSHV_PTE_NX) && (partition->efer[0] & MSHV_X64_EFER_NXE));
         if (update_bits) {
-            if (fault != MOCK_TRANSLATE_LEAF_ACCESSED_ONLY || level == VV_GVA_LEVELS - 1)
-                *entry |= VV_PTE_ACCESSED;
-            if (level == VV_GVA_LEVELS - 1 && fault != MOCK_TRANSLATE_NO_DIRTY &&
+            if (fault != MOCK_TRANSLATE_LEAF_ACCESSED_ONLY || level == MSHV_GVA_LEVELS - 1)
+                *entry |= MSHV_PTE_ACCESSED;
+            if (level == MSHV_GVA_LEVELS - 1 && fault != MOCK_TRANSLATE_NO_DIRTY &&
                 ((flags & HV_TRANSLATE_GVA_VALIDATE_WRITE) || fault == MOCK_TRANSLATE_DIRTY_READ))
-                *entry |= VV_PTE_DIRTY;
+                *entry |= MSHV_PTE_DIRTY;
         }
         table = *entry & UINT64_C(0x000ffffffffff000);
     }
@@ -474,7 +474,7 @@ static int mock_hvcall(int owner, struct mshv_root_hvcall *args)
         const struct hv_input_set_partition_property *input = (const void *)(uintptr_t)args->in_ptr;
         assert(args->in_sz == sizeof(*input) && !args->reps && !partition->initialized);
         if (input->property_code == HV_PARTITION_PROPERTY_SYNTHETIC_PROC_FEATURES) {
-            if (input->property_value & VV_HV_FEATURE_SYNIC)
+            if (input->property_value & MSHV_HV_FEATURE_SYNIC)
                 assert(partition->flags & (1U << MSHV_PT_BIT_LAPIC));
             partition->features = input->property_value;
         } else {
@@ -488,7 +488,7 @@ static int mock_hvcall(int owner, struct mshv_root_hvcall *args)
         struct hv_output_translate_gva *output = (void *)(uintptr_t)args->out_ptr;
         assert(args->in_sz == sizeof(*input) && args->out_sz == sizeof(*output));
         output->result = translate_page(partition, input->gva_page, input->flags,
-                                        &output->gpa_page, VV_TRANSLATE_HVCALL);
+                                        &output->gpa_page, MSHV_TRANSLATE_HVCALL);
         return 0;
     }
     assert(args->code == HVCALL_GET_VP_REGISTERS || args->code == HVCALL_SET_VP_REGISTERS);
@@ -521,19 +521,19 @@ static int mock_hvcall(int owner, struct mshv_root_hvcall *args)
 static void *guest_pointer(struct mock_partition *partition, uint64_t gva, size_t size)
 {
     uint64_t page;
-    assert((gva & VV_GVA_PAGE_MASK) + size <= MSHV_HV_PAGE_SIZE);
+    assert((gva & MSHV_GVA_PAGE_MASK) + size <= MSHV_HV_PAGE_SIZE);
     assert(translate_page(partition, gva / MSHV_HV_PAGE_SIZE,
                            HV_TRANSLATE_GVA_SUPERVISOR_ACCESS | HV_TRANSLATE_GVA_VALIDATE_READ,
-                           &page, VV_TRANSLATE_HVCALL) == HV_TRANSLATE_GVA_SUCCESS);
+                           &page, MSHV_TRANSLATE_HVCALL) == HV_TRANSLATE_GVA_SUCCESS);
     uint64_t offset = (page - partition->memory.guest_pfn) * MSHV_HV_PAGE_SIZE |
-                       (gva & VV_GVA_PAGE_MASK);
+                       (gva & MSHV_GVA_PAGE_MASK);
     assert(offset + size <= partition->memory.size);
     return (void *)(uintptr_t)(partition->memory.userspace_addr + offset);
 }
 
 static int mock_run_legacy(struct mock_partition *partition, struct mshv_run_vp *args)
 {
-    const struct hv_x64_segment_register *cs = &partition->segments[0][VV_CS - VV_ES].segment;
+    const struct hv_x64_segment_register *cs = &partition->segments[0][MSHV_CS - MSHV_ES].segment;
     assert(partition->cr0[0] == 0x10033 && partition->cr4[0] == 0 && partition->efer[0] == 0);
     assert(partition->rip[0] == 0 && cs->base == 0x20000);
     assert(partition->rflags[0] == 2 && cs->attributes == 0xc09b);
@@ -597,10 +597,10 @@ static int mock_run_vp(int fd, struct mshv_run_vp *args)
     unsigned index = indices[fd];
     assert(index == 0 && partition->io_intercept && partition->io_port == 0x80);
     assert(partition->memory.flags & (1U << MSHV_SET_MEM_BIT_EXECUTABLE));
-    if (!(partition->segments[index][VV_CS - VV_ES].segment.attributes & VV_SEGMENT_LONG))
+    if (!(partition->segments[index][MSHV_CS - MSHV_ES].segment.attributes & MSHV_SEGMENT_LONG))
         return mock_run_legacy(partition, args);
-    assert(partition->rip[index] == VV_GVA_VIRTUAL_BASE);
-    assert(partition->segments[index][VV_CS - VV_ES].segment.attributes & VV_SEGMENT_LONG);
+    assert(partition->rip[index] == MSHV_GVA_VIRTUAL_BASE);
+    assert(partition->segments[index][MSHV_CS - MSHV_ES].segment.attributes & MSHV_SEGMENT_LONG);
     ++run_calls;
     int invalid = !(partition->rflags[index] & 2);
     invalid_run_calls += invalid;
@@ -618,7 +618,7 @@ static int mock_run_vp(int fd, struct mshv_run_vp *args)
         };
         memcpy(message.payload, &error, sizeof(error));
         if (run_fault == MOCK_RUN_INVALID_WRITES_MARKER) {
-            uint64_t *marker = guest_pointer(partition, VV_GVA_VIRTUAL_BASE + MSHV_HV_PAGE_SIZE + 8, 8);
+            uint64_t *marker = guest_pointer(partition, MSHV_GVA_VIRTUAL_BASE + MSHV_HV_PAGE_SIZE + 8, 8);
             *marker = 1;
         }
     } else {
@@ -632,8 +632,8 @@ static int mock_run_vp(int fd, struct mshv_run_vp *args)
         memcpy(&flags_gva, code + 4, sizeof(flags_gva));
         memcpy(&marker, code + 14, sizeof(marker));
         memcpy(&marker_gva, code + 24, sizeof(marker_gva));
-        uint64_t rsp = partition->values[index][VV_RSP - VV_RAX];
-        assert(rsp == VV_GVA_VIRTUAL_BASE + 2 * MSHV_HV_PAGE_SIZE);
+        uint64_t rsp = partition->values[index][MSHV_RSP - MSHV_RAX];
+        assert(rsp == MSHV_GVA_VIRTUAL_BASE + 2 * MSHV_HV_PAGE_SIZE);
         uint64_t *stack = guest_pointer(partition, rsp - 8, 8);
         uint64_t *flags = guest_pointer(partition, flags_gva, 8);
         uint64_t *completion = guest_pointer(partition, marker_gva, 8);
@@ -648,7 +648,7 @@ static int mock_run_vp(int fd, struct mshv_run_vp *args)
                 .intercept_access_type = HV_INTERCEPT_ACCESS_WRITE -
                                          (run_fault == MOCK_RUN_WRONG_ACCESS),
                 .execution_state = 0x10,
-                .cs = partition->segments[index][VV_CS - VV_ES].segment,
+                .cs = partition->segments[index][MSHV_CS - MSHV_ES].segment,
                 .rip = partition->rip[index] + 34 + (run_fault == MOCK_RUN_WRONG_RIP),
                 .rflags = *stack,
             },
@@ -657,7 +657,7 @@ static int mock_run_vp(int fd, struct mshv_run_vp *args)
             .instruction_byte_count = 2,
             .rax = (marker & ~UINT64_C(0xff)) | code[33],
         };
-        partition->values[index][VV_RAX - VV_RAX] = io.rax;
+        partition->values[index][MSHV_RAX - MSHV_RAX] = io.rax;
         partition->rip[index] = io.header.rip;
         message.header.message_type = HVMSG_X64_IO_PORT_INTERCEPT;
         message.header.payload_size = sizeof(io) - (run_fault == MOCK_RUN_SHORT_IO);
@@ -829,26 +829,26 @@ static int mock_ioctl(int fd, unsigned long request, void *arg)
             cpuid->ecx = !!(corrupt_identity & 4);
             cpuid->edx = !!(corrupt_identity & 8);
             break;
-        case VV_X86_CPUID_EXTENDED_MAX:
+        case MSHV_X86_CPUID_EXTENDED_MAX:
             cpuid->eax = child_cpuid_extended_max;
             break;
-        case VV_X86_CPUID_EXTENDED_FEATURES:
-            cpuid->edx = child_nx ? VV_X86_CPUID_NX : 0;
+        case MSHV_X86_CPUID_EXTENDED_FEATURES:
+            cpuid->edx = child_nx ? MSHV_X86_CPUID_NX : 0;
             break;
-        case VV_X86_CPUID_FEATURES:
-            if ((features & VV_HV_FEATURE_HYPERVISOR_PRESENT) && corrupt_cpuid != 3)
+        case MSHV_X86_CPUID_FEATURES:
+            if ((features & MSHV_HV_FEATURE_HYPERVISOR_PRESENT) && corrupt_cpuid != 3)
                 cpuid->ecx = HYPERV_HYPERVISOR_PRESENT_BIT;
             break;
         case HYPERV_CPUID_VENDOR_AND_MAX_FUNCTIONS:
             cpuid->eax = corrupt_cpuid == 4 ? HYPERV_CPUID_INTERFACE : HYPERV_CPUID_IMPLEMENTATION_LIMITS;
             break;
         case HYPERV_CPUID_INTERFACE:
-            cpuid->eax = VV_HYPERV_INTERFACE_HV1_SIGNATURE ^ (corrupt_cpuid == 1);
+            cpuid->eax = MSHV_HYPERV_INTERFACE_HV1_SIGNATURE ^ (corrupt_cpuid == 1);
             break;
         case HYPERV_CPUID_FEATURES:
-            cpuid->eax = features & VV_HV_FEATURE_VP_INDEX ? VV_HV_CPUID_ACCESS_VP_INDEX : 0;
+            cpuid->eax = features & MSHV_HV_FEATURE_VP_INDEX ? MSHV_HV_CPUID_ACCESS_VP_INDEX : 0;
             if (corrupt_cpuid == 2)
-                cpuid->eax ^= VV_HV_CPUID_ACCESS_VP_INDEX;
+                cpuid->eax ^= MSHV_HV_CPUID_ACCESS_VP_INDEX;
             if (corrupt_cpuid == 5)
                 cpuid->ebx = HV_CREATE_PARTITIONS;
             break;
@@ -866,7 +866,7 @@ static int mock_ioctl(int fd, unsigned long request, void *arg)
         uint64_t page = 0;
         enum hv_translate_gva_result_code result =
             translate_page(&partitions[owners[fd]], translate->gva / MSHV_HV_PAGE_SIZE,
-                            translate->flags, &page, VV_TRANSLATE_IOCTL);
+                            translate->flags, &page, MSHV_TRANSLATE_IOCTL);
         if (result == HV_TRANSLATE_GVA_GPA_UNMAPPED)
             return reject(EFAULT);
         *translate->result = result;
@@ -886,7 +886,7 @@ static int mock_ioctl(int fd, unsigned long request, void *arg)
         for (unsigned i = 0; i < args->count; ++i) {
             struct hv_register_assoc *reg = &args->regs[i];
             if (request == MSHV_SET_VP_REGISTERS &&
-                (reg->name == VV_EXPLICIT_SUSPEND || reg->name == VV_INTERCEPT_SUSPEND))
+                (reg->name == MSHV_EXPLICIT_SUSPEND || reg->name == MSHV_INTERCEPT_SUSPEND))
                 return reject(EINVAL);
             if (access_register(partition, indices[fd], reg, request == MSHV_SET_VP_REGISTERS,
                                  MOCK_REGISTER_IOCTL))
@@ -982,11 +982,11 @@ static void check_ioctl_table(void)
         const struct mshv_ioctl_entry *entry = &mshv_ioctl_table[i];
         unsigned targets = 0;
         if (is_device_request(entry->request))
-            targets |= VV_IOCTL_DEVICE;
+            targets |= MSHV_IOCTL_DEVICE;
         if (is_partition_request(entry->request))
-            targets |= VV_IOCTL_PARTITION;
+            targets |= MSHV_IOCTL_PARTITION;
         if (is_vp_request(entry->request))
-            targets |= VV_IOCTL_VP;
+            targets |= MSHV_IOCTL_VP;
         assert(targets && entry->targets == targets);
         assert(_IOC_TYPE(entry->request) == MSHV_IOCTL);
         assert(!strncmp(entry->name, "MSHV_", 5));
@@ -1001,7 +1001,7 @@ static void check_ioctl_table(void)
             entry->request == MSHV_SCRUB_PARTITION || entry->request == MSHV_RUN_VP)
             expected = 0;
         assert(entry->null_errno == expected);
-        const unsigned all_targets[] = {VV_IOCTL_DEVICE, VV_IOCTL_PARTITION, VV_IOCTL_VP};
+        const unsigned all_targets[] = {MSHV_IOCTL_DEVICE, MSHV_IOCTL_PARTITION, MSHV_IOCTL_VP};
         for (size_t j = 0; j < sizeof(all_targets) / sizeof(all_targets[0]); ++j) {
             if (!(targets & all_targets[j]))
                 ++routing_checks;
@@ -1023,7 +1023,7 @@ static void check_preflight(void)
     cpuid_max = HYPERV_CPUID_FEATURES;
     cpuid_interface = 0;
     assert(mshv_preflight() == -1);
-    cpuid_interface = VV_HYPERV_INTERFACE_HV1_SIGNATURE;
+    cpuid_interface = MSHV_HYPERV_INTERFACE_HV1_SIGNATURE;
     cpuid_privileges = 0;
     assert(mshv_preflight() == -1);
     cpuid_privileges = HV_CREATE_PARTITIONS | HV_ISOLATION;
@@ -1049,7 +1049,7 @@ static void check_preflight(void)
 int main(void)
 {
     check_ioctl_table();
-    uint32_t signature = VV_HYPERV_INTERFACE_HV1_SIGNATURE;
+    uint32_t signature = MSHV_HYPERV_INTERFACE_HV1_SIGNATURE;
     assert(!memcmp(&signature, "Hv#1", sizeof(signature)));
     assert(HYPERV_HYPERVISOR_PRESENT_BIT == UINT32_C(0x80000000));
     assert(HV_CREATE_PARTITIONS == UINT32_C(0x00000001));
@@ -1334,7 +1334,7 @@ int main(void)
         MOCK_TRANSLATE_LEAF_ACCESSED_ONLY,
         MOCK_TRANSLATE_NO_DIRTY,
     };
-    for (enum vv_translation_path path = VV_TRANSLATE_HVCALL; path < VV_TRANSLATE_PATH_COUNT; ++path) {
+    for (enum mshv_translation_path path = MSHV_TRANSLATE_HVCALL; path < MSHV_TRANSLATE_PATH_COUNT; ++path) {
         translation_fault_path = path;
         translation_fault = MOCK_TRANSLATE_REQUIRE_PAGING;
         assert(execute(tlfs[6]) == TEST_FAIL);
@@ -1351,7 +1351,7 @@ int main(void)
         translation_fault = MOCK_TRANSLATE_ALIAS_INVALID_GVA;
         assert(execute(tlfs[10]) == TEST_FAIL);
     }
-    translation_fault_path = VV_TRANSLATE_HVCALL;
+    translation_fault_path = MSHV_TRANSLATE_HVCALL;
     translation_fault = MOCK_TRANSLATE_MISSING_AS_NOT_PRESENT;
     assert(execute(tlfs[11]) == TEST_FAIL);
     translation_fault = MOCK_TRANSLATE_WRONG_FAULT_GPA;
@@ -1360,12 +1360,12 @@ int main(void)
     child_nx = 0;
     assert(execute(tlfs[8]) == TEST_SKIP);
     child_nx = 1;
-    child_cpuid_extended_max = VV_X86_CPUID_EXTENDED_MAX;
+    child_cpuid_extended_max = MSHV_X86_CPUID_EXTENDED_MAX;
     assert(execute(tlfs[8]) == TEST_SKIP);
-    child_cpuid_extended_max = VV_X86_CPUID_EXTENDED_FEATURES;
+    child_cpuid_extended_max = MSHV_X86_CPUID_EXTENDED_FEATURES;
     assert(execute(tlfs[8]) == TEST_PASS);
-    const uint32_t segment_names[] = {VV_ES, VV_CS, VV_SS, VV_DS, VV_FS, VV_GS};
-    const uint32_t table_names[] = {VV_IDTR, VV_GDTR};
+    const uint32_t segment_names[] = {MSHV_ES, MSHV_CS, MSHV_SS, MSHV_DS, MSHV_FS, MSHV_GS};
+    const uint32_t table_names[] = {MSHV_IDTR, MSHV_GDTR};
     for (enum mock_register_path path = MOCK_REGISTER_HVCALL; path <= MOCK_REGISTER_IOCTL; ++path) {
         register_fault_path = path;
         for (unsigned i = 0; i < sizeof(segment_names) / sizeof(segment_names[0]); ++i) {
@@ -1374,7 +1374,7 @@ int main(void)
                 register_corruption = field;
                 assert(execute(tlfs[12]) == TEST_FAIL);
             }
-            if (segment_names[i] == VV_FS || segment_names[i] == VV_GS) {
+            if (segment_names[i] == MSHV_FS || segment_names[i] == MSHV_GS) {
                 register_corruption = 6;
                 assert(execute(tlfs[12]) == TEST_FAIL);
             }

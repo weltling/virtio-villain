@@ -29,11 +29,11 @@ static test_result_t creation_boundaries(struct mshv_fixture *f)
         .pt_isolation = MSHV_PT_ISOLATION_NONE,
     };
     struct mshv_create_partition bad_isolation = {
-        .pt_flags = VV_MSHV_PARTITION_FLAGS_NONE,
+        .pt_flags = MSHV_PARTITION_FLAGS_NONE,
         .pt_isolation = MSHV_PT_ISOLATION_COUNT,
     };
     struct mshv_create_partition valid_partition = {
-        .pt_flags = VV_MSHV_PARTITION_FLAGS_NONE,
+        .pt_flags = MSHV_PARTITION_FLAGS_NONE,
         .pt_isolation = MSHV_PT_ISOLATION_NONE,
     };
     struct mshv_create_vp vp_limit = {.vp_index = MSHV_MAX_VPS_LIMIT};
@@ -70,7 +70,7 @@ static test_result_t creation_boundaries(struct mshv_fixture *f)
     if (mshv_check_fd(f->vp, "MSHV_CREATE_VP index=0") != TEST_PASS)
         return TEST_FAIL;
 
-    return mshv_roundtrip(f, 4, VV_GPR_SEED_CREATION_BOUNDARIES);
+    return mshv_roundtrip(f, 4, MSHV_GPR_SEED_CREATION_BOUNDARIES);
 }
 
 REGISTER_MSHV_TEST(ML0011, creation_boundaries,

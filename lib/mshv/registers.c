@@ -17,7 +17,7 @@
 static test_result_t access_gprs(struct mshv_fixture *f, unsigned count,
                                  uint64_t seed, unsigned long request)
 {
-    const uint32_t names[] = {VV_RAX, VV_RCX, VV_RDX, VV_RBX};
+    const uint32_t names[] = {MSHV_RAX, MSHV_RCX, MSHV_RDX, MSHV_RBX};
     enum { REGISTER_COUNT = sizeof(names) / sizeof(names[0]) };
     struct hv_register_assoc regs[REGISTER_COUNT] = {0};
     struct mshv_vp_registers args = {.count = count, .regs = regs};
@@ -29,7 +29,7 @@ static test_result_t access_gprs(struct mshv_fixture *f, unsigned count,
               (unsigned)REGISTER_COUNT, count);
     for (unsigned i = 0; i < count; ++i) {
         regs[i].name = names[i];
-        expected[i] = seed ^ (VV_GPR_REGISTER_STRIDE * i);
+        expected[i] = seed ^ (MSHV_GPR_REGISTER_STRIDE * i);
         if (request == MSHV_SET_VP_REGISTERS)
             regs[i].value.reg64 = expected[i];
         else
@@ -95,7 +95,7 @@ test_result_t mshv_get_registers(int fd, uint32_t vp_index, const uint32_t *name
         .in_ptr = (uintptr_t)&input,
         .out_ptr = (uintptr_t)values,
     };
-    return mshv_expect_hvcall(fd, &args, "GET VP registers", VV_HVCALL_SUCCESS);
+    return mshv_expect_hvcall(fd, &args, "GET VP registers", MSHV_HVCALL_SUCCESS);
 }
 
 test_result_t mshv_set_registers(int fd, uint32_t vp_index,
@@ -117,7 +117,7 @@ test_result_t mshv_set_registers(int fd, uint32_t vp_index,
         .in_sz = sizeof(input.header) + count * sizeof(*regs),
         .in_ptr = (uintptr_t)&input,
     };
-    return mshv_expect_hvcall(fd, &args, "SET VP registers", VV_HVCALL_SUCCESS);
+    return mshv_expect_hvcall(fd, &args, "SET VP registers", MSHV_HVCALL_SUCCESS);
 }
 
 test_result_t mshv_query_cpuid(struct mshv_fixture *f, uint32_t function,
@@ -136,14 +136,14 @@ test_result_t mshv_query_cpuid(struct mshv_fixture *f, uint32_t function,
 test_result_t mshv_set_long_mode(struct mshv_fixture *f, uint64_t cr3)
 {
     const struct hv_register_assoc mode[] = {
-        {.name = VV_CR3, .value.reg64 = cr3},
-        {.name = VV_CR4, .value.reg64 = UINT64_C(0x20)},
+        {.name = MSHV_CR3, .value.reg64 = cr3},
+        {.name = MSHV_CR4, .value.reg64 = UINT64_C(0x20)},
         /* Register writes do not perform mode transition side effects. */
-        {.name = VV_EFER, .value.reg64 = UINT64_C(0x500)},
-        {.name = VV_CS, .value.segment = {
+        {.name = MSHV_EFER, .value.reg64 = UINT64_C(0x500)},
+        {.name = MSHV_CS, .value.segment = {
             .limit = UINT32_MAX, .selector = 8, .attributes = 0xa09b,
         }},
-        {.name = VV_CR0, .value.reg64 = UINT64_C(0x80010033)},
+        {.name = MSHV_CR0, .value.reg64 = UINT64_C(0x80010033)},
     };
     return mshv_set_registers(f->vp, 0, mode, sizeof(mode) / sizeof(mode[0]));
 }
@@ -165,7 +165,7 @@ test_result_t mshv_reject_register_write(int fd, uint32_t vp_index,
     snprintf(operation, sizeof(operation),
              "reject register 0x%x high=0x%" PRIx64 " low=0x%" PRIx64,
              reg->name, reg->value.words[1], reg->value.words[0]);
-    if (mshv_expect_hvcall(fd, &args, operation, VV_HVCALL_REJECTED) != TEST_PASS) {
+    if (mshv_expect_hvcall(fd, &args, operation, MSHV_HVCALL_REJECTED) != TEST_PASS) {
         union hv_register_value readback;
         if (mshv_get_registers(fd, vp_index, &reg->name, &readback, 1) == TEST_PASS)
             printf("mshv-register unexpected write readback name=0x%x high=0x%" PRIx64
@@ -179,8 +179,8 @@ test_result_t mshv_check_segment_value(uint32_t name,
                                        const struct hv_x64_segment_register *expected,
                                        const struct hv_x64_segment_register *actual)
 {
-    uint16_t expected_attributes = expected->attributes & VV_SEGMENT_ATTRIBUTES_MASK;
-    uint16_t actual_attributes = actual->attributes & VV_SEGMENT_ATTRIBUTES_MASK;
+    uint16_t expected_attributes = expected->attributes & MSHV_SEGMENT_ATTRIBUTES_MASK;
+    uint16_t actual_attributes = actual->attributes & MSHV_SEGMENT_ATTRIBUTES_MASK;
     if (actual->base != expected->base || actual->limit != expected->limit ||
         actual->selector != expected->selector || actual_attributes != expected_attributes)
         TFAIL("segment 0x%x: expected base=0x%" PRIx64 " limit=0x%x selector=0x%x attributes=0x%x, "

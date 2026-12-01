@@ -96,7 +96,7 @@ class PolicyTests(unittest.TestCase):
         with patch.dict(os.environ, {"MSHV_SOURCE": "/nonexistent/kernel/source"}):
             suite = create()
         self.assertEqual(suite.contract, "mshv-uapi-v1")
-        self.assertIn(f'#define VV_MSHV_SUITE_ID "{suite.contract}"',
+        self.assertIn(f'#define MSHV_SUITE_ID "{suite.contract}"',
                       (ROOT / "include/mshv/ioctls.h").read_text())
         self.assertIsNone(suite.build_spec.prepare)
 

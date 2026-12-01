@@ -15,10 +15,10 @@
 static test_result_t initial_system_identity(struct mshv_fixture *f)
 {
     struct mshv_get_vp_cpuid_values cpuid;
-    const uint32_t name = VV_GUEST_OS_ID;
+    const uint32_t name = MSHV_GUEST_OS_ID;
     union hv_register_value identity;
-    if (mshv_create_configured(f, VV_MSHV_PARTITION_FLAGS_NONE,
-                               VV_TLFS_BASIC_FEATURES | VV_HV_FEATURE_HYPERCALL_REGS) != TEST_PASS ||
+    if (mshv_create_configured(f, MSHV_PARTITION_FLAGS_NONE,
+                               MSHV_TLFS_BASIC_FEATURES | MSHV_HV_FEATURE_HYPERCALL_REGS) != TEST_PASS ||
         mshv_get_registers(f->vp, 0, &name, &identity, 1) != TEST_PASS)
         return TEST_FAIL;
     if (identity.reg64 != 0)

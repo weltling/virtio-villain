@@ -14,10 +14,10 @@ void mshv_reset_page_tables(struct mshv_paging_fixture *tables)
     tables->walk[1] = tables->memory + entries;
     tables->walk[2] = tables->memory + 2 * entries + 1;
     tables->walk[3] = tables->memory + 3 * entries;
-    for (unsigned level = 0; level < VV_GVA_LEVELS; ++level)
-        *tables->walk[level] = (VV_GVA_GUEST_BASE + (level + 1) * MSHV_HV_PAGE_SIZE) |
-                               VV_PTE_PRESENT | VV_PTE_WRITABLE;
-    tables->walk[3][1] = (VV_GVA_GUEST_BASE + 5 * MSHV_HV_PAGE_SIZE) | VV_PTE_PRESENT;
+    for (unsigned level = 0; level < MSHV_GVA_LEVELS; ++level)
+        *tables->walk[level] = (MSHV_GVA_GUEST_BASE + (level + 1) * MSHV_HV_PAGE_SIZE) |
+                               MSHV_PTE_PRESENT | MSHV_PTE_WRITABLE;
+    tables->walk[3][1] = (MSHV_GVA_GUEST_BASE + 5 * MSHV_HV_PAGE_SIZE) | MSHV_PTE_PRESENT;
 }
 
 test_result_t mshv_release_page_tables(struct mshv_fixture *f,
@@ -44,9 +44,9 @@ test_result_t mshv_create_paging_fixture(struct mshv_fixture *f,
                                         struct mshv_paging_fixture *tables, uint8_t flags)
 {
     *tables = (struct mshv_paging_fixture){0};
-    if (mshv_create_configured(f, VV_MSHV_PARTITION_FLAGS_NONE, VV_TLFS_BASIC_FEATURES) != TEST_PASS)
+    if (mshv_create_configured(f, MSHV_PARTITION_FLAGS_NONE, MSHV_TLFS_BASIC_FEATURES) != TEST_PASS)
         return TEST_FAIL;
-    const size_t size = VV_GVA_PAGES * MSHV_HV_PAGE_SIZE;
+    const size_t size = MSHV_GVA_PAGES * MSHV_HV_PAGE_SIZE;
     uint64_t *memory = mmap(NULL, size, PROT_READ | PROT_WRITE,
                             MAP_SHARED | MAP_ANONYMOUS, -1, 0);
     if (memory == MAP_FAILED)
@@ -54,7 +54,7 @@ test_result_t mshv_create_paging_fixture(struct mshv_fixture *f,
     tables->memory = memory;
     tables->region = (struct mshv_user_mem_region){
         .size = size,
-        .guest_pfn = VV_GVA_GUEST_BASE / MSHV_HV_PAGE_SIZE,
+        .guest_pfn = MSHV_GVA_GUEST_BASE / MSHV_HV_PAGE_SIZE,
         .userspace_addr = (uintptr_t)memory,
         .flags = flags,
     };
@@ -63,7 +63,7 @@ test_result_t mshv_create_paging_fixture(struct mshv_fixture *f,
                           "map guest page tables", 0) != TEST_PASS)
         goto out;
     tables->mapped = 1;
-    if (mshv_set_long_mode(f, VV_GVA_GUEST_BASE) != TEST_PASS)
+    if (mshv_set_long_mode(f, MSHV_GVA_GUEST_BASE) != TEST_PASS)
         goto out;
     return TEST_PASS;
 out:
@@ -71,13 +71,13 @@ out:
     return TEST_FAIL;
 }
 
-test_result_t mshv_expect_translation(struct mshv_fixture *f, enum vv_translation_path path,
+test_result_t mshv_expect_translation(struct mshv_fixture *f, enum mshv_translation_path path,
                                       uint64_t gva, uint64_t flags,
                                       enum hv_translate_gva_result_code expected,
                                       uint64_t expected_gpa)
 {
     int valid_gpa = expected == HV_TRANSLATE_GVA_SUCCESS || expected == HV_TRANSLATE_GVA_GPA_UNMAPPED;
-    if (path == VV_TRANSLATE_HVCALL) {
+    if (path == MSHV_TRANSLATE_HVCALL) {
         struct hv_input_translate_gva input = {
             .flags = flags,
             .gva_page = gva / MSHV_HV_PAGE_SIZE,
@@ -91,7 +91,7 @@ test_result_t mshv_expect_translation(struct mshv_fixture *f, enum vv_translatio
             .in_ptr = (uintptr_t)&input,
             .out_ptr = (uintptr_t)&output,
         };
-        if (mshv_expect_hvcall(f->vp, &hvcall, "translate virtual page", VV_HVCALL_SUCCESS) != TEST_PASS)
+        if (mshv_expect_hvcall(f->vp, &hvcall, "translate virtual page", MSHV_HVCALL_SUCCESS) != TEST_PASS)
             return TEST_FAIL;
         if ((uint32_t)output.result != (uint32_t)expected)
             TFAIL("hypercall translation GVA=0x%" PRIx64 " flags=0x%" PRIx64
@@ -103,7 +103,7 @@ test_result_t mshv_expect_translation(struct mshv_fixture *f, enum vv_translatio
                   gva, expected_gpa / MSHV_HV_PAGE_SIZE, output.gpa_page, output.result);
         return TEST_PASS;
     }
-    if (path != VV_TRANSLATE_IOCTL)
+    if (path != MSHV_TRANSLATE_IOCTL)
         TFAIL("internal translation path: expected hypercall or ioctl, actual=%u", (unsigned)path);
     enum hv_translate_gva_result_code result = (enum hv_translate_gva_result_code)UINT32_MAX;
     uint64_t gpa = UINT64_MAX;
@@ -123,7 +123,7 @@ test_result_t mshv_check_translation(struct mshv_fixture *f, uint64_t gva, uint6
                                      enum hv_translate_gva_result_code expected,
                                      uint64_t expected_gpa)
 {
-    for (enum vv_translation_path path = VV_TRANSLATE_HVCALL; path < VV_TRANSLATE_PATH_COUNT; ++path) {
+    for (enum mshv_translation_path path = MSHV_TRANSLATE_HVCALL; path < MSHV_TRANSLATE_PATH_COUNT; ++path) {
         if (mshv_expect_translation(f, path, gva, flags, expected, expected_gpa) != TEST_PASS)
             return TEST_FAIL;
     }

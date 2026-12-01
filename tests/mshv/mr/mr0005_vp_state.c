@@ -70,7 +70,7 @@ static test_result_t vp_state(struct mshv_fixture *f)
                           "MSHV_SET_VP_STATE unaligned pointer", EINVAL) != TEST_PASS)
         return TEST_FAIL;
 
-    return mshv_roundtrip(f, 4, VV_GPR_SEED_VP_STATE);
+    return mshv_roundtrip(f, 4, MSHV_GPR_SEED_VP_STATE);
 }
 
 REGISTER_MSHV_TEST(MR0005, vp_state,

@@ -21,21 +21,21 @@ static test_result_t check_table_bits(struct mshv_fixture *f, struct mshv_paging
         HV_TRANSLATE_GVA_VALIDATE_READ | HV_TRANSLATE_GVA_VALIDATE_WRITE |
         HV_TRANSLATE_GVA_SET_PAGE_TABLE_BITS,
     };
-    for (enum vv_translation_path path = VV_TRANSLATE_HVCALL; path < VV_TRANSLATE_PATH_COUNT; ++path) {
+    for (enum mshv_translation_path path = MSHV_TRANSLATE_HVCALL; path < MSHV_TRANSLATE_PATH_COUNT; ++path) {
         for (unsigned i = 0; i < sizeof(accesses) / sizeof(accesses[0]); ++i) {
             mshv_reset_page_tables(tables);
             uint64_t flags = HV_TRANSLATE_GVA_SUPERVISOR_ACCESS | accesses[i];
-            if (mshv_expect_translation(f, path, VV_GVA_VIRTUAL_BASE + 0x123, flags,
+            if (mshv_expect_translation(f, path, MSHV_GVA_VIRTUAL_BASE + 0x123, flags,
                                         HV_TRANSLATE_GVA_SUCCESS,
-                                        VV_GVA_GUEST_BASE + 4 * MSHV_HV_PAGE_SIZE + 0x123) != TEST_PASS)
+                                        MSHV_GVA_GUEST_BASE + 4 * MSHV_HV_PAGE_SIZE + 0x123) != TEST_PASS)
                 return TEST_FAIL;
-            for (unsigned level = 0; level < VV_GVA_LEVELS; ++level) {
-                uint64_t mask = VV_PTE_ACCESSED | (level == VV_GVA_LEVELS - 1 ? VV_PTE_DIRTY : 0);
+            for (unsigned level = 0; level < MSHV_GVA_LEVELS; ++level) {
+                uint64_t mask = MSHV_PTE_ACCESSED | (level == MSHV_GVA_LEVELS - 1 ? MSHV_PTE_DIRTY : 0);
                 uint64_t expected = 0;
                 if (flags & HV_TRANSLATE_GVA_SET_PAGE_TABLE_BITS) {
-                    expected = VV_PTE_ACCESSED;
-                    if (level == VV_GVA_LEVELS - 1 && (flags & HV_TRANSLATE_GVA_VALIDATE_WRITE))
-                        expected |= VV_PTE_DIRTY;
+                    expected = MSHV_PTE_ACCESSED;
+                    if (level == MSHV_GVA_LEVELS - 1 && (flags & HV_TRANSLATE_GVA_VALIDATE_WRITE))
+                        expected |= MSHV_PTE_DIRTY;
                 }
                 const volatile uint64_t *entry = tables->walk[level];
                 uint64_t actual = *entry & mask;

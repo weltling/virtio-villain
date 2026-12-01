@@ -6,7 +6,7 @@
 int mshv_preflight(void)
 {
     unsigned a, b, c, d;
-    __cpuid(VV_X86_CPUID_FEATURES, a, b, c, d);
+    __cpuid(MSHV_X86_CPUID_FEATURES, a, b, c, d);
     if (!(c & HYPERV_HYPERVISOR_PRESENT_BIT)) {
         printf("mshv-infra expected Hyper-V parent partition, no hypervisor CPUID bit\n");
         return -1;
@@ -17,9 +17,9 @@ int mshv_preflight(void)
         return -1;
     }
     __cpuid(HYPERV_CPUID_INTERFACE, a, b, c, d);
-    if (a != VV_HYPERV_INTERFACE_HV1_SIGNATURE) {
+    if (a != MSHV_HYPERV_INTERFACE_HV1_SIGNATURE) {
         printf("mshv-infra expected Hv#1 CPUID interface signature=0x%x, actual=0x%x\n",
-               VV_HYPERV_INTERFACE_HV1_SIGNATURE, a);
+               MSHV_HYPERV_INTERFACE_HV1_SIGNATURE, a);
         return -1;
     }
     __cpuid(HYPERV_CPUID_FEATURES, a, b, c, d);

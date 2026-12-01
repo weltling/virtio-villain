@@ -15,7 +15,7 @@
 
 #include "mshv/mshv.h"
 
-#define CODE_GVA VV_GVA_VIRTUAL_BASE
+#define CODE_GVA MSHV_GVA_VIRTUAL_BASE
 #define RESULT_GVA (CODE_GVA + MSHV_HV_PAGE_SIZE)
 #define STACK_GVA (RESULT_GVA + MSHV_HV_PAGE_SIZE)
 #define COMPLETION_MARKER UINT64_C(0x564f52554e464c47)
@@ -46,15 +46,15 @@ static void install_guest_code(struct mshv_paging_fixture *tables)
     memcpy(guest + 4, &flags_gva, sizeof(flags_gva));
     memcpy(guest + 14, &marker, sizeof(marker));
     memcpy(guest + 24, &marker_gva, sizeof(marker_gva));
-    tables->walk[3][1] |= VV_PTE_WRITABLE;
+    tables->walk[3][1] |= MSHV_PTE_WRITABLE;
 }
 
 static test_result_t prepare_execution(struct mshv_fixture *f, volatile struct execution_result *result)
 {
     result->rflags = result->marker = 0;
     const struct hv_register_assoc regs[] = {
-        {.name = VV_RIP, .value.reg64 = CODE_GVA},
-        {.name = VV_RSP, .value.reg64 = STACK_GVA},
+        {.name = MSHV_RIP, .value.reg64 = CODE_GVA},
+        {.name = MSHV_RSP, .value.reg64 = STACK_GVA},
     };
     return mshv_set_registers(f->vp, 0, regs, sizeof(regs) / sizeof(regs[0]));
 }
@@ -122,18 +122,18 @@ static test_result_t execute_rflags(struct mshv_fixture *f, struct mshv_paging_f
                           "install child completion I/O intercept", 0) != TEST_PASS)
         return TEST_FAIL;
     const struct hv_register_assoc initial_state[] = {
-        {.name = VV_RFLAGS, .value.reg64 = 2},
-        {.name = VV_SS, .value.segment = {
+        {.name = MSHV_RFLAGS, .value.reg64 = 2},
+        {.name = MSHV_SS, .value.segment = {
             .limit = UINT32_MAX, .selector = 0x10, .attributes = 0xc093,
         }},
-        {.name = VV_DS, .value.segment = {
+        {.name = MSHV_DS, .value.segment = {
             .limit = UINT32_MAX, .selector = 0x10, .attributes = 0xc093,
         }},
-        {.name = VV_ES, .value.segment = {
+        {.name = MSHV_ES, .value.segment = {
             .limit = UINT32_MAX, .selector = 0x10, .attributes = 0xc093,
         }},
-        {.name = VV_LDTR, .value.segment = {.limit = 0xffff, .attributes = 0x82}},
-        {.name = VV_TR, .value.segment = {
+        {.name = MSHV_LDTR, .value.segment = {.limit = 0xffff, .attributes = 0x82}},
+        {.name = MSHV_TR, .value.segment = {
             .limit = 0xffff, .selector = 0x18, .attributes = 0x8b,
         }},
     };
@@ -152,7 +152,7 @@ static test_result_t execute_rflags(struct mshv_fixture *f, struct mshv_paging_f
     struct {
         struct hv_vp_register_header header;
         struct hv_register_assoc reg;
-    } input = {.reg = {.name = VV_RFLAGS, .value.reg64 = 0}};
+    } input = {.reg = {.name = MSHV_RFLAGS, .value.reg64 = 0}};
     struct mshv_root_hvcall args = {
         .code = HVCALL_SET_VP_REGISTERS,
         .reps = 1,
@@ -167,7 +167,7 @@ static test_result_t execute_rflags(struct mshv_fixture *f, struct mshv_paging_f
     int rejected = rc == -1 && error && args.status == HV_STATUS_INVALID_PARAMETER && args.reps == 0;
     if (!rejected && (rc != 0 || args.status != 0 || args.reps != 1))
         TFAIL("SET invalid RFLAGS: expected success or INVALID_PARAMETER with zero reps");
-    const uint32_t name = VV_RFLAGS;
+    const uint32_t name = MSHV_RFLAGS;
     union hv_register_value value;
     if (mshv_get_registers(f->vp, 0, &name, &value, 1) != TEST_PASS)
         return TEST_FAIL;

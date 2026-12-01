@@ -18,7 +18,7 @@ static test_result_t check_page_tables(struct mshv_fixture *f)
     } cases[] = {
         {0, HV_TRANSLATE_GVA_VALIDATE_READ, HV_TRANSLATE_GVA_SUCCESS},
         {0x321, HV_TRANSLATE_GVA_VALIDATE_READ, HV_TRANSLATE_GVA_SUCCESS},
-        {VV_GVA_PAGE_MASK, HV_TRANSLATE_GVA_VALIDATE_READ, HV_TRANSLATE_GVA_SUCCESS},
+        {MSHV_GVA_PAGE_MASK, HV_TRANSLATE_GVA_VALIDATE_READ, HV_TRANSLATE_GVA_SUCCESS},
         {0x7d5, HV_TRANSLATE_GVA_VALIDATE_WRITE, HV_TRANSLATE_GVA_SUCCESS},
         {MSHV_HV_PAGE_SIZE + 0x345, HV_TRANSLATE_GVA_VALIDATE_READ, HV_TRANSLATE_GVA_SUCCESS},
         {MSHV_HV_PAGE_SIZE + 0x345, HV_TRANSLATE_GVA_VALIDATE_WRITE,
@@ -27,9 +27,9 @@ static test_result_t check_page_tables(struct mshv_fixture *f)
          HV_TRANSLATE_GVA_PAGE_NOT_PRESENT},
     };
     for (unsigned i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
-        if (mshv_check_translation(f, VV_GVA_VIRTUAL_BASE + cases[i].offset,
+        if (mshv_check_translation(f, MSHV_GVA_VIRTUAL_BASE + cases[i].offset,
                                    HV_TRANSLATE_GVA_SUPERVISOR_ACCESS | cases[i].access,
-                                   cases[i].result, VV_GVA_GUEST_BASE + 4 * MSHV_HV_PAGE_SIZE +
+                                   cases[i].result, MSHV_GVA_GUEST_BASE + 4 * MSHV_HV_PAGE_SIZE +
                                    cases[i].offset) != TEST_PASS)
             return TEST_FAIL;
     }

@@ -11,13 +11,13 @@
 static test_result_t check_reserved_flags(struct mshv_fixture *f, struct mshv_paging_fixture *tables)
 {
     const uint64_t flags = HV_TRANSLATE_GVA_SUPERVISOR_ACCESS | HV_TRANSLATE_GVA_VALIDATE_READ;
-    if (mshv_check_translation(f, VV_GVA_VIRTUAL_BASE, flags, HV_TRANSLATE_GVA_SUCCESS,
-                               VV_GVA_GUEST_BASE + 4 * MSHV_HV_PAGE_SIZE) != TEST_PASS)
+    if (mshv_check_translation(f, MSHV_GVA_VIRTUAL_BASE, flags, HV_TRANSLATE_GVA_SUCCESS,
+                               MSHV_GVA_GUEST_BASE + 4 * MSHV_HV_PAGE_SIZE) != TEST_PASS)
         return TEST_FAIL;
-    for (unsigned level = 0; level < VV_GVA_LEVELS; ++level) {
+    for (unsigned level = 0; level < MSHV_GVA_LEVELS; ++level) {
         mshv_reset_page_tables(tables);
-        *tables->walk[level] |= VV_PTE_NX;
-        if (mshv_check_translation(f, VV_GVA_VIRTUAL_BASE, flags,
+        *tables->walk[level] |= MSHV_PTE_NX;
+        if (mshv_check_translation(f, MSHV_GVA_VIRTUAL_BASE, flags,
                                    HV_TRANSLATE_GVA_INVALID_PAGE_TABLE_FLAGS, 0) != TEST_PASS)
             return TEST_FAIL;
     }

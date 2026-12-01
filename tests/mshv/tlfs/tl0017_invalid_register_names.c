@@ -16,9 +16,9 @@ static test_result_t invalid_register_names(struct mshv_fixture *f)
 {
     const uint32_t invalid[] = {UINT32_MAX, UINT32_C(0x7fffffff)};
     const struct hv_register_assoc control = {
-        .name = VV_RSP, .value.reg64 = UINT64_C(0x12345000),
+        .name = MSHV_RSP, .value.reg64 = UINT64_C(0x12345000),
     };
-    if (mshv_create_configured(f, VV_MSHV_PARTITION_FLAGS_NONE, VV_TLFS_BASIC_FEATURES) != TEST_PASS ||
+    if (mshv_create_configured(f, MSHV_PARTITION_FLAGS_NONE, MSHV_TLFS_BASIC_FEATURES) != TEST_PASS ||
         mshv_set_registers(f->vp, 0, &control, 1) != TEST_PASS)
         return TEST_FAIL;
     for (unsigned i = 0; i < sizeof(invalid) / sizeof(invalid[0]); ++i) {
@@ -38,7 +38,7 @@ static test_result_t invalid_register_names(struct mshv_fixture *f)
                 .out_ptr = set ? 0 : (uintptr_t)&output,
             };
             if (mshv_expect_hvcall(f->vp, &args, set ? "reject invalid SET name" : "reject invalid GET name",
-                                   VV_HVCALL_REJECTED) != TEST_PASS)
+                                   MSHV_HVCALL_REJECTED) != TEST_PASS)
                 return TEST_FAIL;
             if (args.status != HV_STATUS_INVALID_PARAMETER)
                 TFAIL("invalid register 0x%x code=0x%x: expected status=0x%x, actual=0x%x",

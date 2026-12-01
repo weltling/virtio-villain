@@ -27,19 +27,19 @@ static test_result_t mismatched_routing(struct mshv_fixture *f)
 
     for (size_t i = 0; i < mshv_ioctl_count; ++i) {
         const struct mshv_ioctl_entry *entry = &mshv_ioctl_table[i];
-        if (!(entry->targets & VV_IOCTL_DEVICE)) {
+        if (!(entry->targets & MSHV_IOCTL_DEVICE)) {
             snprintf(op, sizeof(op), "%s on device fd", entry->name);
             if (mshv_expect_ioctl(f->device, entry->request, NULL,
                                   op, ENOTTY) != TEST_PASS)
                 return TEST_FAIL;
         }
-        if (!(entry->targets & VV_IOCTL_PARTITION)) {
+        if (!(entry->targets & MSHV_IOCTL_PARTITION)) {
             snprintf(op, sizeof(op), "%s on partition fd", entry->name);
             if (mshv_expect_ioctl(f->partition, entry->request, NULL,
                                   op, ENOTTY) != TEST_PASS)
                 return TEST_FAIL;
         }
-        if (!(entry->targets & VV_IOCTL_VP)) {
+        if (!(entry->targets & MSHV_IOCTL_VP)) {
             snprintf(op, sizeof(op), "%s on VP fd", entry->name);
             if (mshv_expect_ioctl(f->vp, entry->request, NULL,
                                   op, ENOTTY) != TEST_PASS)
@@ -47,7 +47,7 @@ static test_result_t mismatched_routing(struct mshv_fixture *f)
         }
     }
 
-    return mshv_roundtrip(f, 4, VV_GPR_SEED_MISMATCHED_ROUTING);
+    return mshv_roundtrip(f, 4, MSHV_GPR_SEED_MISMATCHED_ROUTING);
 }
 
 REGISTER_MSHV_TEST(ML0008, mismatched_routing,

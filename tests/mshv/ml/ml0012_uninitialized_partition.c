@@ -19,7 +19,7 @@
 static test_result_t uninitialized_partition(struct mshv_fixture *f)
 {
     struct mshv_create_partition partition = {
-        .pt_flags = VV_MSHV_PARTITION_FLAGS_NONE,
+        .pt_flags = MSHV_PARTITION_FLAGS_NONE,
         .pt_isolation = MSHV_PT_ISOLATION_NONE,
     };
     struct mshv_create_vp vp = {.vp_index = 0};
@@ -52,7 +52,7 @@ static test_result_t uninitialized_partition(struct mshv_fixture *f)
     if (mshv_check_fd(f->vp, "MSHV_CREATE_VP after initialization") != TEST_PASS)
         return TEST_FAIL;
 
-    return mshv_roundtrip(f, 4, VV_GPR_SEED_UNINITIALIZED_PARTITION);
+    return mshv_roundtrip(f, 4, MSHV_GPR_SEED_UNINITIALIZED_PARTITION);
 }
 
 REGISTER_MSHV_TEST(ML0012, uninitialized_partition,

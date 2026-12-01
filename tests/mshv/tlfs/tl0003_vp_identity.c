@@ -12,7 +12,7 @@
 
 static test_result_t check_index(int fd, uint32_t index)
 {
-    const uint32_t name = VV_VP_INDEX;
+    const uint32_t name = MSHV_VP_INDEX;
     union hv_register_value value;
     if (mshv_get_registers(fd, index, &name, &value, 1) != TEST_PASS)
         return TEST_FAIL;
@@ -29,18 +29,18 @@ static test_result_t vp_identity(struct mshv_fixture *f)
     test_result_t result = TEST_FAIL;
     mshv_init_context(&sibling);
 
-    if (mshv_create_configured(f, VV_MSHV_PARTITION_FLAGS_NONE, VV_TLFS_BASIC_FEATURES) != TEST_PASS)
+    if (mshv_create_configured(f, MSHV_PARTITION_FLAGS_NONE, MSHV_TLFS_BASIC_FEATURES) != TEST_PASS)
         goto out;
     sibling.vp = ioctl(f->partition, MSHV_CREATE_VP, &args);
     if (mshv_check_fd(sibling.vp, "MSHV_CREATE_VP index=1") != TEST_PASS ||
         check_index(f->vp, 0) != TEST_PASS || check_index(sibling.vp, 1) != TEST_PASS ||
-        mshv_set_gprs(f, 4, VV_GPR_SEED_ASCENDING) != TEST_PASS ||
-        mshv_set_gprs(&sibling, 4, VV_GPR_SEED_DESCENDING) != TEST_PASS ||
-        mshv_check_gprs(f, 4, VV_GPR_SEED_ASCENDING) != TEST_PASS ||
-        mshv_check_gprs(&sibling, 4, VV_GPR_SEED_DESCENDING) != TEST_PASS ||
-        mshv_set_gprs(f, 4, VV_GPR_PATTERN_EDGE_BITS) != TEST_PASS ||
-        mshv_check_gprs(&sibling, 4, VV_GPR_SEED_DESCENDING) != TEST_PASS ||
-        mshv_check_gprs(f, 4, VV_GPR_PATTERN_EDGE_BITS) != TEST_PASS ||
+        mshv_set_gprs(f, 4, MSHV_GPR_SEED_ASCENDING) != TEST_PASS ||
+        mshv_set_gprs(&sibling, 4, MSHV_GPR_SEED_DESCENDING) != TEST_PASS ||
+        mshv_check_gprs(f, 4, MSHV_GPR_SEED_ASCENDING) != TEST_PASS ||
+        mshv_check_gprs(&sibling, 4, MSHV_GPR_SEED_DESCENDING) != TEST_PASS ||
+        mshv_set_gprs(f, 4, MSHV_GPR_PATTERN_EDGE_BITS) != TEST_PASS ||
+        mshv_check_gprs(&sibling, 4, MSHV_GPR_SEED_DESCENDING) != TEST_PASS ||
+        mshv_check_gprs(f, 4, MSHV_GPR_PATTERN_EDGE_BITS) != TEST_PASS ||
         check_index(f->vp, 0) != TEST_PASS || check_index(sibling.vp, 1) != TEST_PASS)
         goto out;
     result = TEST_PASS;

@@ -13,25 +13,25 @@
 
 static test_result_t segment_registers(struct mshv_fixture *f)
 {
-    const uint32_t names[] = {VV_ES, VV_CS, VV_SS, VV_DS, VV_FS, VV_GS};
+    const uint32_t names[] = {MSHV_ES, MSHV_CS, MSHV_SS, MSHV_DS, MSHV_FS, MSHV_GS};
     enum { COUNT = sizeof(names) / sizeof(names[0]) };
     struct hv_register_assoc regs[COUNT] = {0};
     union hv_register_value expected[COUNT], actual[COUNT];
     struct mshv_vp_registers args = {.count = COUNT, .regs = regs};
 
-    if (mshv_create_configured(f, VV_MSHV_PARTITION_FLAGS_NONE, VV_TLFS_BASIC_FEATURES) != TEST_PASS ||
+    if (mshv_create_configured(f, MSHV_PARTITION_FLAGS_NONE, MSHV_TLFS_BASIC_FEATURES) != TEST_PASS ||
         mshv_set_long_mode(f, 0) != TEST_PASS)
         return TEST_FAIL;
     for (unsigned cycle = 0; cycle < 2; ++cycle) {
         for (unsigned i = 0; i < COUNT; ++i) {
             uint64_t base = UINT64_C(0x100000) + cycle * 0x100000 + i * 0x10000;
-            if (names[i] == VV_FS || names[i] == VV_GS)
+            if (names[i] == MSHV_FS || names[i] == MSHV_GS)
                 base = (cycle ? UINT64_C(0xffff800012340000) : UINT64_C(0x1234500000)) + i * 0x1000;
             expected[i] = (union hv_register_value){.segment = {
                 .base = base,
                 .limit = UINT32_C(0x12340fff) + (cycle * COUNT + i) * 0x1000,
                 .selector = (cycle * COUNT + i + 1) * 8,
-                .attributes = (names[i] == VV_CS ? 0xa09b : 0xc093) | (cycle ? 0x1000 : 0),
+                .attributes = (names[i] == MSHV_CS ? 0xa09b : 0xc093) | (cycle ? 0x1000 : 0),
             }};
             regs[i] = (struct hv_register_assoc){.name = names[i], .value = expected[i]};
         }

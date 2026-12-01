@@ -12,15 +12,15 @@
 
 static test_result_t segment_reserved_bits(struct mshv_fixture *f)
 {
-    const uint32_t names[] = {VV_ES, VV_CS, VV_SS, VV_DS, VV_FS, VV_GS};
-    if (mshv_create_configured(f, VV_MSHV_PARTITION_FLAGS_NONE, VV_TLFS_BASIC_FEATURES) != TEST_PASS)
+    const uint32_t names[] = {MSHV_ES, MSHV_CS, MSHV_SS, MSHV_DS, MSHV_FS, MSHV_GS};
+    if (mshv_create_configured(f, MSHV_PARTITION_FLAGS_NONE, MSHV_TLFS_BASIC_FEATURES) != TEST_PASS)
         return TEST_FAIL;
     for (unsigned i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
         const struct hv_register_assoc valid = {.name = names[i], .value.segment = {
             .base = UINT64_C(0x10000) + i * 0x1000,
             .limit = UINT32_MAX,
             .selector = (i + 1) * 8,
-            .attributes = names[i] == VV_CS ? 0xc09b : 0xc093,
+            .attributes = names[i] == MSHV_CS ? 0xc09b : 0xc093,
         }};
         if (mshv_set_registers(f->vp, 0, &valid, 1) != TEST_PASS)
             return TEST_FAIL;

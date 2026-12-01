@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0 WITH Linux-syscall-note */
-#ifndef VV_MSHV_IOCTLS_H
-#define VV_MSHV_IOCTLS_H
+#ifndef MSHV_IOCTLS_H
+#define MSHV_IOCTLS_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -12,7 +12,7 @@
  * requests being tested. Requests without argument structures below retain
  * their expanded codes.
  */
-#define VV_MSHV_SUITE_ID "mshv-uapi-v1"
+#define MSHV_SUITE_ID "mshv-uapi-v1"
 
 enum {
     MSHV_PT_BIT_LAPIC,
@@ -178,9 +178,9 @@ struct mshv_get_vp_cpuid_values {
 #define MSHV_WRITE_GPA 0x4020b8f6UL
 
 enum mshv_ioctl_target {
-    VV_IOCTL_DEVICE = 1U << 0,
-    VV_IOCTL_PARTITION = 1U << 1,
-    VV_IOCTL_VP = 1U << 2,
+    MSHV_IOCTL_DEVICE = 1U << 0,
+    MSHV_IOCTL_PARTITION = 1U << 1,
+    MSHV_IOCTL_VP = 1U << 2,
 };
 
 struct mshv_ioctl_entry {

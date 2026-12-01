@@ -12,12 +12,12 @@
 
 static test_result_t segment_limits(struct mshv_fixture *f)
 {
-    const uint32_t names[] = {VV_CS, VV_DS};
+    const uint32_t names[] = {MSHV_CS, MSHV_DS};
     const struct hv_register_assoc mode[] = {
-        {.name = VV_CR0, .value.reg64 = UINT64_C(0x10033)},
-        {.name = VV_EFER, .value.reg64 = 0},
+        {.name = MSHV_CR0, .value.reg64 = UINT64_C(0x10033)},
+        {.name = MSHV_EFER, .value.reg64 = 0},
     };
-    if (mshv_create_configured(f, VV_MSHV_PARTITION_FLAGS_NONE, VV_TLFS_BASIC_FEATURES) != TEST_PASS ||
+    if (mshv_create_configured(f, MSHV_PARTITION_FLAGS_NONE, MSHV_TLFS_BASIC_FEATURES) != TEST_PASS ||
         mshv_set_registers(f->vp, 0, mode, sizeof(mode) / sizeof(mode[0])) != TEST_PASS)
         return TEST_FAIL;
     for (unsigned i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
@@ -25,7 +25,7 @@ static test_result_t segment_limits(struct mshv_fixture *f)
             .base = UINT64_C(0x20000) + i * 0x1000,
             .limit = UINT32_C(0xabcde),
             .selector = (i + 1) * 8,
-            .attributes = names[i] == VV_CS ? 0x409b : 0x4093,
+            .attributes = names[i] == MSHV_CS ? 0x409b : 0x4093,
         }};
         union hv_register_value actual;
         if (mshv_set_registers(f->vp, 0, &valid, 1) != TEST_PASS ||
@@ -33,7 +33,7 @@ static test_result_t segment_limits(struct mshv_fixture *f)
             mshv_check_segment_value(names[i], &valid.value.segment, &actual.segment) != TEST_PASS)
             return TEST_FAIL;
         valid.value.segment.limit = UINT32_C(0x12345fff);
-        valid.value.segment.attributes |= VV_SEGMENT_GRANULARITY;
+        valid.value.segment.attributes |= MSHV_SEGMENT_GRANULARITY;
         if (mshv_set_registers(f->vp, 0, &valid, 1) != TEST_PASS ||
             mshv_get_registers(f->vp, 0, &names[i], &actual, 1) != TEST_PASS ||
             mshv_check_segment_value(names[i], &valid.value.segment, &actual.segment) != TEST_PASS)

@@ -29,18 +29,18 @@ static test_result_t check_values(const uint32_t *names,
 
 static test_result_t register_values(struct mshv_fixture *f)
 {
-    const uint32_t names[] = {VV_RAX, VV_RCX, VV_RDX, VV_RBX, VV_XMM0, VV_XMM1};
+    const uint32_t names[] = {MSHV_RAX, MSHV_RCX, MSHV_RDX, MSHV_RBX, MSHV_XMM0, MSHV_XMM1};
     enum { COUNT = sizeof(names) / sizeof(names[0]) };
-    const uint64_t seeds[] = {VV_GPR_SEED_ASCENDING, VV_GPR_SEED_DESCENDING};
+    const uint64_t seeds[] = {MSHV_GPR_SEED_ASCENDING, MSHV_GPR_SEED_DESCENDING};
     struct hv_register_assoc regs[COUNT] = {0};
     union hv_register_value expected[COUNT], actual[COUNT];
     struct mshv_vp_registers args = {.count = COUNT, .regs = regs};
 
-    if (mshv_create_configured(f, VV_MSHV_PARTITION_FLAGS_NONE, VV_TLFS_BASIC_FEATURES) != TEST_PASS)
+    if (mshv_create_configured(f, MSHV_PARTITION_FLAGS_NONE, MSHV_TLFS_BASIC_FEATURES) != TEST_PASS)
         return TEST_FAIL;
     for (unsigned cycle = 0; cycle < sizeof(seeds) / sizeof(seeds[0]); ++cycle) {
         for (unsigned i = 0; i < COUNT; ++i) {
-            expected[i].words[0] = seeds[cycle] ^ (VV_GPR_REGISTER_STRIDE * i);
+            expected[i].words[0] = seeds[cycle] ^ (MSHV_GPR_REGISTER_STRIDE * i);
             expected[i].words[1] = i < 4 ? 0 : ~expected[i].words[0];
             regs[i].name = names[i];
             regs[i].value = expected[i];

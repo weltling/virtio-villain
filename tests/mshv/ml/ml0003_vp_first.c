@@ -7,7 +7,7 @@
  * Create VP zero, then close its file descriptor (FD) while retaining the
  * partition. Recreating index zero must return -1/EEXIST because the partition
  * still owns that VP. Creating VP one must succeed. Its RAX set/get must
- * preserve VV_GPR_SEED_VP_FIRST, proving continued usability after rejection.
+ * preserve MSHV_GPR_SEED_VP_FIRST, proving continued usability after rejection.
  * Index reuse is not expected before partition destruction.
  */
 #include <errno.h>
@@ -28,7 +28,7 @@ static test_result_t vp_first(struct mshv_fixture *f)
     f->vp = ioctl(f->partition, MSHV_CREATE_VP, &vp);
     if (mshv_check_fd(f->vp, "MSHV_CREATE_VP index=%u after EEXIST", vp.vp_index) != TEST_PASS)
         return TEST_FAIL;
-    return mshv_roundtrip(f, 1, VV_GPR_SEED_VP_FIRST);
+    return mshv_roundtrip(f, 1, MSHV_GPR_SEED_VP_FIRST);
 }
 
 REGISTER_MSHV_TEST(ML0003, vp_first, "VP-first closure, exact EEXIST, then usable new VP",

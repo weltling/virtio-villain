@@ -74,7 +74,7 @@ static test_result_t irq_eventfd(struct mshv_fixture *f)
                           "MSHV_IOEVENTFD bad len", EINVAL) != TEST_PASS)
         return TEST_FAIL;
 
-    return mshv_roundtrip(f, 4, VV_GPR_SEED_IRQ_EVENTFD);
+    return mshv_roundtrip(f, 4, MSHV_GPR_SEED_IRQ_EVENTFD);
 }
 
 REGISTER_MSHV_TEST(ML0015, irq_eventfd,

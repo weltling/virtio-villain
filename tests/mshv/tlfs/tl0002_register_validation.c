@@ -14,10 +14,10 @@
 
 static test_result_t register_validation(struct mshv_fixture *f)
 {
-    const uint32_t names[] = {VV_VP_INDEX, VV_RFLAGS};
+    const uint32_t names[] = {MSHV_VP_INDEX, MSHV_RFLAGS};
     union hv_register_value original[2];
 
-    if (mshv_create_configured(f, VV_MSHV_PARTITION_FLAGS_NONE, VV_TLFS_BASIC_FEATURES) != TEST_PASS ||
+    if (mshv_create_configured(f, MSHV_PARTITION_FLAGS_NONE, MSHV_TLFS_BASIC_FEATURES) != TEST_PASS ||
         mshv_get_registers(f->vp, 0, names, original, 2) != TEST_PASS)
         return TEST_FAIL;
     if (!(original[1].reg64 & UINT64_C(2)) || (original[1].reg64 & UINT64_C(8)))
@@ -25,9 +25,9 @@ static test_result_t register_validation(struct mshv_fixture *f)
               original[1].reg64);
 
     const struct hv_register_assoc invalid[] = {
-        {.name = VV_VP_INDEX, .value.reg64 = 1},
-        {.name = VV_RFLAGS, .value.reg64 = original[1].reg64 & ~UINT64_C(2)},
-        {.name = VV_RFLAGS, .value.reg64 = original[1].reg64 | UINT64_C(8)},
+        {.name = MSHV_VP_INDEX, .value.reg64 = 1},
+        {.name = MSHV_RFLAGS, .value.reg64 = original[1].reg64 & ~UINT64_C(2)},
+        {.name = MSHV_RFLAGS, .value.reg64 = original[1].reg64 | UINT64_C(8)},
     };
     for (unsigned i = 0; i < sizeof(invalid) / sizeof(invalid[0]); ++i) {
         if (mshv_reject_register_write(f->vp, 0, &invalid[i]) != TEST_PASS)
@@ -41,7 +41,7 @@ static test_result_t register_validation(struct mshv_fixture *f)
             TFAIL("rejected register 0x%x changed: expected 0x%" PRIx64
                   ", actual 0x%" PRIx64, invalid[i].name,
                   original[original_index].reg64, actual.reg64);
-        if (mshv_roundtrip(f, 4, VV_GPR_SEED_FORBIDDEN_REGISTER + i) != TEST_PASS)
+        if (mshv_roundtrip(f, 4, MSHV_GPR_SEED_FORBIDDEN_REGISTER + i) != TEST_PASS)
             return TEST_FAIL;
     }
     return TEST_PASS;

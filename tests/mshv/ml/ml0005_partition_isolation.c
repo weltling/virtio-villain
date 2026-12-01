@@ -20,7 +20,7 @@ static test_result_t partition_isolation(struct mshv_fixture *survivor)
     const unsigned registers = 4;
     struct mshv_fixture transient;
     test_result_t result = TEST_FAIL;
-    uint64_t survivor_seed = VV_GPR_SEED_DESCENDING;
+    uint64_t survivor_seed = MSHV_GPR_SEED_DESCENDING;
     mshv_init_context(&transient);
 
     printf("mshv-isolation create persistent B with VP index=0\n");
@@ -28,7 +28,7 @@ static test_result_t partition_isolation(struct mshv_fixture *survivor)
         mshv_roundtrip(survivor, registers, survivor_seed) != TEST_PASS)
         goto out;
     for (unsigned i = 0; i < cycles; ++i) {
-        uint64_t transient_seed = VV_GPR_SEED_ASCENDING ^ i;
+        uint64_t transient_seed = MSHV_GPR_SEED_ASCENDING ^ i;
         printf("mshv-isolation cycle %u/%u create A with VP index=0\n", i + 1, cycles);
         if (mshv_create(&transient) != TEST_PASS)
             goto out;
@@ -39,7 +39,7 @@ static test_result_t partition_isolation(struct mshv_fixture *survivor)
             mshv_check_gprs(survivor, registers, survivor_seed) != TEST_PASS ||
             mshv_check_gprs(&transient, registers, transient_seed) != TEST_PASS)
             goto out;
-        survivor_seed = VV_GPR_SEED_DESCENDING ^ ((uint64_t)(i + 1) << 32);
+        survivor_seed = MSHV_GPR_SEED_DESCENDING ^ ((uint64_t)(i + 1) << 32);
         if (mshv_set_gprs(survivor, registers, survivor_seed) != TEST_PASS ||
             mshv_check_gprs(&transient, registers, transient_seed) != TEST_PASS ||
             mshv_check_gprs(survivor, registers, survivor_seed) != TEST_PASS)
@@ -58,7 +58,7 @@ static test_result_t partition_isolation(struct mshv_fixture *survivor)
         printf("mshv-isolation cycle %u/%u check B after A closure\n", i + 1, cycles);
         if (mshv_check_gprs(survivor, registers, survivor_seed) != TEST_PASS)
             goto out;
-        survivor_seed ^= VV_GPR_LOW32_MASK;
+        survivor_seed ^= MSHV_GPR_LOW32_MASK;
         if (mshv_roundtrip(survivor, registers, survivor_seed) != TEST_PASS)
             goto out;
     }

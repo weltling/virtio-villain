@@ -54,7 +54,7 @@ static void *churn_partitions(void *arg)
         if (atomic_load(&w->stop))
             break;
         seen = atomic_load(&w->b_iterations);
-        uint64_t seed = VV_GPR_SEED_ASCENDING ^ ((uint64_t)(i + 1) << 40);
+        uint64_t seed = MSHV_GPR_SEED_ASCENDING ^ ((uint64_t)(i + 1) << 40);
         printf("mshv-concurrency A cycle %u/%u create with VP index=0, close %s\n",
                i + 1, (unsigned)CONCURRENT_CYCLES, i % 2 ? "parents first" : "VP first");
         if (mshv_create(&a) != TEST_PASS ||
@@ -84,7 +84,7 @@ static test_result_t concurrent_teardown(struct mshv_fixture *b)
     struct churn w = {.result = TEST_FAIL};
     pthread_t thread;
     test_result_t result = TEST_FAIL;
-    uint64_t seed = VV_GPR_SEED_DESCENDING;
+    uint64_t seed = MSHV_GPR_SEED_DESCENDING;
 
     printf("mshv-concurrency create persistent B with VP index=0\n");
     if (mshv_create(b) != TEST_PASS ||
@@ -103,7 +103,7 @@ static test_result_t concurrent_teardown(struct mshv_fixture *b)
         unsigned iteration = atomic_load(&w.b_iterations);
         if (mshv_check_gprs(b, CONCURRENT_REGISTERS, seed) != TEST_PASS)
             goto stop;
-        seed = VV_GPR_SEED_DESCENDING ^ ((uint64_t)(iteration + 1) << 32);
+        seed = MSHV_GPR_SEED_DESCENDING ^ ((uint64_t)(iteration + 1) << 32);
         if (mshv_set_gprs(b, CONCURRENT_REGISTERS, seed) != TEST_PASS ||
             mshv_check_gprs(b, CONCURRENT_REGISTERS, seed) != TEST_PASS)
             goto stop;
@@ -129,7 +129,7 @@ stop:
     printf("mshv-concurrency check B after A worker exit\n");
     if (mshv_check_gprs(b, CONCURRENT_REGISTERS, seed) != TEST_PASS)
         return TEST_FAIL;
-    return mshv_roundtrip(b, CONCURRENT_REGISTERS, seed ^ VV_GPR_LOW32_MASK);
+    return mshv_roundtrip(b, CONCURRENT_REGISTERS, seed ^ MSHV_GPR_LOW32_MASK);
 }
 
 REGISTER_MSHV_TEST(ML0006, concurrent_teardown,
