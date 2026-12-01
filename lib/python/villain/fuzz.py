@@ -1998,7 +1998,8 @@ def cmd_replay(args):
     # Always rebuild: make is incremental and cheap, and a stale binary
     # would silently replay old guest behavior after a source change.
     print("[*] Building fuzz guest...")
-    result = subprocess.run(["make", "fuzz"], capture_output=True, text=True)
+    result = subprocess.run(["make", "fuzz"], cwd=_SCRIPT_DIR, capture_output=True,
+                            text=True)
     if result.returncode != 0:
         sys.exit(f"Build failed: {result.stderr}")
 
@@ -2211,7 +2212,8 @@ def cmd_triage(args):
     fuzz_binary = os.path.join(_SCRIPT_DIR, "target", "fuzz")
     if not os.path.exists(fuzz_binary):
         print("[*] Building fuzz guest...")
-        result = subprocess.run(["make", "fuzz"], capture_output=True, text=True)
+        result = subprocess.run(["make", "fuzz"], cwd=_SCRIPT_DIR, capture_output=True,
+                                text=True)
         if result.returncode != 0:
             sys.exit(f"Build failed: {result.stderr}")
 
@@ -2346,7 +2348,8 @@ def cmd_minimize(args):
 
     fuzz_binary = os.path.join(_SCRIPT_DIR, "target", "fuzz")
     if not os.path.exists(fuzz_binary):
-        result = subprocess.run(["make", "fuzz"], capture_output=True, text=True)
+        result = subprocess.run(["make", "fuzz"], cwd=_SCRIPT_DIR, capture_output=True,
+                                text=True)
         if result.returncode != 0:
             sys.exit(f"Build failed: {result.stderr}")
 
@@ -2429,7 +2432,8 @@ def cmd_cov_report(args):
 
     fuzz_binary = os.path.join(_SCRIPT_DIR, "target", "fuzz")
     if not os.path.exists(fuzz_binary):
-        result = subprocess.run(["make", "fuzz"], capture_output=True, text=True)
+        result = subprocess.run(["make", "fuzz"], cwd=_SCRIPT_DIR, capture_output=True,
+                                text=True)
         if result.returncode != 0:
             sys.exit(f"Build failed: {result.stderr}")
 
@@ -2530,7 +2534,8 @@ def cmd_fuzz(args):
 
     # Build the fuzz binary
     print("[*] Building fuzz guest...")
-    result = subprocess.run(["make", "fuzz"], capture_output=True, text=True)
+    result = subprocess.run(["make", "fuzz"], cwd=_SCRIPT_DIR, capture_output=True,
+                            text=True)
     if result.returncode != 0:
         sys.exit(f"Build failed: {result.stderr}")
 
