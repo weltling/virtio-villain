@@ -52,9 +52,10 @@ backend in `run`.
 
 ## Architecture
 
-Generic process supervision, console capture, reporting, image packaging
-and kernel builds come from the [Rig](https://github.com/weltling/rig)
-library. Virtio device setup, fixtures and tests stay in this repository.
+Generic process supervision, console capture, reporting, image packaging,
+kernel builds and the guest PCI, VFIO interrupt, MMIO and memory helpers
+come from the [Rig](https://github.com/weltling/rig) library. Virtio device
+setup, fixtures and tests stay in this repository.
 Separate appliances that do not use virtio fixtures build on Rig directly.
 
 Optional Linux images can be built from the latest stable release,
@@ -76,12 +77,9 @@ virtio-villain/
     virtio_mmio.h        # virtio MMIO transport (microvm, ARM virt)
     vring.h              # split vring setup and manipulation
     vring_packed.h       # packed virtqueue support (VIRTIO_F_RING_PACKED)
-    pci.h                # PCI config space read/write via sysfs
-    mmio.h               # shared MMIO access primitives
-    util.h               # mmap helpers, virt_to_phys, logging
     virtio_test.h        # virtio test registration and queue helpers
   lib/
-    virtio_pci.c, virtio_mmio.c, vring.c, vring_packed.c, pci.c
+    virtio_pci.c, virtio_mmio.c, vring.c, vring_packed.c
     python/villain/      # runner, fuzz and perf modes and the Rig bootstrap
   tests/
     vring/              # T - split vring descriptor and ring violations

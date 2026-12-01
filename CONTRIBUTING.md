@@ -49,7 +49,7 @@ VMM integration test suites.
 
 - C89 with selected C99 features, `-Wall -Wextra -Werror`.
 - No dynamic allocation in the harness path; tests use a fixed page
-  pool through `vv_alloc_pages`.
+  pool through `rig_alloc_pages`.
 - Static functions per file, no cross-file symbol leakage outside the
   `lib/` API.
 - Keep tests deterministic. No timing dependent assertions.
