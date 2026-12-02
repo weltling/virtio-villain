@@ -22,6 +22,7 @@ def load_sidecar(name, relative):
 
 
 console = load_sidecar("console_pause", "tests/virtio/console/c0200_pause_tx.py")
+block = load_sidecar("block_pause", "tests/virtio/blk/b0204_pause_resume.py")
 
 
 def context(backend="qemu"):
@@ -77,6 +78,12 @@ class ConsoleTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "bad peer data"):
                 console.run(context())
         pause.assert_not_called()
+
+    def test_block_pause_uses_explicit_guest_phase(self):
+        ctx = context()
+        with mock.patch.object(block, "pause") as pause:
+            block.run(ctx)
+        pause.assert_called_once_with(ctx, "vv-b0204-before-pause", "vv-b0204-resumed")
 
 
 if __name__ == "__main__":

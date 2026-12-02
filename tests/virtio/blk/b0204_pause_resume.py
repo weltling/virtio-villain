@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
-"""
-B0204 sidecar. Pauses then resumes the running VM. The guest does
-a read on either side of the pause window and asserts both succeed.
-"""
-from virtio.sidecar_helpers import pause_resume
+"""Pause only after the first verified block read."""
+from virtio.lifecycle import pause
 
 SUPPORTED_BACKENDS = ("ch", "qemu", "qemu-mmio", "openvmm")
 REQUIRED_TOOLS = {"ch": ("ch-remote",)}
-run = pause_resume
+
+
+def run(ctx):
+    pause(ctx, "vv-b0204-before-pause", "vv-b0204-resumed")
