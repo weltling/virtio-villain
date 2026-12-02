@@ -469,6 +469,39 @@ static void test_registry(void)
     CHECK(nope == NULL, "test_find(bogus) == NULL");
 }
 
+static void test_used_progress(void)
+{
+    struct {
+        struct vring_used hdr;
+        struct vring_used_elem ring[4];
+    } used = {0};
+    struct vring vr = { .used = &used.hdr, .size = 4, .queue = 1 };
+    uint32_t len = 0;
+
+    used.hdr.idx = 6;
+    used.ring[1] = (struct vring_used_elem){ .id = 3, .len = 76 };
+    CHECK(vv_wait_used_one(&vr, 5, 3, &len, 1) == TEST_PASS && len == 76,
+          "completion continues at a nonzero cursor after ring wrap");
+
+    used.hdr.idx = 1;
+    CHECK(vv_wait_used_one(&vr, 5, 3, NULL, 1) == TEST_FAIL,
+          "reset used cursor is rejected");
+    used.hdr.idx = 7;
+    CHECK(vv_wait_used_one(&vr, 5, 3, NULL, 1) == TEST_FAIL,
+          "duplicate completion progress is rejected");
+    used.hdr.idx = 6;
+    used.ring[1].id = 0;
+    CHECK(vv_wait_used_one(&vr, 5, 3, NULL, 1) == TEST_FAIL,
+          "replayed descriptor with the expected used index is rejected");
+
+    used.hdr.idx = 0;
+    used.ring[3] = (struct vring_used_elem){ .id = 2, .len = 64 };
+    CHECK(vv_wait_used_one(&vr, UINT16_MAX, 2, &len, 1) == TEST_PASS && len == 64,
+          "completion crosses the 16 bit used index wrap");
+    CHECK(vv_wait_used_one(&vr, 0, 2, NULL, 1) == TEST_FAIL,
+          "missing completion fails instead of passing an idle queue");
+}
+
 /* --- Main --- */
 
 int main(void)
@@ -484,6 +517,7 @@ int main(void)
     test_struct_sizes();
     test_raw_set_desc();
     test_raw_set_avail();
+    test_used_progress();
     test_vring_prepare();
       test_vring_submit_wrap();
       test_vring_submit_batch();

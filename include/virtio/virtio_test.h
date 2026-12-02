@@ -222,6 +222,35 @@ static inline void vv_desc(struct vring *vr, uint16_t slot, void *buf,
     vring_raw_set_desc(vr, slot, rig_virt_to_phys(buf), len, flags, next);
 }
 
+/* Wait for exactly one completion with no other requests outstanding. */
+static inline test_result_t vv_wait_used_one(struct vring *vr,
+                                             uint16_t previous,
+                                             uint32_t head,
+                                             uint32_t *len,
+                                             int timeout_ms)
+{
+    for (int i = 0; i < timeout_ms; i++) {
+        uint16_t actual = vr->used->idx;
+        __sync_synchronize();
+        if (actual != previous) {
+            uint16_t expected = previous + 1;
+            if (actual != expected)
+                TFAIL("queue %u used index %u, expected %u",
+                      vr->queue, actual, expected);
+            struct vring_used_elem used = vr->used->ring[previous % vr->size];
+            if (used.id != head)
+                TFAIL("queue %u completion ID %u, expected %u",
+                      vr->queue, used.id, head);
+            if (len)
+                *len = used.len;
+            return TEST_PASS;
+        }
+        usleep(1000);
+    }
+    TFAIL("queue %u did not complete after used index %u",
+          vr->queue, previous);
+}
+
 /*
  * Kick a queue and wait for the device to mark n descriptors used.
  * Returns TEST_PASS once vr->used->idx advances by at least n,
