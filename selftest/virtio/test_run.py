@@ -3593,6 +3593,7 @@ def test_unit_reader_failure_cancels_the_test_deadline():
         return result
 
     destination = Mock()
+    destination.isatty.return_value = False
     destination.buffer.write.side_effect = OSError("Console sink failed")
     with patch.object(RUN_MOD.sys, "stdout", destination), \
          patch.object(RUN_MOD.threading, "Timer", side_effect=deadline), \
