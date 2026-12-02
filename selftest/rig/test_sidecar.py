@@ -10,7 +10,7 @@ import threading
 import types
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/python"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib/python"))
 from rig import sidecar  # noqa: E402
 
 

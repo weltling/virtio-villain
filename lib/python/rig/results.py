@@ -184,14 +184,13 @@ def xml_safe(text):
     )
 
 
-def results_doc(results, test_info, *, tool, backend, vmm, tag, triage=None, rig=None):
+def results_doc(results, test_info, *, tool, backend, vmm, tag, triage=None):
     """Normalize (name, status, output) results into a JSON document.
 
     test_info maps a test name to (description, spec_version,
     spec_section). Output is kept only for non PASS verdicts. When
     triage is given each failing verdict carries the security tier and
-    rationale that triage returns for its output. rig is the
-    rig.revision.current() record of the Rig that ran the tests.
+    rationale that triage returns for its output.
     """
     tests = []
     for name, status, output in results:
@@ -223,8 +222,6 @@ def results_doc(results, test_info, *, tool, backend, vmm, tag, triage=None, rig
         "counts": counts,
         "tests": tests,
     }
-    if rig is not None:
-        doc["rig"] = rig
     return doc
 
 
@@ -248,12 +245,6 @@ def format_junit(doc):
     }
     root = ET.Element("testsuites", attrs)
     suite = ET.SubElement(root, "testsuite", attrs)
-    rig = doc.get("rig")
-    if rig:
-        properties = ET.SubElement(suite, "properties")
-        for name, value in (("rig.commit", rig["commit"]),
-                            ("rig.dirty", str(rig["dirty"]).lower())):
-            ET.SubElement(properties, "property", {"name": name, "value": value})
     classname = f"{doc['tool']}.{doc['backend']}"
     for test in doc["tests"]:
         case = ET.SubElement(suite, "testcase", {

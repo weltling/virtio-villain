@@ -8,7 +8,7 @@ import re
 import sys
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/python"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib/python"))
 from rig import reporting  # noqa: E402
 
 

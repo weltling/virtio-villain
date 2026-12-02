@@ -17,7 +17,7 @@ import threading
 import time
 from typing import Optional
 import uuid
-from rig import execution, process, reporting, revision
+from rig import execution, process, reporting
 from rig.artifacts import sha256
 from rig.build import BuildSpec
 from rig.cli import canonicalize_tests
@@ -332,7 +332,6 @@ def wait_for_appliance(proc, appliance, args, selected, run_id, log_path, outcom
 def launch(appliance, args, selected, descriptions=None):
     if appliance.requires_control and not args.control:
         raise RuntimeError("This appliance requires external watchdog/recovery controls")
-    rig_revision = revision.check(args.binary.parent)
     token = uuid.uuid4().hex
     directory = (args.output or appliance.binary.parent / "results" /
                  (time.strftime("%Y%m%d-%H%M%S") + "-" + token[:8])).resolve()
@@ -341,8 +340,7 @@ def launch(appliance, args, selected, descriptions=None):
     report = {"suite": appliance.name, "contract": appliance.contract, "run_id": token,
               "selected": selected, "jobs": jobs, "runs": [], "status": 2,
               "kernel": str(args.kernel), "kernel_sha256": sha256(args.kernel),
-              "initramfs": str(args.initramfs), "initramfs_sha256": sha256(args.initramfs),
-              "rig": rig_revision}
+              "initramfs": str(args.initramfs), "initramfs_sha256": sha256(args.initramfs)}
     control_command = executable(args.control) if args.control else None
     stopped = threading.Event()
     policy_lock = threading.Lock()

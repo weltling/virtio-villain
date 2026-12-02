@@ -19,7 +19,7 @@ import unittest
 from unittest import mock
 
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "lib/python"))
 from rig import kernel as BUILD  # noqa: E402
 

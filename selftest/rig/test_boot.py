@@ -19,7 +19,7 @@ import threading
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/python"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib/python"))
 from rig import artifacts, boot, images  # noqa: E402
 from rig.artifacts import sha256  # noqa: E402
 from rig.formats import validate_pe  # noqa: E402

@@ -10,7 +10,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/python"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib/python"))
 from rig import cache, cli  # noqa: E402
 from rig import results as outcome  # noqa: E402
 
@@ -122,21 +122,6 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(failure.get("security"), "low")
         self.assertEqual(failure.text, "security: low -- boom\n\nboom")
         self.assertIsNotNone(cases[2].find("skipped"))
-
-    def test_reports_carry_the_rig_revision(self):
-        rig = {"commit": "a" * 40, "dirty": True, "path": "/rig"}
-        doc = outcome.results_doc([("A1", "PASS", "")], {}, tool="suite", tag="ex",
-                                  backend="b",
-                                  vmm="v", rig=rig)
-        self.assertEqual(json.loads(outcome.format_json(doc))["rig"], rig)
-        root = ET.fromstring(outcome.format_junit(doc).split("\n", 1)[1])
-        properties = {node.get("name"): node.get("value")
-                      for node in root.findall("./testsuite/properties/property")}
-        self.assertEqual(properties, {"rig.commit": "a" * 40, "rig.dirty": "true"})
-        self.assertEqual(root.find("./testsuite")[0].tag, "properties")
-        plain = outcome.results_doc([], {}, tool="suite", tag="ex", backend="b", vmm="v")
-        self.assertNotIn("rig", plain)
-        self.assertNotIn("<properties", outcome.format_junit(plain))
 
     def test_results_without_triage_carry_no_security(self):
         doc = outcome.results_doc([("A1", "FAIL", "x")], {}, tool="suite", tag="ex",

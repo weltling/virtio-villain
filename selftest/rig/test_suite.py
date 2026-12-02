@@ -1,132 +1,95 @@
-#!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Suite contract, the shared bootstrap and the shared run wrapper."""
+"""Suite dispatch and generated path protection."""
 
+import contextlib
 import io
+import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
-RIG = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RIG / "lib/python"))
-from rig import revision, suite  # noqa: E402
-
-REVISION = "0123456789abcdef0123456789abcdef01234567"
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib/python"))
+from rig import clean, suite  # noqa: E402
 
 
-def config(revision=REVISION, repository="https://example.invalid/rig.git",
-           module="example.adapter", extra=""):
-    return (f'schema_version = 1\n\n[core]\nname = "rig"\nrepository = "{repository}"\n'
-            f'revision = "{revision}"\n\n[suite]\nid = "example"\nmodule = "{module}"\n'
-            f'modes = ["run", "fuzz"]\n{extra}')
-
-
-class ContractTests(unittest.TestCase):
+class DispatchTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name).resolve()
-
-    def write(self, text):
-        (self.root / suite.FILE).write_text(text)
-
-    def test_valid_contract(self):
-        self.write(config())
-        loaded = suite.load(self.root)
-        self.assertEqual((loaded.id, loaded.module, loaded.modes),
-                         ("example", "example.adapter", ("run", "fuzz")))
-        self.assertEqual(loaded.core["revision"], REVISION)
-
-    def test_invalid_contracts_name_the_reason(self):
-        cases = (
-            (config().replace("schema_version = 1", "schema_version = 2"), "schema_version"),
-            (config(revision="v1.0"), "full revision"),
-            (config(extra="contract_version = 1\n"), "unknown entries"),
-            (config().replace('modes = ["run", "fuzz"]', "modes = []"), "list the suite modes"),
-            (config(module="../x"), "suite module name"),
-            (config(extra="label = 1\n"), r"unknown entries in \[suite\]"),
-            ("[core\n", "Invalid TOML"),
-        )
-        for text, message in cases:
-            with self.subTest(message=message):
-                self.write(text)
-                with self.assertRaisesRegex(RuntimeError, message):
-                    suite.load(self.root)
-        with self.assertRaisesRegex(RuntimeError, "must be absolute"):
-            suite.load(Path("relative"))
-
-    def test_main_validates_mode_build_and_pin_before_dispatch(self):
-        package = self.root / "lib/python/example"
-        package.mkdir(parents=True)
-        (package / "__init__.py").write_text("")
-        (package / "adapter.py").write_text(
-            "def run(context, argv):\n"
-            "    print(context.suite.id, context.mode, argv, context.override)\n"
-            "    return 7\n")
-        current = patch.object(revision, "current", return_value={
-            "commit": REVISION, "dirty": False, "path": "/rig"})
-        current.start()
-        self.addCleanup(current.stop)
-        self.write(config(revision="a" * 40))
-        sys.path.insert(0, str(self.root / "lib/python"))
-        self.addCleanup(sys.path.remove, str(self.root / "lib/python"))
-        self.addCleanup(sys.modules.pop, "example.adapter", None)
-        self.addCleanup(sys.modules.pop, "example", None)
-        output, errors = io.StringIO(), io.StringIO()
-        with patch("sys.stderr", errors):
-            self.assertEqual(suite.main(self.root, "run", []), 2)
-        self.assertIn(f"is not the pinned revision {'a' * 40}", errors.getvalue())
-        self.write(config())
-        with patch("sys.stdout", output), patch("sys.stderr", errors):
-            self.assertEqual(suite.main(self.root, "run", ["A1"]), 7)
-            self.assertEqual(suite.main(self.root, "perf", []), 2)
-            self.assertEqual(suite.main(self.root, "fuzz", []), 2)
-        self.assertEqual(output.getvalue(), "example run ['A1'] None\n")
-        self.assertIn("has no perf mode", errors.getvalue())
-        self.assertIn("Module example.adapter does not implement fuzz", errors.getvalue())
-
-        self.write(config(revision="a" * 40))
-        with patch("sys.stderr", errors):
-            with patch("sys.stdout", io.StringIO()):
-                self.assertEqual(suite.main(self.root, "run", [], override=Path("/dev")), 7)
-            self.assertIn("Using rig override /dev at", errors.getvalue())
-
-        target = self.root / "target"
-        target.mkdir()
-        (target / revision.RECORD).write_text(
-            '{"commit": "%s", "dirty": false, "path": "/rig"}' % ("f" * 40))
-        with patch("sys.stderr", errors), patch("sys.stdout", io.StringIO()):
-            self.assertEqual(suite.main(self.root, "run", [], override=Path("/dev")), 7)
-        self.assertIn(f"warning: The build in {target} used Rig {'f' * 40}", errors.getvalue())
-
-
-class ConformanceTests(unittest.TestCase):
-    def test_conformance_reports_departures_from_the_layout(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory).resolve()
-            self.assertIn("missing suite.toml", suite.conformance(root))
-            for name in suite.LAYOUT:
-                if name not in ("suite.toml", "run", "Makefile"):
-                    (root / name).mkdir(parents=True, exist_ok=True)
-            (root / "Makefile").write_text("")
-            (root / suite.FILE).write_text(config())
-            package = root / "lib/python/example"
+        self.root = Path(temporary.name)
+        library = self.root / "lib/python"
+        library.mkdir(parents=True)
+        for name, modes in (("example", ("run", "kernel")), ("other", ("perf",))):
+            package = library / name
             package.mkdir()
-            for name in suite.PACKAGE:
-                (package / name).write_text("")
-            for name in ("run", "run-fuzz"):
-                (root / name).write_text("")
-                (root / name).chmod(0o755)
-            self.assertEqual(suite.conformance(root), [])
-            (package / "bootstrap.py").unlink()
-            (root / "run-fuzz").chmod(0o644)
-            (root / "include").rmdir()
-            self.assertEqual(suite.conformance(root), [
-                "missing include", "missing lib/python/example/bootstrap.py",
-                "run-fuzz is not executable"])
+            (package / "__init__.py").write_text('TAG = "ex"\nPROTOCOL_PREFIX = "EX"\n')
+            (package / "suite.py").write_text("".join(
+                f"def {mode}(context, argv):\n"
+                "    print(context.root, context.name, context.mode, context.target, argv)\n"
+                "    return 7\n" for mode in modes))
+        (library / "not_a_suite").mkdir()
+        sys.path.insert(0, str(library))
+        self.addCleanup(sys.path.remove, str(library))
+        for name in ("example", "other"):
+            self.addCleanup(sys.modules.pop, name, None)
+            self.addCleanup(sys.modules.pop, f"{name}.suite", None)
+        root = patch.object(suite, "ROOT", self.root)
+        root.start()
+        self.addCleanup(root.stop)
+
+    def call(self, mode, argv):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            status = suite.main(mode, argv)
+        return status, output.getvalue()
+
+    def test_usage_lists_only_suites_supporting_the_mode(self):
+        for mode, name in (("run", "example"), ("kernel", "example"), ("perf", "other")):
+            for arguments, expected in (([], 2), (["--help"], 0), (["-h"], 0),
+                                        (["--invalid"], 2), (["missing"], 2)):
+                with self.subTest(mode=mode, argv=arguments):
+                    status, output = self.call(mode, arguments)
+                    self.assertEqual(status, expected)
+                    self.assertIn(f"Suites for {mode}: {name}\n", output)
+        self.assertEqual(self.call("fuzz", ["example"])[0], 2)
+
+    def test_dispatch_preserves_arguments_and_resolves_output_from_root(self):
+        with patch.dict(os.environ, {"TARGET": "custom"}):
+            status, output = self.call("run", ["example", "--option", "A1"])
+        self.assertEqual(status, 7)
+        self.assertIn(f"{self.root} example run {self.root}/custom/example", output)
+        self.assertIn("['--option', 'A1']", output)
+
+    def test_program_name_includes_the_suite(self):
+        with patch.object(sys, "argv", ["/somewhere/run", "example"]):
+            self.call("run", ["example"])
+            self.assertEqual(sys.argv[0], "run example")
 
 
-if __name__ == "__main__":
-    unittest.main()
+class CleanTests(unittest.TestCase):
+    def test_protected_paths_and_symlinks(self):
+        with tempfile.TemporaryDirectory() as temporary, \
+                tempfile.TemporaryDirectory() as outside:
+            root = Path(temporary)
+            subprocess.run(["git", "init", "-q", root], check=True)
+            source = root / "source"
+            source.write_text("tracked")
+            subprocess.run(["git", "-C", root, "add", "source"], check=True)
+            generated = root / "target"
+            generated.mkdir()
+            (generated / "file").write_text("generated")
+            link = root / "link"
+            link.symlink_to(outside, target_is_directory=True)
+            with patch.object(clean, "ROOT", root):
+                for path in (root, root.parent, root / ".git", source, Path(outside)):
+                    with self.subTest(path=path), self.assertRaises(ValueError):
+                        clean.clean([generated, path])
+                    self.assertTrue(generated.exists())
+                clean.clean([generated, link])
+            self.assertFalse(generated.exists())
+            self.assertFalse(link.is_symlink())
+            self.assertTrue(Path(outside).is_dir())
+            self.assertTrue(source.is_file())

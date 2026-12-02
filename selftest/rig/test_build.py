@@ -17,9 +17,9 @@ import unittest
 import uuid
 from unittest.mock import patch
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "lib/python"))
-from rig import appliance, revision  # noqa: E402
+from rig import appliance  # noqa: E402
 from rig.build import BuildSpec, KernelResult  # noqa: E402
 
 IDENTITY = {"tag": "ex", "protocol_prefix": "EX"}
@@ -112,8 +112,6 @@ class BuildTests(unittest.TestCase):
         self.make("initramfs")
         self.assertTrue(suite.initramfs.is_file())
         self.assertEqual(appliance.catalog(suite.binary), {"EX001": "Example"})
-        record = json.loads((suite.binary.parent / revision.RECORD).read_text())
-        self.assertEqual(record, revision.current())
 
     def test_parallel_goals_prepare_once_and_do_not_build_kernel_implicitly(self):
         result = self.make("-j8", "init", "initramfs")

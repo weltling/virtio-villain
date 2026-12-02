@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 from typing import Callable, Optional, Sequence
-from rig import initramfs, revision
+from rig import initramfs
 
 FRAMEWORK = Path(__file__).resolve().parents[3]
 FLAGS = "-static -O2 -Wall -Wextra -Werror"
@@ -191,7 +191,6 @@ class BuildContext:
             for path in expected:
                 if not path.is_file() or path.stat().st_size == 0:
                     raise RuntimeError(f"Build did not produce a nonempty file: {path}")
-            revision.record(self.directory)
         if "kernel" in actions:
             result = self.spec.kernel(self)
             if not isinstance(result, KernelResult):

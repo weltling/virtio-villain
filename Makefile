@@ -249,4 +249,9 @@ help:
 	@echo "clean removes TARGET, custom object outputs and host test binaries."
 	@echo "Caches and results inside those output directories are removed too."
 
+include mk/rig.mk
+
+selftest: selftest-rig
+lint: flake8
+
 .PHONY: FORCE deps release init fuzz perf initramfs fuzz-initramfs perf-initramfs clean clean-deps selftest flake8 flake8-deps-check help guest-kernel

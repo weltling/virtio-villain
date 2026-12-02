@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 FLAGS = ["-O2", "-Wall", "-Wextra", "-Werror", "-I", str(ROOT / "include"),
          '-DRIG_TAG="ex"']
 
@@ -23,12 +23,12 @@ class GuestLibraryTests(unittest.TestCase):
             return subprocess.run([str(binary)], capture_output=True, text=True, timeout=30)
 
     def test_mmio_accessors_and_page_allocation(self):
-        result = self.build_and_run(ROOT / "selftest/test_mmio.c")
+        result = self.build_and_run(ROOT / "selftest/rig/test_mmio.c")
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertNotIn("[FAIL]", result.stdout)
 
     def test_irq_observer_host_checks(self):
-        result = self.build_and_run(ROOT / "selftest/test_irq.c", ROOT / "lib/irq.c")
+        result = self.build_and_run(ROOT / "selftest/rig/test_irq.c", ROOT / "lib/rig/irq.c")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("IRQ observer host checks passed", result.stdout)
 
@@ -46,10 +46,10 @@ class GuestLibraryTests(unittest.TestCase):
 
     def test_sources_use_the_suite_tag_and_require_it(self):
         with tempfile.TemporaryDirectory() as work:
-            for source in ("lib/pci.c", "lib/irq.c"):
+            for source in ("lib/rig/pci.c", "lib/rig/irq.c"):
                 subprocess.run(["cc", *FLAGS, "-c", "-o", str(Path(work) / "out.o"),
                                 str(ROOT / source)], check=True, capture_output=True)
-                if source == "lib/irq.c":
+                if source == "lib/rig/irq.c":
                     data = (Path(work) / "out.o").read_bytes()
                     self.assertIn(b"ex-irq-open %s", data)
                     self.assertIn(b"ex-irq-close %s", data)

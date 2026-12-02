@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/python"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib/python"))
 from rig import diagnostics  # noqa: E402
 
 LSAN_PTRACE_NOISE = (

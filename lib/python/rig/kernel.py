@@ -22,7 +22,7 @@ from rig.artifacts import sha256
 
 
 RELEASES_URL = "https://www.kernel.org/releases.json"
-PROFILE = Path(__file__).resolve().parents[3] / "kernel"
+PROFILE = Path(__file__).resolve().parents[3] / "kernel/rig"
 RELEASE_VERSION = r"[1-9][0-9]*\.[0-9]+(?:\.[0-9]+)?"
 
 

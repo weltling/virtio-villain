@@ -20,7 +20,7 @@ import time
 import unittest
 from unittest.mock import Mock, patch
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "lib/python"))
 from rig import appliance, artifacts, execution, initramfs, reporting, vmm  # noqa: E402
 
@@ -59,14 +59,6 @@ def write_policy(root, source):
 LAUNCH = ("    def build_command(self, args, selected, token):\n"
           "        return [sys.executable, str(Path(__file__).with_name('launch.py')), "
           "*self.launch_arguments(args, selected, token)]\n")
-
-
-def setUpModule():
-    # Many tests replace Popen, which the Git revision lookup also uses.
-    current = patch.object(appliance.revision, "current", return_value={
-        "commit": "0" * 40, "dirty": False, "path": "/rig"})
-    current.start()
-    unittest.addModuleCleanup(current.stop)
 
 
 class ResultTests(unittest.TestCase):
@@ -1835,7 +1827,7 @@ class IntegrationTests(unittest.TestCase):
         cls.root = Path(cls.work.name)
         cls.build = cls.root / "build"
         subprocess.run(["make", "-s", "-C", str(ROOT), "appliance", "CC=cc",
-                        f"APPLIANCE_SRCS={ROOT / 'selftest/test_appliance.c'}",
+                        f"APPLIANCE_SRCS={ROOT / 'selftest/rig/test_appliance.c'}",
                         f"APPLIANCE_TARGET={cls.build}"],
                        check=True, capture_output=True)
         cls.binary = cls.build / "init"
