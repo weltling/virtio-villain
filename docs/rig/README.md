@@ -55,6 +55,7 @@ The root entry points put `lib/python` first on the import path. `rig.LIBRARY` i
 | `rig.supervision` | Guest verdict streams, batch deadlines, terminal control and concurrent host actions |
 | `rig.console` | Console following, terminal handling and stream merging |
 | `rig.control` | ch-remote, QMP and OpenVMM console commands for running VMs |
+| `rig.lifecycle` | Checked pause, resume, snapshot completion, save and restore |
 | `rig.execution` | Bounded parallel work submission |
 | `rig.campaign` | Fuzz campaign accounting, input evidence storage and worker slot ownership |
 | `rig.session` | Test ordering, batching, retries and live result reporting for a run |
