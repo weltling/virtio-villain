@@ -100,7 +100,7 @@ class ModuleTests(unittest.TestCase):
             "import sys\n"
             "sys.path.insert(0, sys.argv[1] + '/lib/python')\n"
             "from virtio import msix_host, scsi_helpers, sidecar_helpers\n"
-            "assert msix_host.qmp is sidecar_helpers.qmp\n"
+            "assert msix_host.ch_command is sidecar_helpers.ch_command\n"
             "assert scsi_helpers.qmp is sidecar_helpers.qmp\n"
             "assert not any(name.startswith('vv_run') for name in sys.modules)\n")
         result = subprocess.run(

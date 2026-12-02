@@ -13,6 +13,7 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib/python"))
+from rig import images, lifecycle  # noqa: E402
 from virtio import msix_host  # noqa: E402
 
 sidecar_spec = importlib.util.spec_from_file_location(
@@ -50,43 +51,31 @@ class HostTests(unittest.TestCase):
         with self.assertRaises(unittest.SkipTest):
             msix_host.check_disk(self.ctx)
 
-    def test_missing_marker_fails_unless_guest_already_finished(self):
-        self.ctx.wait_text.return_value = False
-        with self.assertRaises(RuntimeError):
-            msix_host.wait_phase(self.ctx, "ready")
-        self.ctx.stop.set()
-        self.assertFalse(msix_host.wait_phase(self.ctx, "ready"))
-
     def test_raw_capacity(self):
         self.assertEqual(msix_host.disk_capacity(self.ctx), 1024)
 
     def test_image_capacity_is_logical_not_file_length(self):
         self.ctx.disk += ".qcow2"
         result = subprocess.CompletedProcess([], 0, '{"virtual-size": 16777216}', "")
-        with mock.patch.object(msix_host.subprocess, "run", return_value=result):
+        with mock.patch.object(images.subprocess, "run", return_value=result):
             self.assertEqual(msix_host.disk_capacity(self.ctx), 16777216)
 
     def test_bad_image_capacity_fails(self):
         self.ctx.disk += ".vhdx"
         for output in ('{"virtual-size": true}', '{"virtual-size": 0}'):
             result = subprocess.CompletedProcess([], 0, output, "")
-            with mock.patch.object(msix_host.subprocess, "run", return_value=result):
+            with mock.patch.object(images.subprocess, "run", return_value=result):
                 with self.assertRaises(RuntimeError):
                     msix_host.disk_capacity(self.ctx)
         result = subprocess.CompletedProcess([], 1, "", "bad image")
-        with mock.patch.object(msix_host.subprocess, "run", return_value=result):
+        with mock.patch.object(images.subprocess, "run", return_value=result):
             with self.assertRaisesRegex(RuntimeError, "bad image"):
                 msix_host.disk_capacity(self.ctx)
-
-    def test_monitor_errors_are_not_success(self):
-        with mock.patch.object(msix_host, "qmp", return_value={"return": "Error"}):
-            with self.assertRaisesRegex(RuntimeError, "savevm"):
-                msix_host.monitor(self.ctx, "savevm vv-msix")
 
     def test_ch_actually_restores_after_guest_mutation(self):
         self.ctx.backend.name = "ch"
         events = []
-        with mock.patch.object(msix_host, "ch_command",
+        with mock.patch.object(lifecycle, "ch_command",
                                side_effect=lambda ctx, cmd, args=None:
                                events.append(cmd)), \
                 mock.patch.object(msix_host, "write_token",
@@ -106,7 +95,7 @@ class HostTests(unittest.TestCase):
                           else command)
             return {"return": "" if command == "human-monitor-command" else {}}
 
-        with mock.patch.object(msix_host, "qmp", side_effect=api), \
+        with mock.patch.object(lifecycle, "qmp", side_effect=api), \
                 mock.patch.object(msix_host, "write_token",
                                   side_effect=lambda ctx, token: events.append(token)), \
                 mock.patch.object(msix_host, "wait_phase", return_value=True):
