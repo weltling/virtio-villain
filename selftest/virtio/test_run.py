@@ -1134,6 +1134,48 @@ def test_unit_qemu_tcg_accel():
     assert "-enable-kvm" not in cmd
 
 
+def test_unit_qemu_snapshot_omits_unrestorable_auxiliary_devices():
+    be = VMM_MOD.Qemu("qemu-system")
+    cmd = be.build_cmd("/k", "/i", "/d.raw", "c", {
+        "vm_snapshot": True, "scsi_path": "/s.raw", "scsi_path2": "/s2.raw",
+    })
+    assert any(arg.startswith("virtio-net-pci") for arg in cmd)
+    assert any(arg.startswith("virtio-blk-pci") for arg in cmd)
+    assert not any("virtio-sound" in arg or "virtio-crypto" in arg
+                   or "scsi-hd" in arg for arg in cmd)
+
+
+def test_unit_mmio_lifecycle_disk_preserves_primary_device():
+    be = VMM_MOD.QemuMicrovm("qemu-system")
+    for primary in ("console", "vsock"):
+        cmd = be.build_cmd("/k", "/i", "/d.raw", "c", {
+            "mmio_device": primary, "host_sync_disk": True,
+        })
+        assert cmd.count("virtio-blk-device,drive=vd0") == 1
+        expected = "virtio-serial-device" if primary == "console" else "vhost-vsock-device"
+        assert any(arg.startswith(expected) for arg in cmd)
+
+
+def test_unit_lifecycle_console_captures_peer_output():
+    for backend in (VMM_MOD.CloudHypervisor, VMM_MOD.Qemu,
+                    VMM_MOD.QemuMicrovm, VMM_MOD.OpenVmm):
+        cmd = backend("vmm").build_cmd("/k", "/i", "/d.raw", "c", {
+            "mmio_device": "console", "console_output": True,
+        })
+        if backend is VMM_MOD.CloudHypervisor:
+            assert cmd[cmd.index("--console") + 1] == "file=/d.console"
+            assert cmd[cmd.index("--serial") + 1] == "tty"
+        elif backend is VMM_MOD.OpenVmm:
+            assert cmd[cmd.index("--virtio-console") + 1] == "file=/d.console"
+            assert cmd[cmd.index("--com1") + 1] == "console"
+        else:
+            capture = cmd[cmd.index("-chardev") + 1]
+            assert capture.startswith("file,")
+            assert "path=/d.console" in capture
+            assert "id=console-output" in capture
+            assert "virtconsole,bus=console0.0,chardev=console-output" in cmd
+
+
 def test_unit_qemu_aarch64_build_cmd_sets_machine():
     original = platform.machine
     try:
@@ -2858,7 +2900,7 @@ def test_unit_sidecar_outcomes():
     import json
     import threading
     from types import SimpleNamespace
-    from unittest.mock import Mock, patch
+    from unittest.mock import MagicMock, Mock, patch
 
     def skip(reason):
         raise rig_sidecar.Skip(reason)
@@ -2872,6 +2914,22 @@ def test_unit_sidecar_outcomes():
             continue
         if hasattr(sidecar, "find_vdpa_block"):
             sidecar.find_vdpa_block = lambda: "/dev/vhost-vdpa-0"
+        if hasattr(sidecar, "send_packet"):
+            sidecar.send_packet = lambda ctx, number: ctx.log(
+                f"injected RX packet {number}")
+        if hasattr(sidecar, "verify_output"):
+            sidecar.verify_output = lambda ctx, expected: ctx.log(
+                f"verified console output {expected!r}")
+        if hasattr(sidecar, "serve") and hasattr(sidecar, "receive_exact"):
+            listener = MagicMock()
+            listener.__enter__.return_value = listener
+            peer = MagicMock()
+            peer.__enter__.return_value = peer
+            listener.accept.return_value = (peer, None)
+            network = Mock(wraps=sidecar.socket)
+            network.socket = Mock(return_value=listener)
+            sidecar.socket = network
+            sidecar.receive_exact = Mock()
         for backend_name in supported:
             cases.append((path, sidecar, supported, backend_name))
     for path, sidecar, supported, backend_name in cases:
@@ -2936,6 +2994,13 @@ def test_unit_sidecar_outcomes():
                 return {"return": []} if command == "qom-list" else success
 
             ctx.vm_api.side_effect = successful_response
+            commands_before_wait = []
+
+            def ready_phase(*args, **kwargs):
+                commands_before_wait.append(len(ctx.vm_api.call_args_list))
+                return True
+
+            ctx.wait_text.side_effect = ready_phase
             if backend_name in ("qemu", "qemu-mmio"):
                 os.mkdir(os.path.join(tmpdir, "snap"))
                 with open(os.path.join(tmpdir, "snap", "vmstate"), "wb") as state:
@@ -2973,7 +3038,8 @@ def test_unit_sidecar_outcomes():
                 else:
                     raise AssertionError(
                         f"{path} ignored missing {waits[index].args[0]}")
-                assert len(ctx.vm_api.call_args_list) < len(commands), path
+                assert ctx.vm_api.call_args_list == (
+                    commands[:commands_before_wait[index]]), path
             ctx.wait_text.side_effect = None
 
             for index, command in enumerate(commands):

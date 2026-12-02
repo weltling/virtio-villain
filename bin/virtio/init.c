@@ -266,7 +266,7 @@ static int run_test_mmio(struct test_entry *t)
         }
     }
 
-    if (virtio_mmio_find(&dev) < 0) {
+    if (virtio_mmio_find_type(&dev, device_id) < 0) {
         printf("[SKIP] %s (no MMIO device found)\n", t->name);
         return 0;
     }

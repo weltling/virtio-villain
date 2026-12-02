@@ -171,11 +171,13 @@ class CloudHypervisor(VirtioBackend, launch.CloudHypervisor):
         ext = disk_path.rsplit(".", 1)[-1]
         fmt_map = {"raw": "raw", "qcow2": "qcow2", "vhd": "vhd", "vhdx": "vhdx"}
         disk_fmt = fmt_map.get(ext, "raw")
+        console = ("file=" + disk_path.rsplit(".", 1)[0] + ".console"
+                   if opts.get("console_output") else "null")
         # Virtio tests disable seccomp to avoid VMM filter failures.
         cmd = self.build_launch_cmd(
             LaunchConfig(cpus=cpus, memory=mem, kernel=kernel,
                          initramfs=initramfs, cmdline=cmdline),
-            serial="tty", console="null",
+            serial="tty", console=console,
             memory_shared=bool(opts.get("vdpa_hotplug") or (fs_socket and want("fs"))),
             memory_hotplug_size="256M", memory_hotplug_method="virtio-mem",
             seccomp=False, debug=bool(os.environ.get("VV_CH_DEBUG")))
@@ -291,8 +293,15 @@ class Qemu(VirtioBackend, launch.Qemu):
         if want("iommu"):
             cmd += ["-device", "virtio-iommu-pci"]
         if want("console"):
-            cmd += ["-device",
-                    f"virtio-serial-pci-non-transitional,packed={packed_flag}"]
+            controller = f"virtio-serial-pci-non-transitional,packed={packed_flag}"
+            if opts.get("console_output"):
+                capture = disk_path.rsplit(".", 1)[0] + ".console"
+                cmd += ["-device", controller + ",id=console0",
+                        "-chardev", f"file,id=console-output,path={capture}",
+                        "-device",
+                        "virtconsole,bus=console0.0,chardev=console-output"]
+            else:
+                cmd += ["-device", controller]
         if want("rng"):
             cmd += ["-object", "rng-random,id=rng0,filename=/dev/urandom",
                     "-device",
@@ -300,7 +309,7 @@ class Qemu(VirtioBackend, launch.Qemu):
                     f",packed={packed_flag}"]
         if want("rtc"):
             cmd += ["-device", f"virtio-rtc-pci,packed={packed_flag}"]
-        if want("sound"):
+        if want("sound") and not opts.get("vm_snapshot"):
             cmd += ["-device", "virtio-sound-pci,audiodev=snd0",
                     "-audiodev", "none,id=snd0"]
         if not want("net"):
@@ -345,7 +354,7 @@ class Qemu(VirtioBackend, launch.Qemu):
         # needed so a SCSI READ reaches the block backend. A second LUN
         # with a 4K logical block exercises multi LUN addressing and non
         # 512 geometry, and multiple request queues are advertised.
-        if opts.get("scsi_path") and want("scsi"):
+        if opts.get("scsi_path") and want("scsi") and not opts.get("vm_snapshot"):
             cmd += self._scsi_args(
                 opts, f"virtio-scsi-pci-non-transitional,id=scsi0"
                 f",packed={packed_flag},num_queues=4")
@@ -416,8 +425,10 @@ class QemuMicrovm(VirtioBackend, launch.QemuMicrovm):
             cmd += ["-device",
                     f"vhost-vsock-device,guest-cid={Qemu._next_cid()}"]
         elif device == "console":
+            capture = ("file,path=" + disk_path.rsplit(".", 1)[0] + ".console"
+                       if opts.get("console_output") else "null")
             cmd += ["-device", "virtio-serial-device,id=console0",
-                    "-chardev", "null,id=console-output",
+                    "-chardev", capture + ",id=console-output",
                     "-device",
                     "virtconsole,bus=console0.0,chardev=console-output"]
         elif device == "scsi":
@@ -425,6 +436,8 @@ class QemuMicrovm(VirtioBackend, launch.QemuMicrovm):
                 opts, "virtio-scsi-device,id=scsi0,num_queues=4")
         else:
             raise ValueError(f"unsupported MMIO device: {device}")
+        if device != "blk" and opts.get("host_sync_disk"):
+            cmd += ["-device", "virtio-blk-device,drive=vd0"]
         if arch != "aarch64":
             cmd += ["-device", "isa-debug-exit,iobase=0x501,iosize=1"]
         if opts.get("api_socket"):
@@ -540,9 +553,9 @@ class OpenVmm(VirtioBackend, launch.OpenVmm):
                              f"-:{net_rx_port}")
             cmd += ["--virtio-net", endpoint]
         if want("console"):
-            # Present but idle, sunk to /dev/null so the console tests can
-            # claim it while the runner keeps COM1.
-            cmd += ["--virtio-console", "file=/dev/null",
+            capture = (disk_path.rsplit(".", 1)[0] + ".console"
+                       if opts.get("console_output") else "/dev/null")
+            cmd += ["--virtio-console", f"file={capture}",
                     "--virtio-console-pcie-port", "console"]
         if want("rng"):
             cmd += ["--virtio-rng", "--virtio-rng-pcie-port", "rng"]
