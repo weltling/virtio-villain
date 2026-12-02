@@ -23,21 +23,7 @@ static inline test_result_t net_lifecycle_transmit(struct virtio_dev *dev,
 {
     vring_submit(vr, head);
     virtio_pci_kick(dev, vr->queue);
-    for (int i = 0; i < vv_host_timeout_ms(); i++) {
-        __sync_synchronize();
-        uint16_t actual = vr->used->idx;
-        if (actual != previous) {
-            uint16_t expected = previous + 1;
-            if (actual != expected)
-                TFAIL("TX used index %u, expected %u", actual, expected);
-            uint32_t id = vr->used->ring[previous % vr->size].id;
-            if (id != head)
-                TFAIL("TX completion ID %u, expected %u", id, head);
-            return TEST_PASS;
-        }
-        usleep(1000);
-    }
-    TFAIL("TX did not complete after used index %u", previous);
+    return vv_wait_used_one(vr, previous, head, NULL, vv_host_timeout_ms());
 }
 
 static inline test_result_t net_lifecycle_prime(struct virtio_dev *dev,
@@ -81,6 +67,8 @@ static inline test_result_t net_lifecycle_finish(struct virtio_dev *dev,
             TFAIL("TX used slot %u changed: ID %u, expected %u",
                   i, vr->used->ring[i].id, expected);
     }
+    for (unsigned i = 1; i <= vr->size; i++)
+        VV_TRY(net_lifecycle_transmit(dev, vr, 1, completed + i));
     return TEST_PASS;
 }
 
