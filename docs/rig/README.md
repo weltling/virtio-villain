@@ -138,6 +138,8 @@ the include path.
 
 Guests with their own entry point can use the `rig_guest` Make macro with the output binary, object directory, source list and preprocessor flags. `rig_archive` takes the archive goal, input binary and output archive.
 
+`target_subdir` selects a component directory beneath the output root. Paths such as the appliance directory and recorded kernel result are resolved beneath it.
+
 `BuildContext.build_kernel` runs `rig.kernel` and records the produced image
 in `kernel-result.json` under the output root. Runs use this record unless
 `--kernel` overrides it. Nothing is built or downloaded implicitly when tests

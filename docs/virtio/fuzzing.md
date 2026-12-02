@@ -13,7 +13,7 @@ and boots them against a VMM to find crashes.
   and up to 16 device queue segments. Each segment contains a packed
   queue header, descriptor records, avail ring entries, and payload
   bytes
-- `run-fuzz` - Python3 orchestrator that mutates blobs, patches them
+- `lib/python/virtio/fuzz.py`, reached through `run-fuzz virtio`, mutates blobs, patches them
   into the fuzz guest ELF, boots the VMM, and classifies results
 
 ## Usage

@@ -48,7 +48,7 @@ device, including vsock, on a native PCIe root port. The vsock tests
 need an OpenVMM built with the PCIe vsock bus selector
 `--virtio-vsock-bus pcie`. The framework is VMM agnostic and any VMM
 exposing virtio PCI or MMIO devices can be added by implementing a
-backend in `run`.
+backend in `lib/python/virtio/vmm.py`.
 
 ## Architecture
 
@@ -211,14 +211,13 @@ in. The test to run is selected via kernel command line:
 
 Since a successful test may crash the VMM, `run` spawns a fresh VM per test and collects results across invocations.
 
-List available tests on the host (output adapts to terminal width,
-truncating long descriptions with `~`):
+List the complete tab separated catalog on the host:
 
 ```bash
 ./target/virtio/init --list-tsv
 ```
 
-Columns: test ID, description, spec version, spec section.
+Columns are test ID, description, specification version, section and requirement.
 
 The binary is statically linked and stripped for the initramfs. Each test
 adds ~200-500 bytes of code, so even with 300+ tests the image stays
@@ -430,7 +429,7 @@ custom harness, the equivalent steps are: build the VMM, fetch a
 kernel, run `make virtio-initramfs` once, allocate a 16 MiB disk image and a
 128 MiB pmem file per test, and pass kernel, initramfs, disk, pmem
 and the `vv.test=NAME` cmdline argument to the VMM. Reading
-`run.build_cmd` for the backend you target is the shortest path to
+The backend launch methods in `lib/python/virtio/vmm.py` are the shortest path to
 the exact command line.
 
 ## Fuzzing
