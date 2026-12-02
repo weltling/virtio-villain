@@ -44,6 +44,8 @@ class FileFollower:
 
 def save_terminal():
     """Save terminal attributes if stdout is a tty."""
+    if not sys.stdout.isatty():
+        return None
     try:
         return termios.tcgetattr(sys.stdin.fileno())
     except (termios.error, OSError):
@@ -55,7 +57,7 @@ def restore_terminal(saved):
     if saved is None:
         return
     try:
-        termios.tcsetattr(sys.stdin.fileno(), termios.TCSADRAIN, saved)
+        termios.tcsetattr(sys.stdin.fileno(), termios.TCSANOW, saved)
     except (termios.error, OSError):
         pass
 

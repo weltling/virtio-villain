@@ -265,6 +265,32 @@ class ImageTests(unittest.TestCase):
 
 
 class ConsoleTests(unittest.TestCase):
+    def test_redirected_output_leaves_the_input_terminal_untouched(self):
+        with patch.object(console.sys, "stdout", io.StringIO()), \
+             patch.object(console.termios, "tcgetattr") as get_attributes, \
+             patch.object(console.termios, "tcsetattr") as set_attributes:
+            console.restore_terminal(console.save_terminal())
+        get_attributes.assert_not_called()
+        set_attributes.assert_not_called()
+
+    def test_terminal_restoration_does_not_wait_for_output_to_drain(self):
+        saved = [1, 2, 3, 4, 5, 6, []]
+        restored = []
+
+        def set_attributes(fd, action, attributes):
+            if action != console.termios.TCSANOW:
+                raise TimeoutError("Terminal output is blocked")
+            restored.append((fd, attributes))
+
+        with patch.object(console.sys, "stdin") as stdin, \
+             patch.object(console.sys, "stdout") as stdout, \
+             patch.object(console.termios, "tcgetattr", return_value=saved), \
+             patch.object(console.termios, "tcsetattr", side_effect=set_attributes):
+            stdin.fileno.return_value = 10
+            stdout.isatty.return_value = True
+            console.restore_terminal(console.save_terminal())
+        self.assertEqual(restored, [(10, saved)])
+
     def test_file_following_retains_split_utf8_and_the_final_bytes(self):
         with tempfile.TemporaryDirectory() as work:
             path = Path(work) / "console"
