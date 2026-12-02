@@ -1,0 +1,47 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * N0103: net_hash_tunnel_unknown_type
+ *
+ * Send hash config with hash_types containing undefined bits set.
+ * Spec v1.3 5.1.6.5.4: reserved hash type bits must be ignored
+ * or the command rejected gracefully.
+ */
+#include "virtio/virtio_test.h"
+
+static test_result_t test_net_hash_unknown_type(struct virtio_dev *dev,
+                                                struct vring *vr)
+{
+    if (!virtio_pci_feature_offered(dev, VIRTIO_NET_F_CTRL_VQ) ||
+        !virtio_pci_feature_offered(dev, VIRTIO_NET_F_HASH_REPORT))
+        return TEST_SKIP;
+
+    struct virtio_net_ctrl_hdr *ctrl = rig_alloc_pages(1);
+    struct virtio_net_hash_config *hcfg =
+        (struct virtio_net_hash_config *)((uint8_t *)ctrl + sizeof(*ctrl));
+    uint8_t *status = rig_alloc_pages(1);
+
+    ctrl->class = VIRTIO_NET_CTRL_MQ;
+    ctrl->command = VIRTIO_NET_CTRL_MQ_HASH_CONFIG;
+    hcfg->hash_types = 0xFFFF0000;  /* Undefined upper bits */
+    hcfg->indirection_table_mask = 0x0F;
+    hcfg->unclassified_queue = 0;
+    hcfg->hash_key_length = 40;
+    memset(hcfg->hash_key, 0xAB, 40);
+    *status = 0xFF;
+
+    uint64_t ctrl_phys = rig_virt_to_phys(ctrl);
+
+    vring_raw_set_desc(vr, 0, ctrl_phys, sizeof(*ctrl),
+                       VRING_DESC_F_NEXT, 1);
+    vring_raw_set_desc(vr, 1, ctrl_phys + sizeof(*ctrl), sizeof(*hcfg),
+                       VRING_DESC_F_NEXT, 2);
+    vv_desc(vr, 2, status, 1, VRING_DESC_F_WRITE, 0);
+
+    return vv_submit_and_wait(dev, vr, 0);
+}
+
+REGISTER_TEST_Q_REQUIRES(N0103, VIRTIO_PCI_DEVICE_NET, test_net_hash_unknown_type,
+                "Hash config with undefined hash_types bits",
+                VIRTIO_SPEC_V1_3, "5.1.6.5.4", VV_QUEUE_LAST,
+                (1ULL << VIRTIO_NET_F_CTRL_VQ) |
+                (1ULL << VIRTIO_NET_F_HASH_REPORT), 0);

@@ -1,0 +1,45 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * L0025: Page report with huge descriptor length beyond guest memory.
+ *
+ * Spec 5.5.6.4: Submit a report descriptor claiming a 1 GiB range.
+ * The device must bounds check and not overrun memory.
+ */
+#include "virtio/virtio_test.h"
+
+static test_result_t test_balloon_report_huge(struct virtio_dev *dev,
+                                              struct vring *vr)
+{
+    volatile struct virtio_pci_common_cfg *cfg = dev->common;
+
+    (void)vr;
+
+    if (!virtio_pci_feature_offered(dev, VIRTIO_BALLOON_F_REPORTING))
+        return TEST_SKIP;
+
+    cfg->queue_select = 3;
+    __sync_synchronize();
+    if (cfg->queue_size == 0)
+        return TEST_SKIP;
+
+    struct vring rq;
+    vring_alloc(&rq, 16);
+    vring_attach(dev, &rq, 3);
+
+    cfg->device_status |= VIRTIO_STATUS_DRIVER_OK;
+    __sync_synchronize();
+
+    void *page = rig_alloc_pages(1);
+
+    /* Report claiming 1 GiB */
+    vv_desc(&rq, 0, page, 1u << 30, 0, 0);
+    vring_raw_set_avail(&rq, 0, 0);
+    vring_raw_set_avail_idx(&rq, 1);
+
+    return vv_kick_and_wait(dev, &rq, 3, VV_TIMEOUT_MS);
+}
+
+REGISTER_TEST_REQUIRES(L0025, VIRTIO_PCI_DEVICE_BALLOON, test_balloon_report_huge,
+              "Page report with huge length beyond guest memory",
+              VIRTIO_SPEC_V1_2, "5.5.6.4",
+              (1ULL << VIRTIO_BALLOON_F_REPORTING), 0);

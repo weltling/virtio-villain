@@ -1,0 +1,52 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * R0029: virtio_mem PLUG and UNPLUG same block in one batch.
+ *
+ * Spec 5.15.6: Submit a PLUG and then an UNPLUG for the same
+ * block address in the same avail ring batch. The device must
+ * handle concurrent conflicting operations gracefully.
+ */
+#include "virtio/virtio_test.h"
+
+static test_result_t test_mem_plug_unplug_batch(struct virtio_dev *dev,
+                                                struct vring *vr)
+{
+    struct virtio_mem_req *req1 = rig_alloc_pages(1);
+    struct virtio_mem_resp *resp1 = rig_alloc_pages(1);
+    struct virtio_mem_req *req2 = rig_alloc_pages(1);
+    struct virtio_mem_resp *resp2 = rig_alloc_pages(1);
+    memset(resp1, 0xFF, sizeof(*resp1));
+    memset(resp2, 0xFF, sizeof(*resp2));
+
+    volatile uint8_t *cfg = (volatile uint8_t *)dev->device_cfg;
+    uint64_t region_addr = *(volatile uint64_t *)(cfg + 16);
+
+    /* Request 1: PLUG */
+    req1->type = VIRTIO_MEM_REQ_PLUG;
+    req1->addr = region_addr;
+    req1->nb_blocks = 1;
+
+    /* Request 2: UNPLUG same address */
+    req2->type = VIRTIO_MEM_REQ_UNPLUG;
+    req2->addr = region_addr;
+    req2->nb_blocks = 1;
+
+    /* Chain 1: desc 0 -> desc 1 */
+    vv_desc(vr, 0, req1, sizeof(*req1), VRING_DESC_F_NEXT, 1);
+    vv_desc(vr, 1, resp1, sizeof(*resp1), VRING_DESC_F_WRITE, 0);
+
+    /* Chain 2: desc 2 -> desc 3 */
+    vv_desc(vr, 2, req2, sizeof(*req2), VRING_DESC_F_NEXT, 3);
+    vv_desc(vr, 3, resp2, sizeof(*resp2), VRING_DESC_F_WRITE, 0);
+
+    /* Publish both at once */
+    vring_raw_set_avail(vr, 0, 0);
+    vring_raw_set_avail(vr, 1, 2);
+    vring_raw_set_avail_idx(vr, 2);
+
+    return vv_kick_and_wait(dev, vr, 0, VV_TIMEOUT_MS);
+}
+
+REGISTER_TEST(R0029, VIRTIO_PCI_DEVICE_MEM, test_mem_plug_unplug_batch,
+              "PLUG and UNPLUG same block in one batch",
+              VIRTIO_SPEC_V1_2, "5.15.6");

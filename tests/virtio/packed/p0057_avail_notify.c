@@ -1,0 +1,44 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * P0057: driver kick is required when device requests notify.
+ *
+ * v1.4 2.8.13: with driver suppression DISABLE the driver must
+ * notify on every submission. Place a chain and kick; verify
+ * the device processes it.
+ */
+#include "virtio/virtio_test.h"
+
+static test_result_t test(struct virtio_dev *dev, struct vring_packed *vr)
+{
+    if (vr->device_event)
+        vr->device_event->flags = VRING_PACKED_EVENT_FLAG_DISABLE;
+    __sync_synchronize();
+
+    struct virtio_blk_outhdr *h = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *status = rig_alloc_pages(1);
+    h->type = VIRTIO_BLK_T_IN; h->ioprio = 0; h->sector = 0;
+    *status = 0xFF;
+
+    uint16_t head = vr->next_avail;
+    uint8_t wrap = vr->wrap_counter;
+    vring_packed_set_desc(vr, head, rig_virt_to_phys(h), sizeof(*h),
+                          head, VRING_PACKED_DESC_F_NEXT);
+    vring_packed_advance(vr);
+    uint16_t mid = vr->next_avail;
+    vring_packed_set_desc(vr, mid, rig_virt_to_phys(data), 512, head,
+                          VRING_PACKED_DESC_F_NEXT |
+                          VRING_PACKED_DESC_F_WRITE);
+    vring_packed_advance(vr);
+    uint16_t tail = vr->next_avail;
+    vring_packed_set_desc(vr, tail, rig_virt_to_phys(status), 1, head,
+                          VRING_PACKED_DESC_F_WRITE);
+    vring_packed_advance(vr);
+
+    return vv_kick_and_wait_packed(dev, vr, vr->queue, head, wrap,
+                                   VV_TIMEOUT_MS);
+}
+
+REGISTER_TEST_PACKED(P0057, VIRTIO_PCI_DEVICE_BLK, test,
+                     "Kick after disabling device suppression",
+                     VIRTIO_SPEC_V1_4, "2.8.13");

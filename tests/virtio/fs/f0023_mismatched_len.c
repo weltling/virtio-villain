@@ -1,0 +1,59 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * F0023: FUSE request with mismatched header len field.
+ *
+ * Spec 5.11.6: Submit a FUSE request where the in_header.len
+ * field claims a size larger than the actual descriptor length.
+ * The daemon must not read beyond the descriptor boundary.
+ */
+#include "virtio/virtio_test.h"
+#include "virtio/fuse.h"
+
+static test_result_t test_fs_mismatched_len(struct virtio_dev *dev,
+                                            struct vring *vr)
+{
+    /* Phase 1: FUSE_INIT */
+    uint8_t *page = rig_alloc_pages(1);
+
+    struct fuse_in_header *hdr = (struct fuse_in_header *)page;
+    struct fuse_init_in *init = (struct fuse_init_in *)(page + sizeof(*hdr));
+
+    hdr->len    = sizeof(*hdr) + sizeof(*init);
+    hdr->opcode = FUSE_INIT;
+    hdr->unique = 1;
+    init->major = 7;
+    init->minor = 31;
+    init->max_readahead = 4096;
+
+    uint64_t phys = rig_virt_to_phys(page);
+
+    vring_raw_set_desc(vr, 0, phys, hdr->len, VRING_DESC_F_NEXT, 1);
+    vring_raw_set_desc(vr, 1, phys + 256, 256, VRING_DESC_F_WRITE, 0);
+    VV_TRY(vv_submit_and_wait(dev, vr, 0));
+
+    /* Phase 2: LOOKUP with len claiming 4096 but desc only 64 bytes */
+    uint8_t *page2 = rig_alloc_pages(1);
+
+    struct fuse_in_header *lhdr = (struct fuse_in_header *)page2;
+    char *name = (char *)(page2 + sizeof(*lhdr));
+    memcpy(name, "x\0", 2);
+
+    lhdr->len    = 4096; /* claims much larger than reality */
+    lhdr->opcode = FUSE_LOOKUP;
+    lhdr->unique = 100;
+    lhdr->nodeid = 1;
+
+    uint64_t phys2 = rig_virt_to_phys(page2);
+
+    /* Descriptor is only 64 bytes but header claims 4096 */
+    vring_raw_set_desc(vr, 2, phys2, 64, VRING_DESC_F_NEXT, 3);
+    vring_raw_set_desc(vr, 3, phys2 + 256, 256, VRING_DESC_F_WRITE, 0);
+    vring_raw_set_avail(vr, 1, 2);
+    vring_raw_set_avail_idx(vr, 2);
+
+    return vv_kick_and_wait(dev, vr, 0, VV_TIMEOUT_MS);
+}
+
+REGISTER_TEST_Q(F0023, VIRTIO_PCI_DEVICE_FS, test_fs_mismatched_len,
+                "FUSE request with header len exceeding descriptor",
+                VIRTIO_SPEC_V1_2, "5.11.6", 1);

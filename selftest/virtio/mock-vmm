@@ -1,0 +1,63 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# Mock VMM for selftests that simulates a VM running Virtio tests.
+# Parses --cmdline to extract vv.test= and prints canned output.
+
+cmdline=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --cmdline) cmdline="$2"; shift 2 ;;
+        *) shift ;;
+    esac
+done
+
+test_name=$(echo "$cmdline" | grep -oP 'vv\.test=\K[^ ]+')
+
+case "$test_name" in
+    PASS)
+        echo "[vv] virt-villain"
+        echo "[PASS] PASS"
+        ;;
+    FAIL)
+        echo "[vv] virt-villain"
+        echo "[vv] something went wrong"
+        echo "[FAIL] FAIL"
+        ;;
+    HANG)
+        echo "[vv] virt-villain"
+        sleep 60
+        ;;
+    CRASH)
+        echo "[vv] virt-villain"
+        echo "[vv] about to crash"
+        kill -9 $$
+        ;;
+    SKIP)
+        echo "[vv] virt-villain"
+        echo "[SKIP] SKIP"
+        ;;
+    REJECT)
+        echo "[vv] virt-villain"
+        echo "[REJECT] REJECT"
+        ;;
+    WEDGED)
+        echo "[vv] virt-villain"
+        echo "[WEDGED] WEDGED"
+        ;;
+    XFAIL)
+        echo "[vv] virt-villain"
+        echo "[XFAIL] XFAIL"
+        ;;
+    XPASS)
+        echo "[vv] virt-villain"
+        echo "[XPASS] XPASS"
+        ;;
+    NOMARKER)
+        echo "[vv] virt-villain"
+        echo "[vv] no result tag at all"
+        ;;
+    *)
+        echo "[vv] virt-villain"
+        echo "[PASS] $test_name"
+        ;;
+esac

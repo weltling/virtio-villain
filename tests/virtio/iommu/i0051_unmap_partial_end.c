@@ -1,0 +1,56 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * I0051: UNMAP straddling the end of an existing mapping.
+ *
+ * MAP a range, then UNMAP a range whose virt_start lies inside
+ * the mapping and whose virt_end lies past its end. Symmetric
+ * counterpart to I0050. The device must not crash and the
+ * range table must remain consistent.
+ *
+ * Spec 5.13.5.7.
+ */
+#include "virtio/virtio_test.h"
+#include "virtio/virtio_iommu.h"
+
+static test_result_t test_iommu_unmap_partial_end(struct virtio_dev *dev,
+                                                  struct vring *vr)
+{
+    struct virtio_iommu_req_map   *m = rig_alloc_pages(1);
+    struct virtio_iommu_req_unmap *u = rig_alloc_pages(1);
+
+    m->head.type   = VIRTIO_IOMMU_T_MAP;
+    m->domain      = 0;
+    m->virt_start  = 0xB0000;
+    m->virt_end    = 0xB1FFF;
+    m->phys_start  = 0x80000;
+    m->flags       = VIRTIO_IOMMU_MAP_F_READ;
+    m->tail.status = 0xFF;
+
+    u->head.type   = VIRTIO_IOMMU_T_UNMAP;
+    u->domain      = 0;
+    u->virt_start  = 0xB1000;            /* inside mapping */
+    u->virt_end    = 0xB2FFF;            /* past mapping end */
+    u->tail.status = 0xFF;
+
+    uint64_t m_phys = rig_virt_to_phys(m);
+    uint64_t u_phys = rig_virt_to_phys(u);
+    size_t   m_in   = (size_t)((uint8_t *)&m->tail - (uint8_t *)m);
+    size_t   u_in   = (size_t)((uint8_t *)&u->tail - (uint8_t *)u);
+
+    vring_raw_set_desc(vr, 0, m_phys, m_in, VRING_DESC_F_NEXT, 1);
+    vring_raw_set_desc(vr, 1, m_phys + m_in, sizeof(m->tail),
+                       VRING_DESC_F_WRITE, 0);
+    vring_raw_set_desc(vr, 2, u_phys, u_in, VRING_DESC_F_NEXT, 3);
+    vring_raw_set_desc(vr, 3, u_phys + u_in, sizeof(u->tail),
+                       VRING_DESC_F_WRITE, 0);
+
+    vring_raw_set_avail(vr, 0, 0);
+    vring_raw_set_avail(vr, 1, 2);
+    vring_raw_set_avail_idx(vr, 2);
+
+    return vv_kick_and_wait_n(dev, vr, 0, 2, VV_TIMEOUT_MS);
+}
+
+REGISTER_TEST(I0051, VIRTIO_PCI_DEVICE_IOMMU, test_iommu_unmap_partial_end,
+              "Unmap straddling the end of a mapping",
+              VIRTIO_SPEC_V1_2, "5.13.5.7");

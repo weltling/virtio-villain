@@ -1,0 +1,41 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * A0014: Admin LIST_USE with maximum group size (spec 2.13)
+ *
+ * Submit LIST_USE with group_type set to maximum valid value
+ * and a large response buffer. Tests device handling of
+ * boundary group identifiers.
+ */
+#include "virtio/virtio_test.h"
+
+static test_result_t test_admin_list_use_max_group(struct virtio_dev *dev)
+{
+    struct vring avr;
+    vring_alloc(&avr, 16);
+    vring_attach(dev, &avr, 0);
+
+    struct virtio_admin_cmd_hdr *cmd = rig_alloc_pages(1);
+    uint8_t *data = rig_alloc_pages(1);
+    uint8_t *result = rig_alloc_pages(1);
+
+    cmd->opcode = VIRTIO_ADMIN_CMD_LIST_USE;
+    cmd->group_type = 0x7FFF; /* high valid-ish value */
+    cmd->group_member_id = 0;
+
+    /* Data buffer: list of opcodes to "use" */
+
+    memset(result, 0xFF, 64);
+
+    vv_desc(&avr, 0, cmd, sizeof(*cmd), VRING_DESC_F_NEXT, 1);
+    vv_desc(&avr, 1, data, 64, VRING_DESC_F_NEXT, 2);
+    vv_desc(&avr, 2, result, 64, VRING_DESC_F_WRITE, 0);
+
+    vring_raw_set_avail(&avr, 0, 0);
+    vring_raw_set_avail_idx(&avr, 1);
+
+    return vv_kick_and_wait(dev, &avr, 0, VV_TIMEOUT_MS);
+}
+
+REGISTER_TEST_DEV(A0014, VIRTIO_PCI_DEVICE_BLK, test_admin_list_use_max_group,
+                  "Admin LIST_USE with maximum group_type value",
+                  VIRTIO_SPEC_V1_3, "2.13");

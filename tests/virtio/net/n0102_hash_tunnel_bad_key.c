@@ -1,0 +1,45 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * N0102: net_hash_tunnel_bad_key_len
+ *
+ * Send hash config with hash_key_length set to 0. The device
+ * should reject or handle gracefully per spec v1.3 5.1.6.5.4.
+ */
+#include "virtio/virtio_test.h"
+
+static test_result_t test_net_hash_bad_key(struct virtio_dev *dev,
+                                           struct vring *vr)
+{
+    if (!virtio_pci_feature_offered(dev, VIRTIO_NET_F_CTRL_VQ) ||
+        !virtio_pci_feature_offered(dev, VIRTIO_NET_F_HASH_REPORT))
+        return TEST_SKIP;
+
+    struct virtio_net_ctrl_hdr *ctrl = rig_alloc_pages(1);
+    struct virtio_net_hash_config_short *hcfg =
+        (struct virtio_net_hash_config_short *)((uint8_t *)ctrl + sizeof(*ctrl));
+    uint8_t *status = rig_alloc_pages(1);
+
+    ctrl->class = VIRTIO_NET_CTRL_MQ;
+    ctrl->command = VIRTIO_NET_CTRL_MQ_HASH_CONFIG;
+    hcfg->hash_types = 0x01;
+    hcfg->indirection_table_mask = 0x0F;
+    hcfg->unclassified_queue = 0;
+    hcfg->hash_key_length = 0;  /* Invalid: zero length key */
+    *status = 0xFF;
+
+    uint64_t ctrl_phys = rig_virt_to_phys(ctrl);
+
+    vring_raw_set_desc(vr, 0, ctrl_phys, sizeof(*ctrl),
+                       VRING_DESC_F_NEXT, 1);
+    vring_raw_set_desc(vr, 1, ctrl_phys + sizeof(*ctrl), sizeof(*hcfg),
+                       VRING_DESC_F_NEXT, 2);
+    vv_desc(vr, 2, status, 1, VRING_DESC_F_WRITE, 0);
+
+    return vv_submit_and_wait(dev, vr, 0);
+}
+
+REGISTER_TEST_Q_REQUIRES(N0102, VIRTIO_PCI_DEVICE_NET, test_net_hash_bad_key,
+                "Hash config with zero length hash key",
+                VIRTIO_SPEC_V1_3, "5.1.6.5.4", VV_QUEUE_LAST,
+                (1ULL << VIRTIO_NET_F_CTRL_VQ) |
+                (1ULL << VIRTIO_NET_F_HASH_REPORT), 0);

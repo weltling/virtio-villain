@@ -1,0 +1,32 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * R0027: virtio_mem STATE query with nb_blocks at maximum.
+ *
+ * Spec 5.15.6: Submit a STATE request with nb_blocks set to
+ * 0xFFFF. The device must clamp or reject the oversized range
+ * without integer overflow.
+ */
+#include "virtio/virtio_test.h"
+
+static test_result_t test_mem_state_max_blocks(struct virtio_dev *dev,
+                                               struct vring *vr)
+{
+    struct virtio_mem_req *req = rig_alloc_pages(1);
+    struct virtio_mem_resp *resp = rig_alloc_pages(1);
+    memset(resp, 0xFF, sizeof(*resp));
+
+    volatile uint8_t *cfg = (volatile uint8_t *)dev->device_cfg;
+    uint64_t region_addr = *(volatile uint64_t *)(cfg + 16);
+
+    req->type = VIRTIO_MEM_REQ_STATE;
+    req->addr = region_addr;
+    req->nb_blocks = 0xFFFF;
+
+    vv_desc(vr, 0, req, sizeof(*req), VRING_DESC_F_NEXT, 1);
+    vv_desc(vr, 1, resp, sizeof(*resp), VRING_DESC_F_WRITE, 0);
+    return vv_submit_and_wait(dev, vr, 0);
+}
+
+REGISTER_TEST(R0027, VIRTIO_PCI_DEVICE_MEM, test_mem_state_max_blocks,
+              "STATE query with maximum nb_blocks value",
+              VIRTIO_SPEC_V1_2, "5.15.6");

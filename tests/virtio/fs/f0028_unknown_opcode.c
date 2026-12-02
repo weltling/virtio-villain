@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * F0028: FUSE unknown opcode after INIT.
+ *
+ * Spec 5.11.6: After establishing the FUSE session, submit a request
+ * with opcode=0xFFFF which is not a valid FUSE operation. The daemon
+ * must return ENOSYS or similar without crashing.
+ */
+#include "virtio/virtio_test.h"
+#include "virtio/fuse.h"
+
+static test_result_t test_fs_unknown_opcode(struct virtio_dev *dev,
+                                            struct vring *vr)
+{
+    /* Phase 1: FUSE_INIT */
+    uint8_t *page = rig_alloc_pages(1);
+
+    struct fuse_in_header *hdr = (struct fuse_in_header *)page;
+    struct fuse_init_in *init = (struct fuse_init_in *)(page + sizeof(*hdr));
+
+    hdr->len    = sizeof(*hdr) + sizeof(*init);
+    hdr->opcode = FUSE_INIT;
+    hdr->unique = 1;
+    init->major = 7;
+    init->minor = 31;
+    init->max_readahead = 4096;
+
+    uint64_t phys = rig_virt_to_phys(page);
+
+    vring_raw_set_desc(vr, 0, phys, hdr->len, VRING_DESC_F_NEXT, 1);
+    vring_raw_set_desc(vr, 1, phys + 256, 256, VRING_DESC_F_WRITE, 0);
+    VV_TRY(vv_submit_and_wait(dev, vr, 0));
+
+    /* Phase 2: Unknown opcode 0xFFFF */
+    uint8_t *page2 = rig_alloc_pages(1);
+
+    struct fuse_in_header *uhdr = (struct fuse_in_header *)page2;
+    uhdr->len    = sizeof(*uhdr);
+    uhdr->opcode = 0xFFFF;
+    uhdr->unique = 200;
+    uhdr->nodeid = 1;
+
+    uint64_t phys2 = rig_virt_to_phys(page2);
+
+    vring_raw_set_desc(vr, 2, phys2, uhdr->len, VRING_DESC_F_NEXT, 3);
+    vring_raw_set_desc(vr, 3, phys2 + 256, 256, VRING_DESC_F_WRITE, 0);
+    vring_raw_set_avail(vr, 1, 2);
+    vring_raw_set_avail_idx(vr, 2);
+
+    return vv_kick_and_wait(dev, vr, 0, VV_TIMEOUT_MS);
+}
+
+REGISTER_TEST_Q(F0028, VIRTIO_PCI_DEVICE_FS, test_fs_unknown_opcode,
+                "FUSE request with unknown opcode 0xFFFF",
+                VIRTIO_SPEC_V1_2, "5.11.6", 1);

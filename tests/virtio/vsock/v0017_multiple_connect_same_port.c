@@ -1,0 +1,49 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * V0017: vsock_multiple_connect_same_port
+ *
+ * Send multiple CONNECT requests to the same dst_port from different
+ * src_ports simultaneously. Tests whether the device handles concurrent
+ * connection attempts without confusion or state corruption.
+ */
+#include "virtio/virtio_test.h"
+
+static test_result_t test_vsock_multi_connect(struct virtio_dev *dev,
+                                              struct vring *vr)
+{
+    struct virtio_vsock_hdr *pkt0 = rig_alloc_pages(1);
+    struct virtio_vsock_hdr *pkt1 = rig_alloc_pages(1);
+    struct virtio_vsock_hdr *pkt2 = rig_alloc_pages(1);
+
+    /* Three CONNECTs to same dst_port from different src_ports */
+    for (int i = 0; i < 3; i++) {
+        struct virtio_vsock_hdr *p = (i == 0) ? pkt0 :
+                                     (i == 1) ? pkt1 : pkt2;
+        p->src_cid = 3;
+        p->dst_cid = 2;
+        p->src_port = 1000 + i;
+        p->dst_port = 5678; /* same destination */
+        p->len = 0;
+        p->type = VIRTIO_VSOCK_TYPE_STREAM;
+        p->op = VIRTIO_VSOCK_OP_REQUEST;
+        p->flags = 0;
+        p->buf_alloc = 4096;
+        p->fwd_cnt = 0;
+    }
+
+    vv_desc(vr, 0, pkt0, sizeof(*pkt0), 0, 0);
+    vv_desc(vr, 1, pkt1, sizeof(*pkt1), 0, 0);
+    vv_desc(vr, 2, pkt2, sizeof(*pkt2), 0, 0);
+
+    /* Submit all three */
+    vring_raw_set_avail(vr, 0, 0);
+    vring_raw_set_avail(vr, 1, 1);
+    vring_raw_set_avail(vr, 2, 2);
+    vring_raw_set_avail_idx(vr, 3);
+
+    return vv_kick_and_wait_n(dev, vr, 0, 3, VV_TIMEOUT_MS);
+}
+
+REGISTER_TEST(V0017, VIRTIO_PCI_DEVICE_VSOCK, test_vsock_multi_connect,
+              "Multiple CONNECTs to same port from different sources",
+              VIRTIO_SPEC_V1_2, "5.10.6");

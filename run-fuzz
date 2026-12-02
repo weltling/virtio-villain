@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Run the virtio-villain fuzz mode through rig."""
-
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "lib/python"))
-from villain import bootstrap  # noqa: E402
+from rig.suite import main  # noqa: E402
 
-sys.exit(bootstrap.execute("fuzz", sys.argv[1:]))
+if __name__ == "__main__":
+    sys.exit(main("fuzz", sys.argv[1:]))

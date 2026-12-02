@@ -1,30 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Build optional Linux images with the bundled virtio guest profile."""
-
 from pathlib import Path
 import sys
 
-ROOT = Path(__file__).resolve().parent
-CONFIG_DIR = ROOT / "kernel"
-CACHE_DIR = ROOT / "target/guest-kernel"
-BUILD_USER = "virtio-villain"
-
-
-def arguments(argv):
-    """Apply bundled profile defaults before options from the command line."""
-    defaults = ["--profile-dir", str(CONFIG_DIR), "--build-user", BUILD_USER]
-    if not any(arg == "--cache-dir" or arg.startswith("--cache-dir=") for arg in argv):
-        defaults += ["--cache-dir", str(CACHE_DIR)]
-    return [*defaults, *argv]
-
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib/python"))
+from rig.suite import main  # noqa: E402
 
 if __name__ == "__main__":
-    sys.path.insert(0, str(ROOT / "lib/python"))
-    from villain import bootstrap
-    try:
-        bootstrap.load()
-    except (ImportError, RuntimeError) as error:
-        sys.exit(f"error: {error}")
-    from rig import kernel
-    kernel.main(arguments(sys.argv[1:]))
+    sys.exit(main("kernel", sys.argv[1:]))

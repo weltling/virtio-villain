@@ -1,0 +1,77 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * F0029: FUSE concurrent requests on requestq.
+ *
+ * Spec 5.11.6: After FUSE_INIT, submit two LOOKUP requests in
+ * the same avail ring batch. The daemon must handle concurrent
+ * in flight requests without confusion or crash.
+ */
+#include "virtio/virtio_test.h"
+#include "virtio/fuse.h"
+
+static test_result_t test_fs_concurrent_requests(struct virtio_dev *dev,
+                                                 struct vring *vr)
+{
+    /* Phase 1: FUSE_INIT */
+    uint8_t *page = rig_alloc_pages(1);
+
+    struct fuse_in_header *hdr = (struct fuse_in_header *)page;
+    struct fuse_init_in *init = (struct fuse_init_in *)(page + sizeof(*hdr));
+
+    hdr->len    = sizeof(*hdr) + sizeof(*init);
+    hdr->opcode = FUSE_INIT;
+    hdr->unique = 1;
+    init->major = 7;
+    init->minor = 31;
+    init->max_readahead = 4096;
+
+    uint64_t phys = rig_virt_to_phys(page);
+
+    vring_raw_set_desc(vr, 0, phys, hdr->len, VRING_DESC_F_NEXT, 1);
+    vring_raw_set_desc(vr, 1, phys + 256, 256, VRING_DESC_F_WRITE, 0);
+    VV_TRY(vv_submit_and_wait(dev, vr, 0));
+
+    /* Phase 2: Two LOOKUPs submitted in one batch */
+    uint8_t *p2 = rig_alloc_pages(1);
+    uint8_t *p3 = rig_alloc_pages(1);
+
+    /* Request A */
+    struct fuse_in_header *hdrA = (struct fuse_in_header *)p2;
+    char *nameA = (char *)(p2 + sizeof(*hdrA));
+    memcpy(nameA, "aaa\0", 4);
+    hdrA->len    = sizeof(*hdrA) + 4;
+    hdrA->opcode = FUSE_LOOKUP;
+    hdrA->unique = 100;
+    hdrA->nodeid = 1;
+
+    /* Request B */
+    struct fuse_in_header *hdrB = (struct fuse_in_header *)p3;
+    char *nameB = (char *)(p3 + sizeof(*hdrB));
+    memcpy(nameB, "bbb\0", 4);
+    hdrB->len    = sizeof(*hdrB) + 4;
+    hdrB->opcode = FUSE_LOOKUP;
+    hdrB->unique = 101;
+    hdrB->nodeid = 1;
+
+    uint64_t pA = rig_virt_to_phys(p2);
+    uint64_t pB = rig_virt_to_phys(p3);
+
+    /* Chain A: desc 2 -> desc 3 */
+    vring_raw_set_desc(vr, 2, pA, hdrA->len, VRING_DESC_F_NEXT, 3);
+    vring_raw_set_desc(vr, 3, pA + 256, 256, VRING_DESC_F_WRITE, 0);
+
+    /* Chain B: desc 4 -> desc 5 */
+    vring_raw_set_desc(vr, 4, pB, hdrB->len, VRING_DESC_F_NEXT, 5);
+    vring_raw_set_desc(vr, 5, pB + 256, 256, VRING_DESC_F_WRITE, 0);
+
+    /* Publish both at once */
+    vring_raw_set_avail(vr, 1, 2);
+    vring_raw_set_avail(vr, 2, 4);
+    vring_raw_set_avail_idx(vr, 3);
+
+    return vv_kick_and_wait(dev, vr, 0, VV_TIMEOUT_MS);
+}
+
+REGISTER_TEST_Q(F0029, VIRTIO_PCI_DEVICE_FS, test_fs_concurrent_requests,
+                "Two FUSE LOOKUPs submitted concurrently",
+                VIRTIO_SPEC_V1_2, "5.11.6", 1);

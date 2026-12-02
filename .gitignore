@@ -3,6 +3,8 @@ target/
 selftest/test_lib
 selftest/test_irq
 selftest/cloud-hypervisor
+selftest/virtio/test_lib
+selftest/virtio/cloud-hypervisor
 
 # editor
 *.swp
