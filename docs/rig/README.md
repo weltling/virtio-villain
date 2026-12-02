@@ -1,84 +1,49 @@
 # Rig
 
-Rig is a shared library for virtualization test appliances. Test repositories
-such as Virtio Villain and the MSHV suite import it to build appliances, boot
-them under a VMM, supervise each boot and report results. Device, kernel and
-boot policy stay in the consuming repository.
-
-Every suite that uses Rig follows the same repository layout. Rig carries
-no files of any suite.
+Rig is the shared library for virtualization test appliances in this repository. Suites use it to build appliances, boot them under a VMM, supervise each boot and report results. Device, kernel and boot policy stay in the suite components.
 
 ## Suite layout
 
 | Path | Contents |
 | --- | --- |
-| `suite.toml` | The pinned Rig revision and the suite module |
-| `run`, `run-MODE` | Entry points, one per mode |
-| `Makefile` | `deps`, `clean`, `clean-deps`, `help` and the suite build goals |
+| `run`, `run-fuzz`, `run-perf`, `build-kernel` | Entry points with the suite name first |
+| `Makefile` | Shared settings and component build goals |
 | `include/NAME` | C headers of the suite |
-| `lib` | C library sources of the suite |
+| `lib/NAME` | C library sources of the suite |
 | `lib/python/NAME` | Python package of the suite |
-| `lib/python/NAME/bootstrap.py` | Resolves, provisions and verifies Rig without importing it |
-| `lib/python/NAME/__main__.py` | `deps`, `path`, `clean` and `clean-deps` commands |
-| `bin` | C programs installed into the appliance |
-| `tests` | Test sources and sidecars |
-| `kernel` | Suite kernel profile and the Rig chunks it selects in `manifest.json` |
-| `selftest` | Host tests of the suite |
-| `target` | Build output, ignored by Git |
-| `.deps/rig/REVISION` | Managed Rig checkouts, ignored by Git |
+| `lib/python/NAME/suite.py` | Functions for supported entry point modes |
+| `bin/NAME` | C programs installed into the appliance |
+| `tests/NAME` | Test sources and sidecars |
+| `kernel/NAME` | Suite kernel profile and the Rig chunks it selects in `manifest.json` |
+| `selftest/NAME` | Host tests of the suite |
+| `target/NAME` | Build output, ignored by Git |
 
-C code compiles with `-I include -I RIG/include`. The Python path is
-`RIG/lib/python` followed by the suite `lib/python`.
-`rig.suite.conformance(root)` lists every departure from this layout. Each
-suite runs it in its host tests.
+C code compiles with `-I include`. The Python path is `lib/python`.
 
-```toml
-schema_version = 1
+Entry points call `rig.suite.main(mode, argv)`. Rig discovers packages immediately under `lib/python` that contain `suite.py`. Each package defines `TAG` and `PROTOCOL_PREFIX`. Its suite module supplies `run`, `fuzz`, `perf` or `kernel` functions with the signature `mode(context, argv)`. Only suites implementing the requested mode appear in entry point help.
 
-[core]
-name = "rig"
-repository = "https://github.com/weltling/rig.git"
-revision = "<full commit ID>"
-
-[suite]
-id = "example-suite"
-module = "example.suite"
-modes = ["run", "fuzz"]
-```
-
-The suite bootstrap calls `rig.suite.main(root, mode, argv)`. Rig validates
-`suite.toml` and the mode and calls the function of the suite module named
-after the mode with a `rig.suite.Context` and the command line. It stops
-when the Rig in use is not the pinned revision and reports a Rig selected
-with `RIG_DIR` instead. A build in `target` that recorded another Rig
-revision is reported as a warning.
-
-The suite bootstrap fetches only the declared revision, only through
-`make deps`, and publishes the checkout after verifying its commit and
-tracked files. `RIG_DIR` selects a developer checkout that is never
-modified. `./run` never fetches or builds, and help and cleanup work
-without Rig.
+The context provides `root`, `name`, `mode` and `target`. Output defaults to `target/NAME` beneath the repository root. `TARGET` overrides the output root. Entry points do not change the working directory.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
 | `include/rig` | Public C headers: result types, diagnostics, test registration, command line options and the guest library |
-| `lib` | Shared appliance C sources: PID 1 startup, the test registry runner and the optional guest library |
+| `lib/rig` | Shared appliance C sources: PID 1 startup, the test registry runner and the optional guest library |
 | `lib/python/rig` | Python library |
-| `kernel` | Base kernel profile and the optional chunks in `kernel/fragments` |
-| `docs` | Detailed documentation |
-| `Makefile` | Appliance link rule, host tests and lint |
-| `selftest` | Host tests |
+| `kernel/rig` | Base kernel profile and optional chunks in `kernel/rig/fragments` |
+| `docs/rig` | Detailed documentation |
+| `Makefile` | Guest compilation, linking, archive rules, host tests and lint |
+| `selftest/rig` | Host tests |
 
 ## Host library
 
-The suite bootstrap puts Rig on the import path.
-`rig.LIBRARY` is the absolute `lib/python` directory of the imported checkout.
+The root entry points put `lib/python` first on the import path. `rig.LIBRARY` is its absolute path.
 
 | Module | Interface |
 | --- | --- |
-| `rig.suite` | Suite contract, layout conformance and mode dispatch |
+| `rig.suite` | Suite discovery and mode dispatch |
+| `rig.clean` | Protected cleanup of generated repository paths |
 | `rig.appliance` | Launch policy, catalogs, result protocol, supervised execution and reporting |
 | `rig.build` | Build descriptions, appliance compilation and recorded kernel results |
 | `rig.kernel` | Linux kernel builds from releases, archives, local trees or Git |
@@ -87,20 +52,26 @@ The suite bootstrap puts Rig on the import path.
 | `rig.boot` | UEFI boot disks, GRUB kernel loading and firmware acquisition |
 | `rig.formats` | Checks for bzImage, newc initramfs, UEFI firmware and PE images |
 | `rig.process` | Supervised process launch, separate stream capture, deadline watching and termination |
+| `rig.supervision` | Guest verdict streams, batch deadlines, terminal control and concurrent host actions |
 | `rig.console` | Console following, terminal handling and stream merging |
 | `rig.control` | ch-remote, QMP and OpenVMM console commands for running VMs |
 | `rig.execution` | Bounded parallel work submission |
+| `rig.campaign` | Fuzz campaign accounting, input evidence storage and worker slot ownership |
 | `rig.session` | Test ordering, batching, retries and live result reporting for a run |
 | `rig.sidecar` | Discovery, loading and supervision of host actions beside a guest test |
 | `rig.reporting` | Result rows, progress, summaries and failure lists |
 | `rig.results` | Console verdict parsing, retry folding and JSON and JUnit reports |
-| `rig.revision` | Rig commit identity, build records and run time revision checks |
-| `rig.release` | Release tarballs of a committed suite with the pinned Rig embedded |
 | `rig.cache` | Probe results shared between runner processes through shared memory |
 | `rig.artifacts` | SHA256 digests, verified atomic downloads and cached GitHub release assets |
+| `rig.packages` | Verified package caches, locked extraction and prepared file manifests |
+| `rig.coverage` | LLVM tool discovery, coverage collection, counter reduction and corpus selection |
+| `rig.elf` | ELF section lookup and bounded section patching |
+| `rig.metrics` | Host process and thread accounting, sample statistics and measurement comparison |
+| `rig.metadata` | Host metadata, executable versions and file hashes |
+| `rig.sockets` | Socket listeners, datagram workers and port allocation |
 | `rig.diagnostics` | VMM fault classification and security triage of VMM output |
 | `rig.host` | Explicitly requested host tuning for sanitizer instrumented VMMs |
-| `rig.images` | Raw, qcow2, fixed VHD and VHDX image creation |
+| `rig.images` | Disk image creation, logical capacity and raw disk acknowledgement writes |
 | `rig.cli` | Help formatting, memory sizes, test ID matching and glob selection |
 
 Importing a module does not launch a VM, build anything or change the host.
@@ -162,21 +133,15 @@ prepare generated inputs and build a kernel. `rig.build.main(spec)` performs
 the requested actions given on its command line. Pass all goals of one Make
 invocation to a single call so they share one build. Command line variables
 named in `RIG_BUILD_OVERRIDES` override the build defaults. Appliance
-sources are linked with the guest harness in `lib`, and `include` is on
+sources are linked with the guest harness in `lib/rig`, and `include` is on
 the include path.
+
+Guests with their own entry point can use the `rig_guest` Make macro with the output binary, object directory, source list and preprocessor flags. `rig_archive` takes the archive goal, input binary and output archive.
 
 `BuildContext.build_kernel` runs `rig.kernel` and records the produced image
 in `kernel-result.json` under the output root. Runs use this record unless
 `--kernel` overrides it. Nothing is built or downloaded implicitly when tests
 run.
-
-An appliance build also writes `rig-revision.json` next to `init`. It holds
-the commit of the Rig checkout, whether tracked files differ from it and the
-checkout path. Before a launch Rig compares it with the Rig in use and stops
-with an infrastructure failure when the commits differ. Suites that build
-their guest without `rig.build` call `python3 -m rig.revision record DIR`
-from their build. `rig.suite` checks the record in `target` before every
-mode.
 
 ### Booting
 
@@ -199,10 +164,14 @@ therefore uses `rig.appliance.smbios_identity` with the
 firmware and `rig.boot.openvmm_firmware` prepares the pinned public OpenVMM
 firmware.
 
+`rig.boot.build_image` builds the same disk format in a caller owned directory when the command line varies per boot. Its optional `log` stream captures image tool output. The caller owns cleanup of the output directory.
+
+Hyper-V loader files, GRUB chainload policy and pinned ESP package preparation are provided by `hyperv.boot` and `hyperv.esp`. These platform policies use Rig boot and package mechanisms without depending on a test suite.
+
 ### Kernel builds
 
 ```sh
-PYTHONPATH=/path/to/rig/lib/python python3 -m rig.kernel --help
+PYTHONPATH=lib/python python3 -m rig.kernel --help
 ```
 
 The builder layers the Rig base profile, the chunks a suite selects and the
@@ -211,7 +180,7 @@ but nothing may change a base option. `--config` replaces the profile and
 `--extra-config` adds fragments last. Requested values are checked strictly.
 A base config may be adapted by Kconfig, and each adjustment is reported.
 `--cache-dir` and `--build-user` are required. See
-[kernel builds](docs/kernel.md) for sources, profiles, offline use and
+[kernel builds](kernel.md) for sources, profiles, offline use and
 outputs.
 
 ## Guest harness
@@ -278,10 +247,16 @@ includes the headers it needs and compiles the listed sources itself.
 | Header | Source | Provides |
 | --- | --- | --- |
 | `rig/util.h` | | Locked page allocation, physical addresses, RAM ranges, `rig_log` and `rig_die` |
-| `rig/mmio.h` | | MMIO accessors that keep the access width |
-| `rig/pci.h` | `lib/pci.c` | PCI config space, capabilities and BAR mapping through sysfs |
+| `rig/guest.h` | `lib/rig/guest.c` | PID 1 checks, filesystem mounts and shutdown |
+| `rig/catalog.h` | | Registry entries and plain or terminal formatted catalogs |
+| `rig/mmio.h` | | MMIO accessors and physical memory mapping |
+| `rig/pci.h` | `lib/rig/pci.c` | PCI discovery, rescan, bounded capability iteration, checked config I/O, BAR mapping and MSI-X table and PBA access |
+| `rig/platform.h` | `lib/rig/platform.c` | Platform memory resources and device tree compatibility, address cells and bus address translation |
+| `rig/io.h` | `lib/rig/io.c` | Checked ioctls, descriptor closure and descriptor flag validation |
+| `rig/perf.h` | `lib/rig/perf.c` | Request accounting and performance state |
+| `rig/clock.h` | `lib/rig/clock.c` | Elapsed time, timestamp counters, counter calibration and latency sampling |
 | `rig/vfio.h` | | The VFIO userspace ABI subset the library uses |
-| `rig/irq.h` | `lib/irq.c` | MSI-X observation through VFIO without an IOMMU |
+| `rig/irq.h` | `lib/rig/irq.c` | MSI-X observation through VFIO without an IOMMU |
 
 Compile these sources and every source that includes `rig/util.h` with
 `-DRIG_TAG='"tag"'`. Log lines and diagnostics carry that tag.
@@ -317,8 +292,7 @@ marker, then terminates the launcher.
 Exit codes are 0 for a pass, 1 for an assertion or cleanup failure and 2 for
 infrastructure failures, including timeouts and runs that executed nothing.
 The diagnostics directory contains `results.json`, console logs, control
-logs and a workspace for each execution. `results.json` records the Rig
-revision under `rig`.
+logs and a workspace for each execution.
 
 ## External control
 
@@ -344,6 +318,6 @@ recover a hung host. Killing the test process is not external recovery.
 ## Host tests
 
 ```sh
-make selftest
-make lint
+make selftest-rig
+make lint-rig
 ```

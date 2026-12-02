@@ -8,6 +8,6 @@ A test is skipped when the required device or host control is unavailable. A ski
 
 ## How these tests differ from VMM integration tests
 
-VMM integration tests usually check that a guest operating system continues to work after a host action. Virtio Villain accesses the device directly instead of relying on the normal guest driver. It checks whether the device follows the virtio specification, including behavior that a driver might tolerate or work around.
+VMM integration tests usually check that a guest operating system continues to work after a host action. The Virtio suite accesses the device directly instead of relying on the normal guest driver. It checks whether the device follows the virtio specification, including behavior that a driver might tolerate or work around.
 
 This lets a test check that a newly added device starts in a clean state, that removing a device does not disturb another device or that saving and restoring state preserves the expected device behavior.

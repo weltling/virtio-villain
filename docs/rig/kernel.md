@@ -11,7 +11,7 @@ and documents what the suite kernel contains. The builder can also run
 directly with Rig on the Python path.
 
 ```sh
-PYTHONPATH=/path/to/rig/lib/python python3 -m rig.kernel --help
+PYTHONPATH=lib/python python3 -m rig.kernel --help
 ```
 
 The examples below write `rig-kernel` for
@@ -37,11 +37,11 @@ default.
 Without `--config` the builder composes the kernel configuration from
 profile layers. Later values override earlier ones.
 
-1. The Rig base profile in [kernel](../kernel). It holds what the
+1. The Rig base profile in [kernel](../../kernel/rig). It holds what the
    appliance harness needs to boot from an initramfs, mount proc, sysfs
    and devtmpfs, read SMBIOS through DMI and write to a serial console.
 2. Rig chunks that the suite selects. Each chunk in
-   [kernel/fragments](../kernel/fragments) is a reusable set of generic
+   [kernel/fragments](../../kernel/rig/fragments) is a reusable set of generic
    options such as `pci`, `vfio` or `hyperv`. `platform` supplies architecture and console support. `userspace` enables process, timer, memory and networking facilities. `memory` enables physical memory access and page inspection. `efi` supplies EFI kernel boot support.
 3. The suite profile given with `--profile-dir`.
 4. Fragments given with `--extra-config`, in order.

@@ -13,28 +13,28 @@ directly without a guest filesystem or kernel device driver.
 ## Usage
 
 ```bash
-./run-perf -m ./cloud-hypervisor --device blk
-./run-perf -m ./qemu-system-x86_64 --device blk
+./run-perf virtio -m ./cloud-hypervisor --device blk
+./run-perf virtio -m ./qemu-system-x86_64 --device blk
 ```
 
 `--device` selects the virtio device under measurement. Supported workloads
 are `blk`, `rng`, `net`, and `vsock`. OpenVMM does not provide a vsock device.
 
 ```bash
-./run-perf -m ./cloud-hypervisor --device rng
-./run-perf -m ./qemu-system-x86_64 --device net
-./run-perf -m ./cloud-hypervisor --device vsock
+./run-perf virtio -m ./cloud-hypervisor --device rng
+./run-perf virtio -m ./qemu-system-x86_64 --device net
+./run-perf virtio -m ./cloud-hypervisor --device vsock
 ```
 
 Network requests default to transmit. Use `--net-operation receive` to post
 writable receive buffers and measure frames delivered into guest memory.
 
 ```bash
-./run-perf -m ./qemu-system-x86_64 --device net \
+./run-perf virtio -m ./qemu-system-x86_64 --device net \
 	--net-operation receive --queue-depth 16 --batch-size 16
-./run-perf -m ./openvmm --device net \
+./run-perf virtio -m ./openvmm --device net \
 	--net-operation receive --queue-depth 16 --batch-size 16
-./run-perf -m ./cloud-hypervisor --device net \
+./run-perf virtio -m ./cloud-hypervisor --device net \
 	--net-operation receive --queue-depth 16 --batch-size 16
 ```
 
@@ -64,7 +64,7 @@ recorded in the backend report section and must match when reports are
 compared.
 
 ```bash
-./run-perf -m ./openvmm --device blk --disk-type vhdx \
+./run-perf virtio -m ./openvmm --device blk --disk-type vhdx \
 	--work-dir /path/on/ext4
 ```
 
@@ -74,10 +74,10 @@ select `read` or `write`. Use `--block-pattern` to select `fixed`,
 512, 1024, 2048, or 4096 bytes.
 
 ```bash
-./run-perf -m ./cloud-hypervisor --device blk \
+./run-perf virtio -m ./cloud-hypervisor --device blk \
 	--block-operation write --block-pattern sequential \
 	--block-request-size 1024
-./run-perf -m ./qemu-system-x86_64 --device blk \
+./run-perf virtio -m ./qemu-system-x86_64 --device blk \
 	--block-operation read --block-pattern random
 ```
 
@@ -96,7 +96,7 @@ the device replaced poisoned buffer bytes with the expected disk data. The
 request count is recorded in the workload report section.
 
 ```bash
-./run-perf -m ./openvmm --device blk --disk-type vhdx \
+./run-perf virtio -m ./openvmm --device blk --disk-type vhdx \
 	--block-operation read --block-pattern sequential \
 	--block-prefill 65536
 ```
@@ -115,7 +115,7 @@ one wave across all active queues before it waits for completions. A partial
 final wave fills queues in queue index order.
 
 ```bash
-./run-perf -m ./cloud-hypervisor --device blk \
+./run-perf virtio -m ./cloud-hypervisor --device blk \
 	--device-queues 4 --queue-depth 16 --batch-size 4
 ```
 
@@ -132,7 +132,7 @@ descriptor table. The split ring then contains one outer descriptor for each
 request. Direct descriptors remain the default.
 
 ```bash
-./run-perf -m ./openvmm --device blk \
+./run-perf virtio -m ./openvmm --device blk \
 	--descriptor-layout indirect --queue-depth 16
 ```
 
@@ -146,7 +146,7 @@ virtqueue. Split queues remain the default. Queue depth, batch size, descriptor
 layout, workload, and timing controls have the same meaning in both formats.
 
 ```bash
-./run-perf -m ./openvmm --device blk \
+./run-perf virtio -m ./openvmm --device blk \
 	--queue-format packed --queue-depth 16 --batch-size 4
 ```
 
@@ -162,7 +162,7 @@ notifies the device only when the event threshold is crossed. The default
 `always` policy notifies the device after every published batch.
 
 ```bash
-./run-perf -m ./openvmm --device blk \
+./run-perf virtio -m ./openvmm --device blk \
 	--notification-policy event_idx --queue-depth 16 --batch-size 1
 ```
 
@@ -173,15 +173,15 @@ changed dimension. Event index notification policy currently requires a split
 queue.
 
 ```bash
-./run-perf -m ./cloud-hypervisor --warmup 5000 --rounds 10 -n 50000
-./run-perf -m ./cloud-hypervisor --io-engine io_uring --direct
+./run-perf virtio -m ./cloud-hypervisor --warmup 5000 --rounds 10 -n 50000
+./run-perf virtio -m ./cloud-hypervisor --io-engine io_uring --direct
 ```
 
 Use latency mode to sample operation latency with RDTSCP. `--sample-every N`
 selects every Nth operation and defaults to 10.
 
 ```bash
-./run-perf -m ./cloud-hypervisor --device blk \
+./run-perf virtio -m ./cloud-hypervisor --device blk \
 	--timing-mode latency --sample-every 10
 ```
 
@@ -237,7 +237,7 @@ The raw syscall count and time summary is written to `PATH`. The absolute
 artifact path is recorded in the report instrumentation section.
 
 ```bash
-./run-perf -m ./openvmm --device blk --format json -o perf.json \
+./run-perf virtio -m ./openvmm --device blk --format json -o perf.json \
 	--strace-profile perf.strace
 ```
 
@@ -265,20 +265,20 @@ changed by a comparison. The available experiment classes are `queue`,
 `frontend`, and `backend`.
 
 ```bash
-./run-perf -m ./openvmm --device blk \
+./run-perf virtio -m ./openvmm --device blk \
 	--experiment-class queue --changed-dimension none
 ```
 
 ```bash
-./run-perf -m ./cloud-hypervisor --format json
-./run-perf -m ./cloud-hypervisor --format json -o perf.json
+./run-perf virtio -m ./cloud-hypervisor --format json
+./run-perf virtio -m ./cloud-hypervisor --format json -o perf.json
 ```
 
 Compare two compatible JSON reports without starting a VMM.
 
 ```bash
-./run-perf --compare baseline.json candidate.json
-./run-perf --compare baseline.json candidate.json --format json
+./run-perf virtio --compare baseline.json candidate.json
+./run-perf virtio --compare baseline.json candidate.json --format json
 ```
 
 Comparison reports show the combined operation rate change, each observed
@@ -311,7 +311,7 @@ Set `CPU_LIST` to the selected comma separated logical CPU list. Apply that
 affinity to the runner so the VMM inherits it.
 
 ```bash
-taskset -c "$CPU_LIST" ./run-perf ...
+taskset -c "$CPU_LIST" ./run-perf virtio ...
 ```
 
 Inspect the frequency driver, governor, energy preference, and turbo state.
@@ -356,7 +356,7 @@ Use at least 10000 warmup requests, 100000 requests per round, and five rounds
 when comparing block backends.
 
 ```bash
-taskset -c "$CPU_LIST" ./run-perf -m ./openvmm --device blk \
+taskset -c "$CPU_LIST" ./run-perf virtio -m ./openvmm --device blk \
 	--warmup 10000 --rounds 5 -n 100000
 ```
 

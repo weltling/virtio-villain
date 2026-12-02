@@ -17,7 +17,7 @@ Use `--help` before a suite name to list available suites or after it for suite 
 
 ## Build
 
-`make` builds both suites. `make virtio` and `make mshv` build one suite. Output is in `target/virtio` and `target/mshv`. Set `CC=gcc` to use GCC instead of musl.
+`make` builds both suites with the system C compiler. `make virtio` and `make mshv` build one suite. Output is in `target/virtio` and `target/mshv`. Set `CC=musl-gcc` to use musl.
 
 `make virtio-fuzz` and `make virtio-perf` build the additional Virtio guests. `make virtio-kernel` and `make mshv-kernel MSHV_SOURCE=/path/to/linux` build guest kernels. `make selftest`, `make lint` and `make clean` apply to all components. `make help` lists the component targets.
 

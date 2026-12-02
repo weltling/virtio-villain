@@ -2,7 +2,7 @@
 
 ## Scope
 
-virtio-villain is a test framework. Its purpose is to find bugs in
+Virt Villain is a test framework. Its purpose is to find bugs in
 VMMs, not to be a deployable component itself. The harness runs as
 `init` inside an ephemeral guest with no network or persistent state,
 so the threat surface of the framework itself is small.
@@ -22,10 +22,10 @@ Most upstreams use:
 - QEMU: qemu-security@nongnu.org.
 - Firecracker: see firecracker security policy.
 
-When you do file an upstream report, you may reference virtio-villain
+When you do file an upstream report, you may reference Virt Villain
 test IDs (for example `T0042`, `N0017`) in the bug description.
 
-## Reporting Issues in virtio-villain Itself
+## Reporting Issues in Virt Villain Itself
 
 For issues in the harness, build system, or test logic that does not
 involve a VMM bug, open a regular issue or pull request.

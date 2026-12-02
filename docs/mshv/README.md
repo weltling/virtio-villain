@@ -2,7 +2,7 @@
 
 Linux MSHV UAPI tests for partition lifecycle and virtual processor operations.
 The suite uses
-[Rig](https://github.com/weltling/rig)
+[Rig](../rig/README.md)
 to run a selected Linux kernel beneath nested Hyper-V through
 [Cloud Hypervisor](https://github.com/cloud-hypervisor/cloud-hypervisor)
 or [OpenVMM](https://github.com/microsoft/openvmm).
@@ -19,15 +19,14 @@ two vCPUs and 2 GiB RAM.
 
 Have the following inputs available before starting.
 
-- Python 3.11 or newer and Git. The first build fetches the
-  [Rig](https://github.com/weltling/rig) revision pinned in `suite.toml`.
+- Python 3.11 or newer and Git.
 - A compatible VMM executable and its UEFI firmware. Choose either
   [Cloud Hypervisor with MSHV](#cloud-hypervisor-with-mshv) or
   [OpenVMM with KVM](#openvmm-with-kvm) as described below.
 - A local Linux source tree with MSHV root partition support, or an existing
   compatible x86-64 `bzImage`.
 - The matching [ESP components](#esp-components) in a readable directory.
-  `make esp` obtains these files from public Azure Linux RPMs.
+  `make mshv-esp` obtains these files from public Azure Linux RPMs.
 
 Rust and Cargo are needed only if building the VMM.
 
@@ -42,37 +41,13 @@ sudo tdnf install gcc glibc-devel glibc-static make binutils python3 \
   util-linux dosfstools mtools tar gzip libarchive
 ```
 
-### 2. Prepare Rig
+### 2. Build the appliance and kernel
 
-Run the remaining commands from this repository's root. Replace the example
-paths with your checkouts.
-
-```sh
-cd /path/to/mshv-villain
-make deps
-```
-
-`make deps` fetches the Rig revision pinned in `suite.toml` into
-`.deps/rig`. Builds run it first and announce a fetch. With `OFFLINE=1` it
-only validates an already fetched revision. `./run` never fetches or builds.
-`make clean` keeps `.deps` and `make clean-deps` removes it.
-`make release` packs the committed suite with the pinned Rig embedded, so
-the unpacked tarball needs no Git or network access.
-
-To develop against another Rig checkout, export `RIG_DIR` so builds and
-`./run` use the same checkout. A relative `RIG_DIR` is resolved from this
-repository's root. Nothing is fetched into that checkout or changed there.
-
-Select the VMM and its firmware in step 4.
-
-### 3. Build the appliance and kernel
-
-Prepare the boot files, then build the executable, initramfs and selected
-kernel. Kernel sources must already be available locally.
+Run commands from the repository root. Prepare the boot files, then build the executable, initramfs and selected kernel. Kernel sources must already be available locally.
 
 ```sh
-make -j init initramfs kernel esp openvmm-firmware MSHV_SOURCE=/path/to/linux
-./run --list
+make -j mshv-init mshv-initramfs mshv-kernel mshv-esp mshv-firmware MSHV_SOURCE=/path/to/linux
+./run mshv --list
 ```
 
 The default kernel config is `Microsoft/configs/x86/mshv_defconfig` under
@@ -80,20 +55,19 @@ The default kernel config is `Microsoft/configs/x86/mshv_defconfig` under
 toolchain. Each changed value is reported with its effective value.
 Required appliance options remain strict, including MSHV root partition
 support, EFI handover, initramfs support and the serial console.
-These requirements come from the Rig base profile, the Rig `hyperv` chunk
-selected in `kernel/manifest.json` and `kernel/common.config` and
-`kernel/x86_64.config`.
-If using an existing kernel, omit `kernel` and `MSHV_SOURCE`
+These requirements come from the Rig base profile, the Rig `hyperv` and `efi`
+chunks selected in `kernel/mshv/manifest.json` and `kernel/mshv/common.config`.
+If using an existing kernel, omit `mshv-kernel` and `MSHV_SOURCE`
 from the build command. Add `--kernel /path/to/bzImage` to each run command.
 An ELF `vmlinux` image cannot be used for this boot path.
 
 Nested testing can hang the outer host. A process timeout cannot recover
 that host. Use external recovery for unattended runs.
 
-### 4. Select a VMM and run
+### 3. Select a VMM and run
 
 ```sh
-./run --vmm /path/to/openvmm --offline --console --timeout 180 ML0001
+./run mshv --vmm /path/to/openvmm --offline --console --timeout 180 ML0001
 ```
 
 ## VMM backends
@@ -123,8 +97,8 @@ Obtain `CLOUDHV.fd` from the
 This firmware is separate from the ESP component RPMs.
 
 ```sh
-./run --vmm /path/to/cloud-hypervisor --firmware /path/to/CLOUDHV.fd --offline --console --timeout 180 ML0001
-./run --vmm /path/to/cloud-hypervisor --firmware /path/to/CLOUDHV.fd --offline --timeout 180
+./run mshv --vmm /path/to/cloud-hypervisor --firmware /path/to/CLOUDHV.fd --offline --console --timeout 180 ML0001
+./run mshv --vmm /path/to/cloud-hypervisor --firmware /path/to/CLOUDHV.fd --offline --timeout 180
 ```
 
 `--vmm` can be omitted when the correct `cloud-hypervisor` executable
@@ -143,18 +117,18 @@ Hyper-V assumption that x86 PCI configuration space on segment 0 is
 accessible through CF8/CFC I/O ports.
 
 Cloud Hypervisor firmware is not interchangeable with OpenVMM firmware.
-Obtain the public MSVM firmware with `make openvmm-firmware`.
+Obtain the public MSVM firmware with `make mshv-firmware`.
 This downloads and verifies the
 [mu_msvm x64 VS2022 release archive](https://github.com/microsoft/mu_msvm/releases/download/v26.0.22/RELEASE-X64-VS2022-artifacts.tar.gz)
-and extracts `FV/MSVM.fd` to `target/openvmm-firmware/MSVM.fd`.
+and extracts `FV/MSVM.fd` to `target/mshv/openvmm-firmware/MSVM.fd`.
 OpenVMM uses this prepared image by default and does not use the
 Cloud Hypervisor firmware download.
 
 ```sh
-make openvmm-firmware
+make mshv-firmware
 
-./run --vmm /path/to/openvmm --offline --console --timeout 180 ML0001
-./run --vmm /path/to/openvmm --offline --timeout 180
+./run mshv --vmm /path/to/openvmm --offline --console --timeout 180 ML0001
+./run mshv --vmm /path/to/openvmm --offline --timeout 180
 ```
 
 For either backend, the first command runs one lifecycle test with live
@@ -173,16 +147,16 @@ serial console.
 
 ### ESP components
 
-`make esp` downloads pinned Azure Linux 3.0 RPMs, verifies their SHA256
-and extracts the boot files under `target/mshv-boot-inputs/esp`.
+`make mshv-esp` downloads pinned Azure Linux 3.0 RPMs, verifies their SHA256
+and extracts the boot files under `target/mshv/mshv-boot-inputs/esp`.
 Repeated calls reuse verified local files. No repositories are configured
 and no packages are installed. Extraction requires `bsdtar`, supplied by
 `libarchive` on Azure Linux.
 
 The runner uses this local directory by default and never fetches boot
 components. `--esp PATH` selects another local directory.
-With `--build-dir custom`, the default is `custom/mshv-boot-inputs/esp`.
-Prepare it with `make esp TARGET=custom`. Missing or invalid inputs are
+With `--build-dir custom`, the default is `custom/mshv/mshv-boot-inputs/esp`.
+Prepare it with `make mshv-esp TARGET=custom`. Missing or invalid inputs are
 errors, not download triggers. Help and test listing need no boot files.
 
 Paths below are relative to the boot component directory and must match
@@ -207,7 +181,7 @@ VMM executables, firmware and the Linux kernel are separate inputs.
 
 The MSHV RPMs are proprietary and their terms require an active Microsoft
 Azure agreement. Review the extracted license files under
-`target/mshv-boot-inputs/esp/licenses` before use.
+`target/mshv/mshv-boot-inputs/esp/licenses` before use.
 
 Cloud Hypervisor execution with this component set has not been checked.
 
@@ -223,7 +197,7 @@ is an error, not a download trigger.
 Use `--firmware PATH` to select a local file explicitly. `--offline`
 forbids network access and permits installed firmware or the last verified
 cached release. The cache is under
-`target/firmware` in the suite directory.
+`target/mshv/firmware` beneath the repository root.
 Online fallback checks for the latest release. Download failures do not
 silently select an older version.
 
@@ -232,11 +206,11 @@ by default. Use `--firmware PATH` to select another local `MSVM.fd`.
 The installed Cloud Hypervisor firmware and its download cache are not
 used by the OpenVMM backend.
 
-Run `make openvmm-firmware` to obtain the pinned public firmware described
+Run `make mshv-firmware` to obtain the pinned public firmware described
 in [OpenVMM setup](#openvmm-with-kvm). The archive and extracted firmware
 are verified with SHA256 before reuse. No firmware is fetched during an
 OpenVMM run.
-Use `make openvmm-firmware TARGET=custom` for a different build output,
+Use `make mshv-firmware TARGET=custom` for a different build output,
 then run with `--build-dir custom`.
 `make clean` removes these downloaded inputs along with other build output.
 
@@ -246,50 +220,46 @@ provenance or guarantee that a component set will boot together.
 
 ### Shared boot image
 
-The first run builds one 130 MiB boot disk under `target/boot/INPUT_HASH/`. Every test and repetition boots that disk read only. Later runs reuse it when the kernel, initramfs, ESP components, firmware and boot configuration are unchanged.
+The first run builds one 130 MiB boot disk under `target/mshv/boot/INPUT_HASH/`. Every test and repetition boots that disk read only. Later runs reuse it when the kernel, initramfs, ESP components, firmware and boot configuration are unchanged.
 
 Changed boot inputs create a new cache entry without replacing images used by other runs. `--build-dir` changes the cache root. Per test results retain logs and small launch metadata files that reference the shared image, not copies of the disk or firmware.
 
-Build the initramfs with the selected Rig checkout. The shared image requires its SMBIOS startup support and `CONFIG_DMI=y` and `CONFIG_DMIID=y` in the kernel.
+The shared image requires the Rig SMBIOS startup support and `CONFIG_DMI=y` and `CONFIG_DMIID=y` in the kernel.
 
 ## Build options
 
 The suite currently builds and runs x86_64 appliances only.
-`kernel/aarch64.config` provides an ARM64 fragment for kernel configuration
+`kernel/mshv/aarch64.config` provides an ARM64 fragment for kernel configuration
 preparation. With the Rig base profile it requires 4 KiB pages for MSHV and
 selects the PL011 console.
 It does not enable ARM64 appliance builds or execution.
 
-`make init` builds the static test executable. `make initramfs` builds and
-packages it as `/init` and is the default target. `mshv` and
-`mshv-initramfs` are aliases for `initramfs`. These targets do not require a
-kernel source tree.
+`make mshv-init` builds the static test executable. `make mshv-initramfs` builds and packages it as `/init`. `make mshv` builds both parts. These targets do not require a kernel source tree.
 
-`make kernel` requires `MSHV_SOURCE`. It accepts modified source trees and
+`make mshv-kernel` requires `MSHV_SOURCE`. It accepts modified source trees and
 source archives without Git metadata. The runner uses the image from the
 last successful kernel build for the selected output root, unless
 `--kernel PATH` overrides it. Execution never builds or downloads a kernel
 implicitly.
 
-Default build outputs are under this suite directory.
+Default build outputs are under the repository root.
 
 | Output | Purpose |
 | --- | --- |
-| `target/init` | Static test executable |
-| `target/initramfs.cpio.gz` | Test initramfs |
-| `target/kernel/images/bzImage-x86_64` | Kernel used by the nested boot path |
-| `target/kernel/images/vmlinux-x86_64` | ELF kernel image, not a boot input for this suite |
+| `target/mshv/init` | Static test executable |
+| `target/mshv/initramfs.cpio.gz` | Test initramfs |
+| `target/mshv/kernel/images/bzImage-x86_64` | Kernel used by the nested boot path |
+| `target/mshv/kernel/images/vmlinux-x86_64` | ELF kernel image, not a boot input for this suite |
 
 Use `TARGET=custom` when building and `--build-dir custom` when running to
-select matching outputs. Relative output roots are resolved from the suite
-directory.
+select matching outputs. Relative output roots are resolved from the repository root.
 
 ```sh
-make -j init initramfs kernel esp openvmm-firmware MSHV_SOURCE=/path/to/linux TARGET=custom
-./run --build-dir custom --timeout 180 ML0001
+make -j mshv-init mshv-initramfs mshv-kernel mshv-esp mshv-firmware MSHV_SOURCE=/path/to/linux TARGET=custom
+./run mshv --build-dir custom --timeout 180 ML0001
 ```
 
-`./run --build ML0001` rebuilds the executable and initramfs before
+`./run mshv --build ML0001` rebuilds the executable and initramfs before
 execution, but not the kernel. Explicit `--binary` and `--initramfs`
 overrides cannot be combined with `--build`.
 
@@ -299,14 +269,14 @@ Use `make help` for all suite build variables.
 
 `KERNEL_CONFIGS` is an ordered, space separated list of config files and
 fragments. A nonempty list replaces the default MSHV config. Later files
-override earlier values. Relative paths are resolved from the suite directory.
+override earlier values. Relative paths are resolved from the repository root.
 Explicit custom configs are checked strictly. The build fails if Kconfig
 cannot retain a requested value. A full config from another toolchain may
 contain generated compiler versions or unavailable features that need
 updating.
 
 ```sh
-make kernel MSHV_SOURCE=/path/to/linux \
+make mshv-kernel MSHV_SOURCE=/path/to/linux \
   KERNEL_CONFIGS="/path/base.config /path/extra.config" \
   KERNEL_ARGS="--output /path/custom-kernel"
 ```
@@ -319,8 +289,8 @@ directory. Set `V=1` to print build commands.
 
 Kernel builds use `RUSTC=false` by default. For a compatible configuration
 requiring Rust, pass `RUSTC=rustc` or another compiler command to Make.
-Use `PYTHONPATH="$(PYTHONPATH=lib/python python3 -m mshv path)/lib/python" python3 -m rig.kernel --help` for all kernel builder options.
-The Rig [kernel build documentation](https://github.com/weltling/rig/blob/main/docs/kernel.md)
+Use `./build-kernel mshv --help` for all kernel builder options.
+The Rig [kernel build documentation](../rig/kernel.md)
 describes profiles, chunks and configuration checks.
 
 Custom configurations must include MSHV root partition support and the
@@ -332,20 +302,19 @@ and the serial console.
 
 ### Cleanup
 
-`make clean` removes the entire selected `TARGET` directory, including
-kernel builds, downloaded boot inputs, caches and saved results.
+`make clean-mshv` removes the MSHV directory beneath the selected `TARGET` root, including kernel builds, downloaded boot inputs, caches and saved results. `make clean` also removes the output of the other components.
 
 ## Running tests
 
-Use `./run --list` for the padded test listing without building. Every test reserves the version and section columns on the right. Reference values are empty where no formal specification applies. Long titles stop before those columns. Use `./run --list-tsv` for the complete tab separated catalog with all four fields and no truncation. IDs have a category prefix and four digits and can be supplied in any letter case.
+Use `./run mshv --list` for the padded test listing without building. Every test reserves the version and section columns on the right. Reference values are empty where no formal specification applies. Long titles stop before those columns. Use `./run mshv --list-tsv` for the complete tab separated catalog with all four fields and no truncation. IDs have a category prefix and four digits and can be supplied in any letter case.
 
 | Prefix | Category | Sources |
 | --- | --- | --- |
-| ML | Partition lifecycle and related operations | [tests/ml](./tests/ml) |
-| MR | Virtual processor registers and state | [tests/mr](./tests/mr) |
-| TL | Hyper-V behavior specified by TLFS | [tests/tlfs](./tests/tlfs) |
+| ML | Partition lifecycle and related operations | [tests/ml](../../tests/mshv/ml) |
+| MR | Virtual processor registers and state | [tests/mr](../../tests/mshv/mr) |
+| TL | Hyper-V behavior specified by TLFS | [tests/tlfs](../../tests/mshv/tlfs) |
 
-TL tests check requirements from the [Hypervisor Top-Level Functional Specification 6.0b](https://github.com/MicrosoftDocs/Virtualization-Documentation/raw/live/tlfs/Hypervisor%20Top%20Level%20Functional%20Specification%20v6.0b.pdf) through MSHV. Each registration records the released specification version and numbered section, as Virtio Villain does for Virtio. These appear in `./run --list`, padded result columns and `results.json`. Console output includes the same reference before a test runs. Each source identifies the tested requirement and required features. A TL failure can indicate a mismatch in either the kernel interface or the Hyper-V implementation. ML and MR cover Linux UAPI behavior such as descriptor lifetime and ioctl argument validation.
+TL tests check requirements from the [Hypervisor Top-Level Functional Specification 6.0b](https://github.com/MicrosoftDocs/Virtualization-Documentation/raw/live/tlfs/Hypervisor%20Top%20Level%20Functional%20Specification%20v6.0b.pdf) through MSHV. Each registration records the released specification version and numbered section, as the Virtio suite does. These appear in `./run mshv --list`, padded result columns and `results.json`. Console output includes the same reference before a test runs. Each source identifies the tested requirement and required features. A TL failure can indicate a mismatch in either the kernel interface or the Hyper-V implementation. ML and MR cover Linux UAPI behavior such as descriptor lifetime and ioctl argument validation.
 
 Omitting IDs runs all tests. Each test and repetition gets a fresh VM.
 The suite boots nested Hyper-V before Linux so that the test kernel can
@@ -353,7 +322,7 @@ create child partitions. Direct Linux boot and device node presence alone
 do not establish the required parent partition privileges.
 
 ```sh
-./run --timeout 180 --repeat 3 ML0001 MR0001 MR0003
+./run mshv --timeout 180 --repeat 3 ML0001 MR0001 MR0003
 ```
 
 | Option | Effect |
@@ -361,7 +330,7 @@ do not establish the required parent partition privileges.
 | `--vmm PATH` | Select Cloud Hypervisor or OpenVMM instead of the default `cloud-hypervisor` command |
 | `--backend auto\|ch\|openvmm` | Override backend detection from the executable name |
 | `--firmware PATH` | Override the selected local UEFI firmware |
-| `--esp PATH` | Override the local boot component directory prepared by `make esp` |
+| `--esp PATH` | Override the local boot component directory prepared by `make mshv-esp` |
 | `--kernel PATH` | Select an existing x86-64 `bzImage` |
 | `--initramfs PATH` | Select a separate test initramfs |
 | `--console`, `-c` | Show live VM output while retaining complete logs |
@@ -372,13 +341,13 @@ do not establish the required parent partition privileges.
 | `--control EXECUTABLE` | Select an external watchdog and recovery control |
 
 Console mode runs one VM at a time regardless of `--jobs`.
-Use `./run --help` for all options.
+Use `./run mshv --help` for all options.
 
-Reports, console logs and launch metadata are retained under `target/results/TIMESTAMP-ID/` by default. `--build-dir` changes the build root and default results location. `--output` selects an explicit new directory instead. `results.json` includes individual verdicts, image hashes, launch arguments and artifact paths. Failed runs also retain diagnostics. Shared boot images remain under the build root.
+Reports, console logs and launch metadata are retained under `target/mshv/results/TIMESTAMP-ID/` by default. `--build-dir` changes the build root and default results location. `--output` selects an explicit new directory instead. `results.json` includes individual verdicts, image hashes, launch arguments and artifact paths. Failed runs also retain diagnostics. Shared boot images remain under the build root.
 
 No external recovery control is supplied by this repository. The control
 must survive a hang of the outer host, not merely terminate the VMM.
-See the [Rig documentation](https://github.com/weltling/rig#external-control)
+See the [Rig documentation](../rig/README.md#external-control)
 for the control interface.
 
 Exit status 0 means the executed tests passed. Status 1 means an assertion
@@ -392,6 +361,6 @@ Host checks do not boot a VM or establish kernel conformance. Flake8 is
 required for lint.
 
 ```sh
-make selftest
-make lint
+make selftest-mshv
+make lint-mshv
 ```

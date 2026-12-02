@@ -1,10 +1,10 @@
-# Virtio Villain
+# Virtio suite
 
 A systematic test framework that boots a minimal initramfs guest and
 exercises the virtio shared memory interface from the guest side,
 targeting VMM bugs that arise when the guest violates protocol invariants.
 
-Virtio Villain exercises the host virtio device model with malformed
+The Virtio suite exercises the host virtio device model with malformed
 and out of spec inputs from the guest side, under the adversarial
 driver threat model, sometimes called the hostile guest or untrusted
 guest model. Each test
@@ -54,7 +54,7 @@ backend in `run`.
 
 Generic process supervision, console capture, reporting, image packaging,
 kernel builds and the guest PCI, VFIO interrupt, MMIO and memory helpers
-come from the [Rig](https://github.com/weltling/rig) library. Virtio device
+come from the [Rig](../rig/README.md) library. Virtio device
 setup, fixtures and tests stay in this repository.
 Separate appliances that do not use virtio fixtures build on Rig directly.
 
@@ -62,26 +62,25 @@ Optional Linux images can be built from the latest stable release,
 pinned releases, local checkouts, Git repositories or HTTP and preloaded
 archives.
 Configuration is independent of source selection and offline builds are
-supported. See [kernel builds](docs/kernel.md). This does not change the
+supported. See [kernel builds](kernel.md). This does not change the
 default kernel used by the runner.
 
 ```
-virtio-villain/
+virt-villain/
   Makefile
-  suite.toml             # pinned Rig revision and suite modes
-  run                    # launch VMM, collect results per test
-  bin/
+  run virtio             # launch VMM, collect results per test
+  bin/virtio/
     init.c               # harness: boot, discover, run tests, report, exit
-  include/villain/
+  include/virtio/
     virtio_pci.h         # modern virtio PCI transport
     virtio_mmio.h        # virtio MMIO transport (microvm, ARM virt)
     vring.h              # split vring setup and manipulation
     vring_packed.h       # packed virtqueue support (VIRTIO_F_RING_PACKED)
     virtio_test.h        # virtio test registration and queue helpers
-  lib/
+  lib/virtio/
     virtio_pci.c, virtio_mmio.c, vring.c, vring_packed.c
-    python/villain/      # runner, fuzz and perf modes and the Rig bootstrap
-  tests/
+  lib/python/virtio/     # runner, fuzz and performance modes
+  tests/virtio/
     vring/              # T - split vring descriptor and ring violations
     packed/             # P - packed virtqueue violations
     pci/                # PCI - PCI transport specific violations
@@ -180,13 +179,13 @@ Watchdog (ID 35), Bluetooth (ID 40), Parameter Server (ID 38),
 Audio Policy (ID 39), plus several others (pstore, GPU video
 codecs, NitroSecureModule, RDMA, Camera, ISM, TEE, CPU balloon),
 are allocated for interoperability but their spec text lives in
-separate OASIS drafts or has not landed yet. virtio-villain tests
+separate OASIS drafts or has not landed yet. Virtio tests
 for such devices follow the de facto behavior of the VMM under
 test.
 
 ### Out of scope
 
-The following surfaces are deliberately not covered by virtio-villain:
+The following surfaces are deliberately not covered by the Virtio suite:
 
 - **Legacy virtio (1.0-)** - spec 3.2 - modern only focus
 - **VFIO PCI passthrough** - kernel framework, the guest talks to
@@ -198,8 +197,8 @@ The following surfaces are deliberately not covered by virtio-villain:
 ## Building
 
 ```bash
-make            # produces ./init (static binary, all tests linked in)
-make initramfs  # packages init into initramfs.cpio.gz
+make virtio-init       # builds target/virtio/init with all tests linked in
+make virtio-initramfs  # packages init into target/virtio/initramfs.cpio.gz
 ```
 
 The initramfs contains the single `init` binary with all tests compiled
@@ -216,12 +215,12 @@ List available tests on the host (output adapts to terminal width,
 truncating long descriptions with `~`):
 
 ```bash
-./init --list
+./target/virtio/init --list-tsv
 ```
 
 Columns: test ID, description, spec version, spec section.
 
-The binary is built with musl and stripped for the initramfs. Each test
+The binary is statically linked and stripped for the initramfs. Each test
 adds ~200-500 bytes of code, so even with 300+ tests the image stays
 under 4MB. For debugging, keep the unstripped binary on the host and
 use `addr2line` against VMM crash addresses.
@@ -284,21 +283,21 @@ to the C test with the same numeric ID, whose `run(ctx)` runs for the
 lifetime of that test and drives the host through `ch-remote` or QMP.
 This exercises spec mandated registers on a device that did not exist
 at boot, which a tolerant kernel driver never checks. See
-[docs/sidecars.md](docs/sidecars.md).
+[sidecars.md](sidecars.md).
 
 ## Quick Start
 
 ```bash
-make initramfs
+make virtio-initramfs
 
-./run -m ./cloud-hypervisor                  # all tests
-./run -m ./cloud-hypervisor T01              # single test
-./run -m ./cloud-hypervisor T01 T03 B01      # subset
-./run -m ./cloud-hypervisor -j4              # 4 parallel VMs
+./run virtio -m ./cloud-hypervisor                  # all tests
+./run virtio -m ./cloud-hypervisor T01              # single test
+./run virtio -m ./cloud-hypervisor T01 T03 B01      # subset
+./run virtio -m ./cloud-hypervisor -j4              # 4 parallel VMs
 ```
 
 `-m` takes a path to the VMM binary. You build or install it
-yourself. The kernel is auto fetched into `target/` if `-k` is
+yourself. The kernel is auto fetched into `target/virtio/` if `-k` is
 omitted, which uses the Cloud Hypervisor guest kernel from GitHub
 releases. Pass `-k /path/to/vmlinux` to use your own.
 
@@ -316,20 +315,20 @@ Pipe to a file or through `| cat` to suppress colors.
 ### Common variations
 
 ```bash
-./run -m ./cloud-hypervisor -k /path/to/vmlinux            # custom kernel
-./run -m ./cloud-hypervisor --init /build/init --initramfs /build/initramfs.cpio.gz
-./run -m ./cloud-hypervisor -d qcow2                       # use qcow2 backing
-./run -m ./qemu-system-x86_64 --transport mmio             # MMIO transport
-./run -m ./qemu-system-x86_64                              # QEMU backend
-./run -m ./openvmm                                         # OpenVMM backend (Linux direct boot, native PCIe)
-./run -m ./cloud-hypervisor -v T01                         # verbose, full test output
-./run -m ./cloud-hypervisor -c T01                         # forward guest console to stdout
-./run -m ./cloud-hypervisor --retries 4 T01               # retry a failure up to 4 times, list it retried if it recovers
+./run virtio -m ./cloud-hypervisor -k /path/to/vmlinux            # custom kernel
+./run virtio -m ./cloud-hypervisor --init /build/init --initramfs /build/initramfs.cpio.gz
+./run virtio -m ./cloud-hypervisor -d qcow2                       # use qcow2 backing
+./run virtio -m ./qemu-system-x86_64 --transport mmio             # MMIO transport
+./run virtio -m ./qemu-system-x86_64                              # QEMU backend
+./run virtio -m ./openvmm                                         # OpenVMM backend (Linux direct boot, native PCIe)
+./run virtio -m ./cloud-hypervisor -v T01                         # verbose, full test output
+./run virtio -m ./cloud-hypervisor -c T01                         # forward guest console to stdout
+./run virtio -m ./cloud-hypervisor --retries 4 T01               # retry a failure up to 4 times, list it retried if it recovers
 ```
 
 Use `--init` to select a host executable for test discovery and the
 banner and `--initramfs` to select the matching guest archive. Defaults
-remain `target/init` and `target/initramfs.cpio.gz`. These options do
+remain `target/virtio/init` and `target/virtio/initramfs.cpio.gz`. These options do
 not change source lookup for sidecars or shared helpers. Python callers
 can use `get_test_list(init_binary=...)` and pass
 `opts={"initramfs": ...}` to `run_test`.
@@ -352,9 +351,9 @@ For CI, the runner can emit a machine readable report instead of (or
 alongside) the human table:
 
 ```bash
-./run -m ./cloud-hypervisor --format json                  # JSON report on stdout
-./run -m ./cloud-hypervisor --format junit                 # JUnit XML on stdout
-./run -m ./cloud-hypervisor --format junit --output r.xml  # JUnit XML to a file
+./run virtio -m ./cloud-hypervisor --format json                  # JSON report on stdout
+./run virtio -m ./cloud-hypervisor --format junit                 # JUnit XML on stdout
+./run virtio -m ./cloud-hypervisor --format junit --output r.xml  # JUnit XML to a file
 ```
 
 With `--format json` or `--format junit` the human table moves to
@@ -375,7 +374,7 @@ lines of the human output, as a `security` object per test in the JSON
 report, and as a `security` attribute plus an inline note on the JUnit
 `<failure>` node. The tier flags only that a fault is reachable;
 exploitability always needs manual analysis. The same triage drives the
-`run-fuzz replay` and `run-fuzz triage` crash corpus tooling.
+`run-fuzz virtio replay` and `run-fuzz virtio triage` crash corpus tooling.
 
 ### Dependencies
 
@@ -386,24 +385,12 @@ Build:
 - `make`
 - Python 3.11 or newer (standard-library initramfs packaging)
 - binutils (`strip`)
-- Git. The first build fetches the
-  [Rig](https://github.com/weltling/rig) revision pinned in
-  `suite.toml` into `.deps/rig`. `make deps` does this in advance and
-  `make deps OFFLINE=1` only validates it. `make clean` keeps `.deps` and
-  `make clean-deps` removes it. `make release` packs the committed suite
-  with the pinned Rig embedded, so the unpacked tarball needs no Git or
-  network access.
-- To develop against another Rig checkout, export `RIG_DIR` so builds and
-  the runners use the same checkout. A relative path is resolved from this
-  repository root. Nothing is fetched into that checkout or changed there.
 
 Run:
 
 - Python 3.11 or newer (no pip dependencies)
-- The Rig used for the build. The runners never fetch Rig or build and stop
-  when the build recorded another Rig revision.
 
-Fuzzing (optional, only needed for `run-fuzz minimize` and `cov-report`):
+Fuzzing (optional, only needed for `run-fuzz virtio minimize` and `cov-report`):
 
 - `llvm-profdata` and `llvm-cov`, matching the toolchain used to
   build the coverage instrumented VMM
@@ -422,12 +409,12 @@ Everything else `run` arranges automatically on first invocation:
   the image for the selected architecture from the latest Cloud
   Hypervisor kernel release when no local or verified cached image is
   available. New downloads are verified and cached below
-  `target/kernel-cache/`. To use your own kernel, pass
+  `target/virtio/kernel-cache/`. To use your own kernel, pass
   `--kernel /path/to/vmlinux` and make sure it is booted with
   `initcall_blacklist=virtio_blk_init` so that the guest does not
   claim the virtio block device before the test harness. The `run`
   script appends this argument for you.
-- Initramfs. Built once by `make initramfs` and reused across tests.
+- Initramfs. Built once by `make virtio-initramfs` and reused across tests.
 - Per test backing files. A fresh disk image, pmem region, and where
   applicable a vsock socket and virtiofs share are created in a
   temporary directory for each test, then removed. Disk format is
@@ -440,7 +427,7 @@ Everything else `run` arranges automatically on first invocation:
 
 To wire all of this up by hand, for example when integrating into a
 custom harness, the equivalent steps are: build the VMM, fetch a
-kernel, run `make initramfs` once, allocate a 16 MiB disk image and a
+kernel, run `make virtio-initramfs` once, allocate a 16 MiB disk image and a
 128 MiB pmem file per test, and pass kernel, initramfs, disk, pmem
 and the `vv.test=NAME` cmdline argument to the VMM. Reading
 `run.build_cmd` for the backend you target is the shortest path to
@@ -453,12 +440,12 @@ encodes device queue inputs into a versioned 64 KiB blob, patches it
 into a fuzz guest, boots the VMM, and classifies the result. With a
 coverage instrumented VMM it feeds new edges back into the corpus, and
 crashes are grouped by error class for triage. See
-[docs/fuzzing.md](docs/fuzzing.md).
+[fuzzing.md](fuzzing.md).
 
 ## Performance
 
 `run-perf` measures valid virtio requests separately from test verdicts.
-See [docs/performance.md](docs/performance.md).
+See [performance.md](performance.md).
 
 ## Found Bugs
 
