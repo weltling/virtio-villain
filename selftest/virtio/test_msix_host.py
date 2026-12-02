@@ -27,6 +27,7 @@ def load_sidecar(filename):
 
 net_pause = load_sidecar("n0203_tx_pause_resume.py")
 packed_pause = load_sidecar("n0204_packed_tx_pause_resume.py")
+rx_pause = load_sidecar("n0205_rx_pause_ownership.py")
 
 
 class HostTests(unittest.TestCase):
@@ -182,6 +183,28 @@ class HostTests(unittest.TestCase):
         with mock.patch.object(packed_pause, "pause") as pause:
             packed_pause.run(self.ctx)
         self.assertEqual(pause.call_count, 1)
+
+    def test_rx_injection_preserves_numbered_payload(self):
+        rx_pause._ports = {"net_rx_port": 41000, "net_rx_source_port": 41001}
+        for backend, size in (("qemu", 64), ("openvmm", 22)):
+            self.ctx.backend.name = backend
+            with mock.patch.object(rx_pause.socket, "socket") as create:
+                stream = create.return_value.__enter__.return_value
+                stream.sendto.return_value = size
+                rx_pause.send_packet(self.ctx, 2)
+            packet, address = stream.sendto.call_args.args
+            self.assertEqual(len(packet), size)
+            self.assertEqual(packet[-22:], b"vv-rx-\0\0\0\2" + b"\x42" * 12)
+            self.assertEqual(address, ("127.0.0.1", 41000))
+            stream.bind.assert_called_once_with(("127.0.0.1", 41001))
+
+    def test_rx_injection_failure_is_explicit(self):
+        rx_pause._ports = {"net_rx_port": 41000, "net_rx_source_port": 41001}
+        with mock.patch.object(rx_pause.socket, "socket") as create:
+            stream = create.return_value.__enter__.return_value
+            stream.sendto.return_value = 0
+            with self.assertRaisesRegex(OSError, "Short RX injection"):
+                rx_pause.send_packet(self.ctx, 1)
 
 
 if __name__ == "__main__":
