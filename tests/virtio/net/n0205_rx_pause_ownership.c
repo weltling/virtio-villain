@@ -8,28 +8,18 @@
 static test_result_t receive(struct vring *vr, uint16_t previous,
                              uint16_t head, uint8_t *buffer, uint8_t number)
 {
-    for (int i = 0; i < vv_host_timeout_ms(); i++) {
-        __sync_synchronize();
-        if (vr->used->idx != previous) {
-            uint16_t expected = previous + 1;
-            struct vring_used_elem used = vr->used->ring[previous % vr->size];
-            if (vr->used->idx != expected || used.id != head)
-                TFAIL("RX completion index %u ID %u, expected index %u ID %u",
-                      vr->used->idx, used.id, expected, head);
-            if (used.len != sizeof(struct virtio_net_hdr_mrg) + 64)
-                TFAIL("RX completion length %u, expected 76", used.len);
-            uint8_t tag[22];
-            memcpy(tag, "vv-rx-", 6);
-            memset(tag + 6, 0, 3);
-            tag[9] = number;
-            memset(tag + 10, 0x42, 12);
-            if (memcmp(buffer + used.len - sizeof(tag), tag, sizeof(tag)))
-                TFAIL("RX packet sequence did not match %u", number);
-            return TEST_PASS;
-        }
-        usleep(1000);
-    }
-    TFAIL("RX packet %u did not complete", number);
+    uint32_t len;
+    VV_TRY(vv_wait_used_one(vr, previous, head, &len, vv_host_timeout_ms()));
+    if (len != sizeof(struct virtio_net_hdr_mrg) + 64)
+        TFAIL("RX completion length %u, expected 76", len);
+    uint8_t tag[22];
+    memcpy(tag, "vv-rx-", 6);
+    memset(tag + 6, 0, 3);
+    tag[9] = number;
+    memset(tag + 10, 0x42, 12);
+    if (memcmp(buffer + len - sizeof(tag), tag, sizeof(tag)))
+        TFAIL("RX packet sequence did not match %u", number);
+    return TEST_PASS;
 }
 
 static test_result_t reclaimed(const uint8_t *buffer)
