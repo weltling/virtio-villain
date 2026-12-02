@@ -13,14 +13,19 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib/python"))
-from rig import images, lifecycle  # noqa: E402
-from virtio import msix_host  # noqa: E402
+from rig import images, lifecycle as rig_lifecycle  # noqa: E402
+from virtio import lifecycle, msix_host  # noqa: E402
 
-sidecar_spec = importlib.util.spec_from_file_location(
-    "net_pause", Path(__file__).resolve().parents[2]
-    / "tests/virtio/net/n0203_tx_pause_resume.py")
-net_pause = importlib.util.module_from_spec(sidecar_spec)
-sidecar_spec.loader.exec_module(net_pause)
+
+def load_sidecar(filename):
+    spec = importlib.util.spec_from_file_location(
+        filename, Path(__file__).resolve().parents[2] / "tests/virtio/net" / filename)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+net_pause = load_sidecar("n0203_tx_pause_resume.py")
 
 
 class HostTests(unittest.TestCase):
@@ -75,12 +80,12 @@ class HostTests(unittest.TestCase):
     def test_ch_actually_restores_after_guest_mutation(self):
         self.ctx.backend.name = "ch"
         events = []
-        with mock.patch.object(lifecycle, "ch_command",
+        with mock.patch.object(rig_lifecycle, "ch_command",
                                side_effect=lambda ctx, cmd, args=None:
                                events.append(cmd)), \
-                mock.patch.object(msix_host, "write_token",
+                mock.patch.object(lifecycle, "write_token",
                                   side_effect=lambda ctx, token: events.append(token)), \
-                mock.patch.object(msix_host, "wait_phase", return_value=True):
+                mock.patch.object(lifecycle, "wait_phase", return_value=True):
             msix_host.restore_mapping(self.ctx)
         self.assertEqual(events, [
             "pause", "snapshot", "resume", "vv-msix-saved", "pause", "delete",
@@ -95,23 +100,39 @@ class HostTests(unittest.TestCase):
                           else command)
             return {"return": "" if command == "human-monitor-command" else {}}
 
-        with mock.patch.object(lifecycle, "qmp", side_effect=api), \
-                mock.patch.object(msix_host, "write_token",
+        with mock.patch.object(rig_lifecycle, "qmp", side_effect=api), \
+                mock.patch.object(lifecycle, "write_token",
                                   side_effect=lambda ctx, token: events.append(token)), \
-                mock.patch.object(msix_host, "wait_phase", return_value=True):
+                mock.patch.object(lifecycle, "wait_phase", return_value=True):
             msix_host.restore_mapping(self.ctx)
         self.assertEqual(events, [
-            "stop", "blockdev-snapshot-sync", "savevm vv-msix", "cont",
-            "vv-msix-saved", "stop", "vv-msix-restored", "loadvm vv-msix", "cont",
+            "stop", "blockdev-snapshot-sync", "savevm vv-lifecycle", "cont",
+            "vv-msix-saved", "stop", "vv-msix-restored", "loadvm vv-lifecycle", "cont",
         ])
 
     def test_openvmm_uses_device_save_restore(self):
         self.ctx.backend.name = "openvmm"
-        with mock.patch.object(msix_host, "ch_command") as control, \
-                mock.patch.object(msix_host, "write_token") as token:
+        with mock.patch.object(lifecycle, "ch_command") as control, \
+                mock.patch.object(lifecycle, "write_token") as token:
             msix_host.restore_mapping(self.ctx)
         control.assert_called_once_with(self.ctx, "pulse-save-restore")
         token.assert_called_once_with(self.ctx, "vv-msix-restored")
+
+    def test_restore_failure_is_not_reported_as_success(self):
+        def api(ctx, command, args=None):
+            if command == "human-monitor-command" and "loadvm" in args["command-line"]:
+                raise RuntimeError("load failed")
+            return {"return": ""}
+
+        with mock.patch.object(rig_lifecycle, "qmp", side_effect=api), \
+                mock.patch.object(lifecycle, "write_token") as token, \
+                mock.patch.object(lifecycle, "wait_phase", return_value=True):
+            with self.assertRaisesRegex(RuntimeError, "load failed"):
+                lifecycle.restore(self.ctx, "saved", "mutated", "restored")
+        self.assertEqual(token.call_args_list, [
+            mock.call(self.ctx, "saved"), mock.call(self.ctx, "restored"),
+        ])
+        self.ctx.log.assert_not_called()
 
     def test_net_pause_acknowledges_only_after_host_action(self):
         events = []

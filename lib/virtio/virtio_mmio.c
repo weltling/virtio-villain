@@ -14,6 +14,23 @@
 #include <sys/mman.h>
 #include <unistd.h>
 
+static int map_device(struct virtio_mmio_dev *dev, uint32_t device_id)
+{
+    struct rig_phys_mapping region;
+    if (rig_phys_map(&region, dev->phys_base, dev->size) < 0)
+        return -1;
+    dev->base = region.base;
+    dev->device_id = mmio_read32(dev, VIRTIO_MMIO_DEVICE_ID);
+    if (mmio_read32(dev, VIRTIO_MMIO_MAGIC_VALUE) == VIRTIO_MMIO_MAGIC &&
+        mmio_read32(dev, VIRTIO_MMIO_VERSION) >= 1 &&
+        dev->device_id != 0 && (!device_id || dev->device_id == device_id))
+        return 0;
+    if (rig_phys_unmap(&region) < 0)
+        rig_die("unmap rejected virtio MMIO region");
+    dev->base = NULL;
+    return -1;
+}
+
 /*
  * Discover an MMIO virtio device by scanning platform devices in sysfs.
  * QEMU microvm and ARM virt expose devices as /sys/bus/platform/devices/
@@ -42,7 +59,7 @@ static int is_virtio_mmio_device(const char *platform_dir, const char *name)
     return strstr(buf, "LNRO0005") != NULL;
 }
 
-static int scan_platform_devices(struct virtio_mmio_dev *dev)
+static int scan_platform_devices(struct virtio_mmio_dev *dev, uint32_t device_id)
 {
     const char *platform_dir = "/sys/bus/platform/devices";
     DIR *dir = opendir(platform_dir);
@@ -64,8 +81,10 @@ static int scan_platform_devices(struct virtio_mmio_dev *dev)
             if (resource.base && resource.size <= UINT32_MAX) {
                 dev->phys_base = resource.base;
                 dev->size = resource.size;
-                closedir(dir);
-                return 0;
+                if (map_device(dev, device_id) == 0) {
+                    closedir(dir);
+                    return 0;
+                }
             }
         } else if (errno != ENODEV) {
             fprintf(stderr, RIG_TAG "-mmio-resource %s: %s\n", device, strerror(errno));
@@ -78,7 +97,7 @@ static int scan_platform_devices(struct virtio_mmio_dev *dev)
 /*
  * Fallback: scan device tree for virtio,mmio compatible nodes.
  */
-static int scan_device_tree(struct virtio_mmio_dev *dev)
+static int scan_device_tree(struct virtio_mmio_dev *dev, uint32_t device_id)
 {
     const char *dt_dir = "/proc/device-tree";
     DIR *dir = opendir(dt_dir);
@@ -105,8 +124,10 @@ static int scan_device_tree(struct virtio_mmio_dev *dev)
                 continue;
             dev->phys_base = resource.base;
             dev->size = resource.size;
-            closedir(dir);
-            return 0;
+            if (map_device(dev, device_id) == 0) {
+                closedir(dir);
+                return 0;
+            }
         } else {
             fprintf(stderr, RIG_TAG "-mmio-resource %s: %s\n", node, strerror(errno));
         }
@@ -117,42 +138,15 @@ static int scan_device_tree(struct virtio_mmio_dev *dev)
 
 int virtio_mmio_find(struct virtio_mmio_dev *dev)
 {
+    return virtio_mmio_find_type(dev, 0);
+}
+
+int virtio_mmio_find_type(struct virtio_mmio_dev *dev, uint32_t device_id)
+{
     memset(dev, 0, sizeof(*dev));
-
-    /* Try platform devices first, then device tree */
-    if (scan_platform_devices(dev) < 0 && scan_device_tree(dev) < 0)
-        return -1;
-
-    /* Map the MMIO region via /dev/mem */
-    int fd = open("/dev/mem", O_RDWR | O_SYNC);
-    if (fd < 0)
-        return -1;
-
-    uint64_t page_mask = PAGE_SIZE - 1;
-    uint64_t page_base = dev->phys_base & ~page_mask;
-    uint32_t page_offset = dev->phys_base & page_mask;
-    uint32_t map_size = dev->size + page_offset;
-
-    void *mapped = mmap(NULL, map_size, PROT_READ | PROT_WRITE,
-                        MAP_SHARED, fd, page_base);
-    close(fd);
-    if (mapped == MAP_FAILED)
-        return -1;
-
-    dev->base = (volatile void *)((char *)mapped + page_offset);
-
-    /* Validate magic value */
-    uint32_t magic = mmio_read32(dev, VIRTIO_MMIO_MAGIC_VALUE);
-    if (magic != VIRTIO_MMIO_MAGIC)
-        return -1;
-
-    /* Check version (must be 2 for modern/non-legacy) */
-    uint32_t version = mmio_read32(dev, VIRTIO_MMIO_VERSION);
-    if (version < 1)
-        return -1;
-
-    dev->device_id = mmio_read32(dev, VIRTIO_MMIO_DEVICE_ID);
-    return 0;
+    if (scan_platform_devices(dev, device_id) == 0)
+        return 0;
+    return scan_device_tree(dev, device_id);
 }
 
 int virtio_mmio_init_features(struct virtio_mmio_dev *dev, uint64_t wanted)

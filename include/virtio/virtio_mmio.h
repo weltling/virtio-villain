@@ -105,6 +105,8 @@ static inline void mmio_write16(struct virtio_mmio_dev *dev, uint32_t offset,
  * Returns 0 on success.
  */
 int virtio_mmio_find(struct virtio_mmio_dev *dev);
+/* Find a specific device type when more than one MMIO device is present. */
+int virtio_mmio_find_type(struct virtio_mmio_dev *dev, uint32_t device_id);
 
 /*
  * Perform MMIO virtio device initialization through FEATURES_OK.
