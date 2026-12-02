@@ -26,15 +26,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y ${{ matrix.pkgs }}
-      - run: make deps-check CC=${{ matrix.cc }}
-      - run: make -j$(nproc) CC=${{ matrix.cc }}
-      - run: make initramfs CC=${{ matrix.cc }}
-        if: matrix.arch == 'x86_64'
+      - run: make -j$(nproc) virtio CC=${{ matrix.cc }}
+  mshv-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make -j$(nproc) mshv CC=gcc
   selftest:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools fdisk dosfstools mtools
       - run: make -j$(nproc)
       - run: make selftest
   fuzz-build:
@@ -58,17 +60,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y ${{ matrix.pkgs }}
-      - run: make fuzz CC=${{ matrix.cc }}
-      - run: make fuzz-initramfs CC=${{ matrix.cc }}
+      - run: make virtio-fuzz CC=${{ matrix.cc }}
+      - run: make virtio-fuzz-initramfs CC=${{ matrix.cc }}
         if: matrix.arch == 'x86_64'
-      - run: test -f target/fuzz-initramfs.cpio.gz
+      - run: test -f target/virtio/fuzz-initramfs.cpio.gz
         if: matrix.arch == 'x86_64'
-  flake8:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y flake8
-      - run: make flake8
+      - run: make lint
   gitlint:
     runs-on: ubuntu-latest
     steps:

@@ -1,21 +1,10 @@
-# build outputs & runtime artifacts
 target/
-selftest/test_lib
-selftest/test_irq
-selftest/cloud-hypervisor
-selftest/virtio/test_lib
-selftest/virtio/cloud-hypervisor
-
-# editor
+__pycache__/
+*.pyc
 *.swp
 *~
 .vscode/
-
-# specs
 specs/
-
-# python
-__pycache__/
-
-# managed dependencies
-.deps/
+selftest/virtio/test_lib
+selftest/virtio/test_irq
+selftest/virtio/cloud-hypervisor

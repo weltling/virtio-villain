@@ -1,72 +1,51 @@
 # Contributing
 
-Contributions are welcome. The project is a small static C harness plus
-per-device test files; most contributions fall into a few categories:
+## Shared rules
 
-## Adding a Test
+Keep tests deterministic. Avoid timing dependent assertions. C code builds statically with `-Wall -Wextra -Werror`. Python follows `.flake8`. Run `make selftest` and `make lint` for changes to shared behavior.
 
-1. Pick the right category under `tests/<device>/` and the next free
-   numeric ID for that category.
-2. Use the existing tests as templates. Each test is a single C file
-   that calls `REGISTER_TEST(...)` at the bottom.
-3. Reference the spec section your test exercises in the comment header
-   and in the `REGISTER_TEST` arguments.
-4. Build with `make` and run via `./run -m <vmm> <TEST_ID>`.
+Use one logical change per commit. Subjects use `<area>: <Subject>` with a capital letter after the prefix. Test subjects use `tests: <ID> <Short description>`. Wrap commit bodies at 72 columns. All commits require sign off with `git commit -s` under the Developer Certificate of Origin.
 
-### Tests that need a host side action
+Open an issue first for non trivial changes such as new device support, shared APIs or test families.
 
-Some tests require something to happen on the host while the guest is
-running, hot plug, hot unplug, save and restore, snapshot, pause, on
-the fly config change. For those, drop a Python file next to the C
-file with the same numeric ID, for example `tests/blk/b0200_*.c` and
-`tests/blk/b0200_*.py`. The runner discovers it automatically and
-spawns its `run(ctx)` on a background thread.
+## Rig
 
-The `ctx` object exposes `backend.name` (`ch` or `qemu`), `vmm_pid`,
-`tmpdir` (private, removed at the end), `api_sock`, `disk`, `log()`,
-`wait_text(pattern, timeout)` against the shared guest output, a
-`stop_event`, and a `vm_api(command, args)` helper. `vm_api` shells
-out to `ch-remote` on Cloud Hypervisor and speaks QMP on QEMU. Skip
-cleanly when `ctx.backend.name` does not match or `ctx.api_sock` is
-`None`. The C side should report SKIP if the host action did not
-happen, FAIL only if the host did its part and the device failed the
-spec assertion. See [README.md](README.md) section "Host side
-sidecars" for the conceptual difference between these tests and the
-VMM integration test suites.
+Rig holds shared mechanisms. Device models, fixtures, test policy and suite names stay in the suites. Each suite supplies its tag and record prefix. Keep the result protocol and report formats stable.
 
-## Adding Support for a New Device
+The base profile in `kernel/rig` holds appliance plumbing. Generic optional features belong in `kernel/rig/fragments`. Options selecting what a suite tests belong in the suite profile. Add abstractions for actual suite needs rather than hypothetical consumers.
 
-1. Add device id to `include/villain/virtio_pci.h`.
-2. Create `lib/virtio_<device>.c/.h` if device specific configuration
-   handling is required, otherwise reuse the generic transport helpers.
-3. Add a new `tests/<device>/` directory and pick a unique single
-   letter prefix for test IDs.
-4. Update `bin/init.c` device discovery if a new probing helper is
-   needed.
-5. Update `README.md` Coverage table.
+Add host tests in `selftest/rig` for new behavior. Validate affected suites with their host tests and representative appliance runs where supported. Update the module table in [the Rig README](docs/rig/README.md) when adding modules and update user documentation for visible changes.
 
-## Coding Style
+## Virtio
 
-- C89 with selected C99 features, `-Wall -Wextra -Werror`.
-- No dynamic allocation in the harness path; tests use a fixed page
-  pool through `rig_alloc_pages`.
-- Static functions per file, no cross-file symbol leakage outside the
-  `lib/` API.
-- Keep tests deterministic. No timing dependent assertions.
+### Adding a test
 
-## Commit Messages
+1. Select the device under `tests/virtio/<device>/` and the next free numeric ID.
+2. Use an existing single C file as a template with `REGISTER_TEST(...)` at the bottom.
+3. Reference the specification section in the header comment and registration.
+4. Build with `make virtio` and run with `./run virtio -m <vmm> <TEST_ID>`.
 
-- One logical change per commit.
-- Subject line: `tests: <ID> <short description>` for tests,
-  `<area>: <subject>` for everything else. Capital letter after the
-  prefix. Hard wrap body at 72 columns.
+For host actions such as hot plug, snapshot or pause, add a Python sidecar beside the C file with the same numeric ID. For example use `tests/virtio/blk/b0200_*.c` and `tests/virtio/blk/b0200_*.py`. The runner discovers it and runs `run(ctx)` in a background thread.
 
-## Sign-off
+The context provides `backend.name`, `vmm_pid`, `tmpdir`, `api_sock`, `disk`, `log()`, `wait_text(pattern, timeout)`, `stop_event` and `vm_api(command, args)`. The last helper uses `ch-remote` for Cloud Hypervisor and QMP for QEMU. Skip when the backend is unsupported or `api_sock` is `None`. The guest reports SKIP if the host action did not happen and FAIL only when the host acted and the device violated the specification. See [Host side sidecars](docs/virtio/README.md#host-side-sidecars).
 
-All commits must be signed off (`git commit -s`) under the Developer
-Certificate of Origin.
+### Adding a device
 
-## Discussion
+1. Add the device ID in `include/virtio/virtio_pci.h`.
+2. Add device helpers in `lib/virtio` and `include/virtio` only when generic transport helpers do not suffice.
+3. Create `tests/virtio/<device>/` with a unique test ID prefix.
+4. Update discovery in `bin/virtio/init.c` if needed.
+5. Update the coverage table in [the Virtio README](docs/virtio/README.md).
 
-Open an issue first for non trivial changes (new device support,
-framework changes, public API additions in `lib/`).
+Use C89 with selected C99 features. Harness paths use the fixed page pool through `rig_alloc_pages` rather than dynamic allocation. Keep functions static unless they belong to the library API.
+
+## MSHV
+
+### Adding a test
+
+1. Select the family in `tests/mshv`: `ml` for partition lifecycle, `mr` for virtual processor registers and state or `tlfs` for Hyper-V behavior. Use the next free numeric ID.
+2. Use an existing single C file with `REGISTER_MSHV_TEST(...)` or `REGISTER_MSHV_TEST_XFAIL(...)` at the bottom.
+3. TL tests record the specification version and numbered section in the registration and identify the requirement in the header comment.
+4. Build with `make mshv` and run with `./run mshv <TEST_ID>`.
+
+Shared fixtures and ABI definitions live in `lib/mshv` and `include/mshv`. Shared build or execution mechanisms belong in Rig. Suite kernel options belong in `kernel/mshv`. Generic options come from `kernel/rig` and the chunks selected by `kernel/mshv/manifest.json`.
