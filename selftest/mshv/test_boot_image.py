@@ -261,12 +261,12 @@ class BootImageTests(unittest.TestCase):
                     if mode == "output":
                         options.extend(["--output", str(root / "selected diagnostics")])
                     args = appliance.parse_args(suite, [
-                        "--kernel", str(inputs["mshv-kernel"]),
-                        "--initramfs", str(inputs["mshv-initramfs"]),
+                        "--kernel", str(inputs["kernel"]),
+                        "--initramfs", str(inputs["initramfs"]),
                         "--esp", str(inputs["esp"]),
                         "--firmware", str(inputs["firmware"]),
                         "--vmm", str(vmm), "--jobs", "8", "--repeat", "2", *options])
-                    target = source / ("target" if mode == "default" else "selected-build")
+                    target = source / ("target" if mode == "default" else "selected-build") / "mshv"
                     args.boot_image = boot_image.prepare_image(target / "boot", **inputs)
                     original = (sha256(args.boot_image),
                                 args.boot_image.stat().st_mtime_ns)
@@ -296,10 +296,10 @@ class BootImageTests(unittest.TestCase):
                     self.assertFalse(list(directory.rglob("boot.img")))
                     self.assertFalse(list(directory.rglob("firmware.fd")))
                     self.assertEqual(report["kernel_sha256"],
-                                     sha256(inputs["mshv-kernel"]))
+                                     sha256(inputs["kernel"]))
                     self.assertEqual(report["initramfs_sha256"],
-                                     sha256(inputs["mshv-initramfs"]))
-                    self.assertFalse((source / "target/mshv/nested-hyperv").exists())
-                    self.assertFalse((source / "target/mshv/image-work").exists())
+                                     sha256(inputs["initramfs"]))
+                    self.assertFalse((target / "nested-hyperv").exists())
+                    self.assertFalse((target / "image-work").exists())
                     self.assertFalse((target / "mshv").exists())
             self.assertEqual(build.call_count, 2)
