@@ -2,8 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """Console and vsock pause protocols without a VMM."""
 
+import errno
 import importlib.util
 from pathlib import Path
+import socket
 import sys
 import threading
 from types import SimpleNamespace
@@ -22,6 +24,7 @@ def load_sidecar(name, relative):
 
 
 console = load_sidecar("console_pause", "tests/virtio/console/c0200_pause_tx.py")
+vsock = load_sidecar("vsock_pause", "tests/virtio/vsock/v0201_pause_during_rw.py")
 block = load_sidecar("block_pause", "tests/virtio/blk/b0204_pause_resume.py")
 
 
@@ -84,6 +87,89 @@ class ConsoleTests(unittest.TestCase):
         with mock.patch.object(block, "pause") as pause:
             block.run(ctx)
         pause.assert_called_once_with(ctx, "vv-b0204-before-pause", "vv-b0204-resumed")
+
+
+class VsockTests(unittest.TestCase):
+    def test_fragmented_data_is_verified(self):
+        peer = mock.Mock()
+        peer.recv.side_effect = [b"vv-", b"data", b"\n"]
+        vsock.receive_exact(peer, b"vv-data\n")
+        self.assertEqual(peer.recv.call_count, 3)
+
+    def test_corrupt_or_truncated_data_fails(self):
+        for chunks in ([b"wrong"], [b"da", b""]):
+            with self.subTest(chunks=chunks):
+                peer = mock.Mock()
+                peer.recv.side_effect = chunks
+                with self.assertRaises(RuntimeError):
+                    vsock.receive_exact(peer, b"data\n")
+
+    def test_listener_permission_failure_is_an_explicit_skip(self):
+        ctx = context()
+        listener = mock.Mock()
+        listener.bind.side_effect = PermissionError(errno.EACCES, "denied")
+        with mock.patch.object(vsock, "ready"), \
+                mock.patch.object(vsock, "wait_phase", return_value=True), \
+                mock.patch.object(vsock.socket, "socket", return_value=listener), \
+                mock.patch.object(vsock, "write_token") as token:
+            with self.assertRaises(unittest.SkipTest):
+                vsock.run(ctx)
+        token.assert_called_once_with(ctx, "vv-v0201-unavailable")
+        listener.close.assert_called_once()
+
+    def test_listener_resource_failure_is_not_a_skip(self):
+        ctx = context()
+        with mock.patch.object(vsock, "ready"), \
+                mock.patch.object(vsock, "wait_phase", return_value=True), \
+                mock.patch.object(vsock.socket, "socket",
+                                  side_effect=OSError(errno.EMFILE, "no descriptors")):
+            with self.assertRaises(OSError):
+                vsock.run(ctx)
+        ctx.skip.assert_not_called()
+
+    def test_real_stream_stays_open_across_pause(self):
+        ctx = context()
+        host, guest = socket.socketpair()
+        self.addCleanup(host.close)
+        self.addCleanup(guest.close)
+        guest.settimeout(3)
+        resumed = threading.Event()
+        errors = []
+
+        def guest_exchange():
+            try:
+                guest.sendall(b"vv-v0201-guest-")
+                guest.sendall(b"before\n")
+                vsock.receive_exact(guest, b"vv-v0201-host-before\n")
+                if not resumed.wait(3):
+                    raise TimeoutError("pause acknowledgement missing")
+                guest.sendall(b"vv-v0201-guest-after\n")
+                vsock.receive_exact(guest, b"vv-v0201-host-after\n")
+            except BaseException as error:
+                errors.append(error)
+                guest.close()
+
+        listener = mock.Mock()
+        listener.accept.return_value = (host, None)
+        worker = threading.Thread(target=guest_exchange)
+        worker.start()
+        try:
+            with mock.patch.object(vsock, "write_token") as token, \
+                    mock.patch.object(vsock, "pause",
+                                      side_effect=lambda *args: resumed.set()) as pause, \
+                    mock.patch.object(vsock, "wait_phase", return_value=True):
+                vsock.serve(ctx, listener)
+            self.assertEqual(token.call_args_list, [
+                mock.call(ctx, "vv-v0201-listening"),
+                mock.call(ctx, "vv-v0201-verified"),
+            ])
+            pause.assert_called_once_with(
+                ctx, "vv-v0201-before-pause", "vv-v0201-resumed")
+        finally:
+            resumed.set()
+            worker.join(4)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(errors, [])
 
 
 if __name__ == "__main__":
