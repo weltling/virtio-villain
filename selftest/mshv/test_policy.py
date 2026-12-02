@@ -15,11 +15,9 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "lib/python"))
-from mshv import bootstrap  # noqa: E402
-RIG = bootstrap.resolve()
-bootstrap.load()
+RIG = ROOT
 from rig import appliance  # noqa: E402
 from mshv.suite import create  # noqa: E402
 from test_build import install_build_fixture  # noqa: E402
@@ -35,7 +33,7 @@ class PolicyTests(unittest.TestCase):
                  patch.object(module, "validate_boot_inputs") as validate, \
                  patch.object(module, "executable") as executable, \
                  patch.object(os, "open") as opened, \
-                 self.assertRaisesRegex(RuntimeError, "No prepared boot components.*make esp"):
+                 self.assertRaisesRegex(RuntimeError, "No prepared boot components.*make mshv-esp"):
                 suite.preflight(args)
         resolve.assert_not_called()
         validate.assert_not_called()
@@ -52,7 +50,7 @@ class PolicyTests(unittest.TestCase):
                      patch.dict(os.environ, {"TARGET": str(root / "default")}):
                     options = [] if selected is None else ["--build-dir", str(selected)]
                     args = appliance.parse_args(suite, ["--list", *options])
-                    expected = (selected or root / "default") / "mshv-boot-inputs/esp"
+                    expected = (selected or root / "default") / "mshv/mshv-boot-inputs/esp"
                     expected.mkdir(parents=True)
                     with patch.object(module, "resolve_firmware",
                                       return_value=Path("/firmware")), \
@@ -68,7 +66,7 @@ class PolicyTests(unittest.TestCase):
                     validate.assert_called_once_with(
                         args.kernel, args.initramfs, expected, firmware=Path("/firmware"))
                     prepare.assert_called_once_with(
-                        (selected or root / "default") / "boot",
+                        (selected or root / "default") / "mshv/boot",
                         args.kernel, args.initramfs, expected, Path("/firmware"))
                     network.assert_not_called()
                     args.workspace = root / "diagnostics"
@@ -107,28 +105,26 @@ class PolicyTests(unittest.TestCase):
             root = Path(temporary)
             (root / "include/mshv").mkdir(parents=True)
             (root / "include/mshv/mshv.h").write_text('#define TLFS_SPEC_V6_0B "6.0b"\n')
-            framework = root / "framework"
-            framework.mkdir()
+            framework = root
+            framework.mkdir(exist_ok=True)
             record = root / "sources"
-            (framework / "Makefile").write_text(
-                f"appliance:\n\t@printf '%s\\n' \"$(APPLIANCE_SRCS)\" > '{record}'\n")
-            install_build_fixture(root, framework)
             (framework / "Makefile").write_text(
                 f"appliance:\n\t@printf '%s\\n' \"$(APPLIANCE_SRCS)\" > '{record}'\n"
                 '\t@mkdir -p "$(APPLIANCE_TARGET)"\n'
                 '\t@printf "fixture" > "$(APPLIANCE_TARGET)/init"\n')
+            install_build_fixture(root, framework)
             paths = {
-                "ML010": root / "tests/ml/first.c",
-                "ML030": root / "tests/ml/added.c",
-                "MR020": root / "tests/mr/second.c"}
+                "ML010": root / "tests/mshv/ml/first.c",
+                "ML030": root / "tests/mshv/ml/added.c",
+                "MR020": root / "tests/mshv/mr/second.c"}
             for name in ("ML010", "MR020"):
                 path = paths[name]
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(f'REGISTER_MSHV_TEST({name}, test, "Fixture {name}", "", "");\n')
-            ignored = root / "tests/ml/nested/ignored.c"
+            ignored = root / "tests/mshv/ml/nested/ignored.c"
             ignored.parent.mkdir()
             ignored.write_text('REGISTER_MSHV_TEST(XX001, test, "Ignored", "", "");\n')
-            (root / "tests/ignored.c").write_text(
+            (root / "tests/mshv/ignored.c").write_text(
                 'REGISTER_MSHV_TEST(XX002, test, "Ignored", "", "");\n')
             for names in (
                     ("ML010", "MR020"), ("ML010", "ML030", "MR020"), ("ML030", "MR020")):
@@ -140,11 +136,12 @@ class PolicyTests(unittest.TestCase):
                         paths["ML010"].unlink()
                     subprocess.run([
                         "make", "--no-print-directory", "-C", str(root),
-                        f"RIG_DIR={framework}", "init",
+                        "mshv-init",
                     ], check=True, capture_output=True, text=True, timeout=20)
                     expected = [root / name for name in (
-                        "bin/mshv.c", "lib/appliance.c", "lib/lifecycle.c", "lib/registers.c",
-                        "lib/translation.c")]
+                        "bin/mshv/mshv.c", "lib/mshv/appliance.c",
+                        "lib/mshv/lifecycle.c", "lib/mshv/registers.c",
+                        "lib/mshv/translation.c", "lib/rig/io.c")]
                     expected.extend(sorted(paths[name] for name in names))
                     self.assertEqual(record.read_text().split(), list(map(str, expected)))
                     with patch.dict(suite.list_tests.__globals__, {"ROOT": root}):
@@ -159,7 +156,7 @@ class PolicyTests(unittest.TestCase):
         text = " ".join(output.getvalue().split())
         for expected in ("--vmm", "--esp", "CLOUDHV_EFI.fd", "make help",
                          "--kernel", "--firmware", "--offline", "SHA256",
-                         "openvmm-firmware/MSVM.fd", "make openvmm-firmware"):
+                         "openvmm-firmware/MSVM.fd", "make mshv-firmware"):
             self.assertIn(expected, text)
         self.assertNotIn("/boot/efi", text)
 
@@ -170,7 +167,7 @@ class PolicyTests(unittest.TestCase):
                  patch.dict(os.environ, {"TARGET": "target"}):
                 options = [] if selected is None else ["--build-dir", selected]
                 args = appliance.parse_args(suite, ["--list", *options])
-                expected = ROOT / (selected or "target")
+                expected = ROOT / (selected or "target") / "mshv"
                 self.assertEqual(args.binary, expected / "init")
                 self.assertEqual(args.initramfs, expected / "initramfs.cpio.gz")
                 self.assertEqual(suite.binary, args.binary)
@@ -179,18 +176,18 @@ class PolicyTests(unittest.TestCase):
     def test_default_kernel_matches_the_suite_build_output(self):
         suite = create()
         self.assertIsNone(suite.kernel)
-        self.assertIn(f"make -C {ROOT} kernel ", suite.kernel_build_hint)
+        self.assertIn(f"make -C {ROOT} mshv-kernel ", suite.kernel_build_hint)
         self.assertIn("MSHV_SOURCE=PATH", suite.kernel_build_hint)
         self.assertNotIn("KERNEL_CONFIGS=PATH", suite.kernel_build_hint)
         self.assertIsNone(appliance.parse_args(suite, ["--list"]).kernel)
         with tempfile.TemporaryDirectory() as work:
             kernel = Path(work) / "built-kernel"
             archive = Path(work) / "archive"
-            kernel.write_bytes(b"kernel")
+            kernel.write_bytes(b"mshv-kernel")
             archive.write_bytes(b"archive")
             target = Path(work) / "selected-output"
-            target.mkdir()
-            (target / "kernel-result.json").write_text(json.dumps({
+            (target / "mshv").mkdir(parents=True)
+            (target / "mshv/kernel-result.json").write_text(json.dumps({
                 "image": str(kernel), "arch": "x86_64", "format": "bzImage"}))
             args = appliance.parse_args(suite, [
                 "--build-dir", str(target), "--initramfs", str(archive),
@@ -231,7 +228,7 @@ class PolicyTests(unittest.TestCase):
                 self.assertEqual(line[-12:], f"{info[1]:<4} {info[2]:<7}")
                 if len(info[0]) > 60:
                     self.assertEqual(line[66], "~")
-        sources = sorted(ROOT.glob("tests/*/*.c"))
+        sources = sorted(ROOT.glob("tests/mshv/*/*.c"))
         self.assertTrue(sources)
         self.assertEqual(list(entries), [
             source.stem.split("_", 1)[0].upper() for source in sources])
@@ -403,7 +400,7 @@ class PolicyTests(unittest.TestCase):
             for selected, (binary, backend), esp, offline in cases:
                 with self.subTest(selected=selected, backend=backend, esp=esp, offline=offline), \
                      patch.dict(os.environ, {"TARGET": str(default)}):
-                    target = selected or default
+                    target = (selected or default) / "mshv"
                     firmware = target / "openvmm-firmware/MSVM.fd"
                     firmware.parent.mkdir(parents=True, exist_ok=True)
                     firmware.write_bytes(b"firmware")
@@ -443,7 +440,7 @@ class PolicyTests(unittest.TestCase):
         suite = create()
         module = sys.modules[type(suite).__module__]
         with tempfile.TemporaryDirectory() as work:
-            firmware = Path(work) / "openvmm-firmware/MSVM.fd"
+            firmware = Path(work) / "mshv/openvmm-firmware/MSVM.fd"
             args = appliance.parse_args(suite, [
                 "--list", "--vmm", "/local/openvmm", "--build-dir", work,
                 "--esp", "/components"])
@@ -452,7 +449,7 @@ class PolicyTests(unittest.TestCase):
                  patch.object(module, "executable") as executable, \
                  patch.object(os, "open") as opened, \
                  patch("urllib.request.urlopen") as network, \
-                 self.assertRaisesRegex(RuntimeError, "make openvmm-firmware") as error:
+                 self.assertRaisesRegex(RuntimeError, "make mshv-firmware") as error:
                 suite.preflight(args)
             self.assertIn(str(firmware), str(error.exception))
         resolve.assert_not_called()

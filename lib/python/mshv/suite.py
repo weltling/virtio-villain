@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import shlex
 import subprocess
 import sys
 import rig
@@ -34,7 +35,7 @@ class MshvSuite(Appliance):
     def add_arguments(self, parser):
         parser.epilog = (
             "Use --vmm to select the Cloud Hypervisor or OpenVMM executable. "
-            "OpenVMM uses KVM and local MSVM.fd prepared with make openvmm-firmware. "
+            "OpenVMM uses KVM and local MSVM.fd prepared with make mshv-firmware. "
             f"Cloud Hypervisor prefers installed UEFI firmware at {FIRMWARE}, otherwise download "
             "the latest cloud-hypervisor/edk2 CLOUDHV.fd with SHA256 verification. "
             "Boot files are checked before launching tests. "
@@ -49,7 +50,7 @@ class MshvSuite(Appliance):
                             "build output openvmm-firmware/MSVM.fd)")
         parser.add_argument("--esp", type=Path,
                             help="Local boot components (default: selected build output "
-                            "mshv-boot-inputs/esp, prepared with make esp)")
+                            "mshv-boot-inputs/esp, prepared with make mshv-esp)")
         parser.add_argument("--offline", action="store_true",
                             help="Use installed or cached firmware without network access")
 
@@ -60,7 +61,7 @@ class MshvSuite(Appliance):
             if not args.esp.is_dir():
                 raise RuntimeError(
                     f"No prepared boot components at {args.esp}. "
-                    "Run make esp with the matching TARGET or select --esp PATH.")
+                    "Run make mshv-esp with the matching TARGET or select --esp PATH.")
         args.esp = args.esp.resolve()
         backend = vmm_backend(args.vmm, args.backend)
         if isinstance(backend, OpenVmm):
@@ -69,7 +70,7 @@ class MshvSuite(Appliance):
                 if not args.firmware.is_file():
                     raise RuntimeError(
                         f"No prepared OpenVMM firmware at {args.firmware}. "
-                        "Run make openvmm-firmware with the matching TARGET "
+                        "Run make mshv-firmware with the matching TARGET "
                         "or select --firmware PATH.")
             args.firmware = args.firmware.resolve()
         else:
@@ -139,12 +140,34 @@ def create():
                      initramfs=context.initramfs, build_spec=build,
                      tag=TAG, protocol_prefix=PROTOCOL_PREFIX, host_shutdown=True,
                      kernel_build_hint=(
-                         f"Build it with make -C {ROOT} kernel "
+                         f"Build it with make -C {ROOT} mshv-kernel "
                          "MSHV_SOURCE=PATH, "
                          "or select another image with --kernel PATH."))
 
 
 def run(context, argv):
-    """The run mode of the suite contract."""
+    """Run the MSHV suite."""
     from rig.appliance import main
     return main(create(), argv)
+
+
+def kernel(context, argv):
+    """Apply the MSHV source and configuration policy to the shared builder."""
+    from rig import kernel as builder
+    if "-h" in argv or "--help" in argv:
+        return builder.main(["--build-user", "mshv-villain",
+                             "--cache-dir", str(context.target / "kernel-cache"), "--help"])
+    parser = argparse.ArgumentParser(description="Build the MSHV kernel", add_help=False)
+    parser.add_argument("--source", required=True, type=Path)
+    parser.add_argument("--config", action="append", default=[])
+    options, extra = parser.parse_known_args(argv)
+    build = create_build(context.root).context()
+    configs = [*shlex.split(os.environ.get("KERNEL_CONFIGS", "")), *options.config]
+    build.variables.update(MSHV_SOURCE=str(options.source.resolve()),
+                           KERNEL_CONFIGS=shlex.join(configs),
+                           KERNEL_ARGS=shlex.join(extra))
+    try:
+        build.build(["kernel"])
+    except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+        parser.exit(2, f"Kernel build failed: {error}\n")
+    return 0

@@ -15,6 +15,7 @@
 #include <unistd.h>
 
 #include "mshv/mshv.h"
+#include "rig/io.h"
 
 #define IOCTL_ENTRY(request, targets, error) {request, #request, targets, error}
 
@@ -62,15 +63,7 @@ const size_t mshv_ioctl_count = sizeof(mshv_ioctl_table) / sizeof(mshv_ioctl_tab
 test_result_t mshv_expect_ioctl(int fd, unsigned long request, void *arg,
                               const char *operation, int expected_errno)
 {
-    errno = 0;
-    int rc = ioctl(fd, request, arg);
-    int actual_errno = errno;
-    if ((expected_errno == 0 && rc != 0) ||
-        (expected_errno != 0 && (rc != -1 || actual_errno != expected_errno)))
-        TFAIL("%s: expected rc=%d errno=%d (%s), actual rc=%d errno=%d (%s)",
-              operation, expected_errno ? -1 : 0, expected_errno,
-              strerror(expected_errno), rc, actual_errno, strerror(actual_errno));
-    return TEST_PASS;
+    return rig_expect_ioctl(RIG_TAG, fd, request, arg, operation, expected_errno);
 }
 
 test_result_t mshv_expect_hvcall(int fd, struct mshv_root_hvcall *args,
@@ -99,14 +92,7 @@ test_result_t mshv_expect_hvcall(int fd, struct mshv_root_hvcall *args,
 
 test_result_t mshv_close(int *fd, const char *operation)
 {
-    if (*fd < 0)
-        return TEST_PASS;
-    int owned = *fd;
-    *fd = -1;
-    if (close(owned) != 0)
-        TFAIL("%s: close(%d) expected 0, actual -1 errno=%d (%s)",
-              operation, owned, errno, strerror(errno));
-    return TEST_PASS;
+    return rig_close(RIG_TAG, fd, operation);
 }
 
 test_result_t mshv_cleanup(struct mshv_fixture *f)
@@ -123,27 +109,11 @@ test_result_t mshv_cleanup(struct mshv_fixture *f)
 
 test_result_t mshv_check_fd(int fd, const char *operation, ...)
 {
-    int actual_errno = errno;
-    int flags = -1;
-    if (fd >= 0) {
-        flags = fcntl(fd, F_GETFD);
-        actual_errno = flags < 0 ? errno : 0;
-    }
-    if (flags >= 0 && (flags & FD_CLOEXEC))
-        return TEST_PASS;
-    printf(RIG_TAG "-fail %s:%d: ", __FILE__, __LINE__);
     va_list args;
     va_start(args, operation);
-    vprintf(operation, args);
+    test_result_t result = rig_check_fdv(RIG_TAG, fd, FD_CLOEXEC, operation, args);
     va_end(args);
-    if (fd < 0)
-        printf(": expected resource fd >= 0, actual %d errno=%d (%s)\n",
-               fd, actual_errno, strerror(actual_errno));
-    else
-        printf(": fd=%d expected F_GETFD with FD_CLOEXEC, actual %d errno=%d\n",
-               fd, flags, actual_errno);
-    fflush(stdout);
-    return TEST_FAIL;
+    return result;
 }
 
 static test_result_t open_partition(struct mshv_fixture *f, uint64_t flags)

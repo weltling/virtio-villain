@@ -12,11 +12,12 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from mshv import esp
+from hyperv import esp
 from rig import artifacts
-from test_boot_image import RIG, pe_image
+from test_boot_image import pe_image
+from test_build import install_shared_files
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 class EspTests(unittest.TestCase):
@@ -183,7 +184,7 @@ class EspTests(unittest.TestCase):
 
     def test_missing_extraction_tool_fails_before_downloads(self):
         self.tool.return_value = None
-        with self.assertRaisesRegex(RuntimeError, "Missing RPM extraction tool: bsdtar"):
+        with self.assertRaisesRegex(RuntimeError, "Missing package extraction tool: bsdtar"):
             self.fetch()
         self.network.assert_not_called()
 
@@ -206,9 +207,7 @@ class EspMakeTests(unittest.TestCase):
             suite = root / "suite"
             library = suite / "lib/python/mshv"
             library.mkdir(parents=True)
-            for name in ("__init__.py", "bootstrap.py", "__main__.py"):
-                shutil.copyfile(ROOT / "lib/python/mshv" / name, library / name)
-            shutil.copyfile(ROOT / "Makefile", suite / "Makefile")
+            install_shared_files(suite)
             record = root / "arguments.json"
             for name in ("esp", "firmware"):
                 (library / f"{name}.py").write_text(
@@ -218,12 +217,12 @@ class EspMakeTests(unittest.TestCase):
             for goal, directory, target in (
                     (goal, directory, target)
                     for goal, directory in (
-                        ("esp", "mshv-boot-inputs"), ("openvmm-firmware", "openvmm-firmware"))
+                        ("mshv-esp", "mshv-boot-inputs"), ("mshv-firmware", "openvmm-firmware"))
                     for target in ("target", str(root / "custom output"))):
                 with self.subTest(goal=goal, target=target):
                     result = subprocess.run([
                         "make", "--no-print-directory", "-C", str(suite),
-                        "-j", goal, goal, f"TARGET={target}", f"RIG_DIR={RIG}",
+                        "-j", goal, goal, f"TARGET={target}",
                     ], capture_output=True, text=True, timeout=20)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     expected = Path(target)
@@ -234,8 +233,8 @@ class EspMakeTests(unittest.TestCase):
                     output = Path(arguments[1])
                     if not output.is_absolute():
                         output = suite / output
-                    self.assertEqual(output, expected / directory)
-            self.assertFalse((suite / "target/init").exists())
+                    self.assertEqual(output, expected / "mshv" / directory)
+            self.assertFalse((suite / "target/mshv/init").exists())
 
 
 if __name__ == "__main__":

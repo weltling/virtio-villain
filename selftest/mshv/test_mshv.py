@@ -10,17 +10,15 @@ import sys
 import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "lib/python"))
-from mshv import bootstrap  # noqa: E402
-RIG = bootstrap.resolve()
-bootstrap.load()
+RIG = ROOT
 from rig import appliance  # noqa: E402
 
 
 class AbiTests(unittest.TestCase):
     def test_one_case_per_source(self):
-        sources = sorted((ROOT / "tests").glob("*/*.c"))
+        sources = sorted((ROOT / "tests/mshv").glob("*/*.c"))
         prefixes = {"ml": "ml", "mr": "mr", "tlfs": "tl"}
         self.assertTrue(sources)
         for source in sources:
@@ -33,7 +31,7 @@ class AbiTests(unittest.TestCase):
                 self.assertEqual(prefixes[source.parent.name], source.stem[:2])
 
     def test_tlfs_sources_identify_requirements(self):
-        sources = sorted((ROOT / "tests/tlfs").glob("*.c"))
+        sources = sorted((ROOT / "tests/mshv/tlfs").glob("*.c"))
         expected = {
             "TL0001": "7.8",
             "TL0002": "7.10.1",
@@ -84,11 +82,12 @@ class FixtureTests(unittest.TestCase):
                 "mshv_test_cpuid((leaf), &(a), &(b), &(c), &(d))\n")
             command = ["cc", "-O2", "-Wall", "-Wextra", "-Werror", "-I", str(ROOT / "include"),
                        "-I", str(RIG / "include"), "-I", str(root),
-                       str(ROOT / "selftest/test_mshv.c"),
-                       str(ROOT / "lib/appliance.c"),
-                       str(ROOT / "lib/lifecycle.c"), str(ROOT / "lib/registers.c"),
-                       str(ROOT / "lib/translation.c"),
-                       *(str(source) for source in sorted((ROOT / "tests").glob("*/*.c"))),
+                       str(ROOT / "selftest/mshv/test_mshv.c"),
+                       str(ROOT / "lib/mshv/appliance.c"),
+                       str(ROOT / "lib/mshv/lifecycle.c"), str(ROOT / "lib/mshv/registers.c"),
+                       str(ROOT / "lib/mshv/translation.c"),
+                       str(ROOT / "lib/rig/io.c"),
+                       *(str(source) for source in sorted((ROOT / "tests/mshv").glob("*/*.c"))),
                        "-pthread", "-Wl,--wrap=open,--wrap=close,--wrap=fcntl,--wrap=ioctl",
                        "-Wl,--wrap=getrlimit,--wrap=setrlimit",
                        "-o", str(binary)]

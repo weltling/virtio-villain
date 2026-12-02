@@ -6,30 +6,38 @@ import gzip
 import json
 import os
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "lib/python"))
-from mshv import bootstrap  # noqa: E402
-RIG = bootstrap.resolve()
-bootstrap.load()
+RIG = ROOT
 
 
 def install_shared_files(root):
-    """Copy what make and run need before rig is available."""
-    for name in ("Makefile", "run", "suite.toml"):
-        if not (root / name).exists():
-            shutil.copy2(ROOT / name, root / name)
-    package = root / "lib/python/mshv"
-    package.mkdir(parents=True, exist_ok=True)
-    for name in ("__init__.py", "bootstrap.py", "__main__.py"):
-        if not (package / name).exists():
-            shutil.copyfile(ROOT / "lib/python/mshv" / name, package / name)
+    """Install the shared tree and keep fixture rules for appliance submakes."""
+    root.mkdir(parents=True, exist_ok=True)
+    makefile = root / "Makefile"
+    fixture = makefile.read_text() if makefile.exists() else ""
+    if "appliance:" not in fixture:
+        fixture = ""
+    for name in ("Makefile", "run", "build-kernel"):
+        shutil.copy2(ROOT / name, root / name)
+    if fixture:
+        makefile.write_text(
+            "ifeq ($(MAKECMDGOALS),appliance)\n" + fixture
+            + "else\n" + makefile.read_text() + "endif\n")
+    for directory in ("lib/python/rig", "lib/python/mshv", "lib/python/hyperv",
+                      "include/rig", "lib/rig", "kernel/rig"):
+        for source in (ROOT / directory).rglob("*"):
+            if source.is_file() and "__pycache__" not in source.parts:
+                destination = root / source.relative_to(ROOT)
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                if not destination.exists():
+                    shutil.copyfile(source, destination)
 
 
 def install_suite(root):
@@ -40,29 +48,24 @@ def install_suite(root):
         if not (package / source.name).exists():
             shutil.copyfile(source, package / source.name)
     install_shared_files(root)
-    (root / "kernel").mkdir(exist_ok=True)
-    for source in (*(ROOT / "kernel").glob("*.config"), ROOT / "kernel/manifest.json"):
-        destination = root / "kernel" / source.name
+    (root / "kernel/mshv").mkdir(parents=True, exist_ok=True)
+    for source in (*(ROOT / "kernel/mshv").glob("*.config"), ROOT / "kernel/mshv/manifest.json"):
+        destination = root / "kernel/mshv" / source.name
         if not destination.exists():
             shutil.copyfile(source, destination)
-    if not (root / "include").exists():
-        shutil.copytree(ROOT / "include", root / "include")
-    for name in ("bin/mshv.c", "lib/appliance.c", "lib/lifecycle.c", "lib/registers.c",
-                 "lib/translation.c"):
+    if not (root / "include/mshv").exists():
+        shutil.copytree(ROOT / "include/mshv", root / "include/mshv")
+    for name in ("bin/mshv/mshv.c", "lib/mshv/appliance.c", "lib/mshv/lifecycle.c",
+                 "lib/mshv/registers.c",
+                 "lib/mshv/translation.c"):
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         if not path.exists():
             path.write_text("/* fixture source */\n")
 
 
-def install_build_fixture(root, framework):
-    """Create a Rig checkout with stubbable modules and a suite tree."""
-    library = framework / "lib/python/rig"
-    library.mkdir(parents=True, exist_ok=True)
-    for source in (RIG / "lib/python/rig").glob("*.py"):
-        destination = library / source.name
-        if not destination.exists():
-            shutil.copyfile(source, destination)
+def install_build_fixture(root, framework=None):
+    """Install a shared tree with optional fixture build rules."""
     install_suite(root)
 
 
@@ -70,7 +73,7 @@ class KernelConfigTests(unittest.TestCase):
     @staticmethod
     def effective(arch):
         from rig import kernel
-        _, configs = kernel.profile(arch, ROOT / "kernel")
+        _, configs = kernel.profile(arch, ROOT / "kernel/mshv")
         return {f"{key}={value}" for key, value in
                 kernel.config_values(kernel.merge_configs(configs)).items()}
 
@@ -96,102 +99,63 @@ class KernelConfigTests(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("make"), "Make required for build checks")
 class BuildTests(unittest.TestCase):
-    def test_relocated_selftests_import_rig_from_rig_dir(self):
+    def test_relocated_selftests_import_the_shared_tree(self):
         with tempfile.TemporaryDirectory() as temporary:
-            suite = Path(temporary) / "suite"
-            install_suite(suite)
-            tests = suite / "selftest"
-            tests.mkdir()
+            root = Path(temporary) / "tree"
+            install_suite(root)
+            tests = root / "selftest/mshv"
+            tests.mkdir(parents=True)
             modules = ("test_build", "test_mshv", "test_boot_image", "test_policy")
             for name in modules:
-                shutil.copyfile(ROOT / "selftest" / f"{name}.py", tests / f"{name}.py")
-            environment = dict(os.environ, PYTHONPATH=str(tests), RIG_DIR=str(RIG),
-                               PYTHONDONTWRITEBYTECODE="1")
+                shutil.copyfile(ROOT / "selftest/mshv" / f"{name}.py", tests / f"{name}.py")
             result = subprocess.run([
                 sys.executable, "-c",
-                "import importlib\n"
-                "from pathlib import Path\n"
-                f"expected = Path({str(RIG)!r})\n"
+                "import importlib\nfrom pathlib import Path\n"
+                f"expected = Path({str(root)!r})\n"
                 f"for name in {modules!r}:\n"
                 "    module = importlib.import_module(name)\n"
-                "    assert module.RIG == expected, name\n"
+                "    assert module.ROOT == expected, name\n"
                 "import mshv, rig\n"
-                "assert Path(rig.__file__).resolve().parent == expected / 'lib/python/rig'\n"
-                "assert Path(mshv.__file__).resolve().parent == "
-                f"Path({str(suite / 'lib/python/mshv')!r})\n",
-            ], cwd=temporary, env=environment, capture_output=True, text=True, timeout=20)
+                "assert Path(rig.__file__).resolve().parents[3] == expected\n"
+                "assert Path(mshv.__file__).resolve().parents[3] == expected\n",
+            ], cwd=temporary, env=dict(os.environ, PYTHONPATH=str(tests)),
+                capture_output=True, text=True, timeout=20)
             self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_build_and_run_resolve_relative_rig_dir_from_the_suite(self):
+    def test_build_and_listing_use_the_shared_tree_from_another_directory(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary) / "suite"
-            install_build_fixture(root, Path(temporary) / "unused")
-            shutil.copytree(ROOT / "tests", root / "tests")
-            relative = os.path.relpath(RIG, root)
-            environment = dict(os.environ, RIG_DIR=relative)
+            root = Path(temporary) / "tree"
+            install_suite(root)
+            shutil.copytree(ROOT / "tests/mshv", root / "tests/mshv")
             listed = subprocess.run(
-                [str(root / "run"), "--list-tsv"], cwd=temporary, env=environment,
+                [str(root / "run"), "mshv", "--list-tsv"], cwd=temporary,
                 capture_output=True, text=True, timeout=20)
             self.assertEqual(listed.returncode, 0, listed.stderr)
             self.assertIn("ML0001\t", listed.stdout)
             built = subprocess.run([
-                "make", "--no-print-directory", "-n", "-C", str(root),
-                f"RIG_DIR={relative}", "init",
+                "make", "--no-print-directory", "-n", "-C", str(root), "mshv-init",
             ], capture_output=True, text=True, timeout=20)
             self.assertEqual(built.returncode, 0, built.stderr)
             self.assertIn("Build dry run", built.stdout)
             self.assertFalse((root / "target").exists())
 
-    def test_missing_rig_is_actionable_and_help_and_clean_work_without_it(self):
-        environment = dict(os.environ)
-        for name in ("RIG_DIR", "MAKEFLAGS", "MFLAGS", "MAKELEVEL"):
-            environment.pop(name, None)
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary) / "suite"
-            install_suite(root)
-            missing = Path(temporary) / "missing"
-            (root / "suite.toml").write_text((root / "suite.toml").read_text().replace(
-                "https://github.com/weltling/rig.git", str(missing)))
-            subprocess.run(["git", "init", "-q", str(root)], check=True)
-            pinned = re.search(r'^revision = "([0-9a-f]{40})"$',
-                               (root / "suite.toml").read_text(), re.M).group(1)
-            for command, message in (
-                    ([str(root / "run"), "--list"], "is not provisioned"),
-                    (["make", "--no-print-directory", "-C", str(root), "deps", "OFFLINE=1"],
-                     "is not provisioned"),
-                    (["make", "--no-print-directory", "-C", str(root), "init"],
-                     f"Cannot provision rig {pinned} from {missing}")):
-                with self.subTest(command=command):
-                    result = subprocess.run(command, cwd=temporary, env=environment,
-                                            capture_output=True, text=True, timeout=20)
-                    self.assertNotEqual(result.returncode, 0)
-                    self.assertIn(message, result.stderr)
-            for goal in ("help", "clean", "clean-deps"):
-                with self.subTest(goal=goal):
-                    result = subprocess.run(
-                        ["make", "--no-print-directory", "-C", str(root), goal],
-                        cwd=temporary, env=environment, capture_output=True,
-                        text=True, timeout=20)
-                    self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertFalse((root / ".deps").exists())
-
     def test_source_selection_failure_stops_the_build(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             shutil.copyfile(ROOT / "Makefile", root / "Makefile")
-            (root / "lib").mkdir()
+            (root / "lib").mkdir(exist_ok=True)
             (root / "lib/python/mshv").mkdir(parents=True)
             (root / "lib/python/mshv/sources.py").write_text(
                 "raise SystemExit('fixture source selection failure')\n")
-            framework = root / "framework"
-            framework.mkdir()
+            framework = root
+            framework.mkdir(exist_ok=True)
             marker = root / "unexpected-build"
             (framework / "Makefile").write_text(
                 f"appliance:\n\t@touch '{marker}'\n")
             install_build_fixture(root, framework)
             result = subprocess.run([
                 "make", "--no-print-directory", "-C", str(root),
-                f"RIG_DIR={framework}", "init",
+                "mshv-init",
             ], capture_output=True, text=True, timeout=20)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("fixture source selection failure", result.stderr)
@@ -200,8 +164,8 @@ class BuildTests(unittest.TestCase):
     def test_kernel_target_disables_rust_probing_without_a_command_line_override(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            framework = root / "framework"
-            framework.mkdir()
+            framework = root
+            framework.mkdir(exist_ok=True)
             (framework / "Makefile").write_text(
                 ".PHONY: appliance\nappliance:\n"
                 '\tpython3 "$(CURDIR)/build.py" "$(APPLIANCE_TARGET)"\n')
@@ -214,7 +178,7 @@ class BuildTests(unittest.TestCase):
                 "elf[:6] = b'\\x7fELF\\x02\\x01'\n"
                 "struct.pack_into('<HH', elf, 54, 56, 0)\n"
                 "(output / 'init').write_bytes(elf)\n")
-            (root / "lib").mkdir()
+            (root / "lib").mkdir(exist_ok=True)
             source = root / "source tree"
             source.mkdir()
             config = source / "Microsoft/configs/x86/mshv_defconfig"
@@ -264,7 +228,7 @@ class BuildTests(unittest.TestCase):
             base.write_text(config.read_text() + "CONFIG_FIXTURE=m\n")
             fragment.write_text("CONFIG_FIXTURE=y\n")
             rust.write_text("CONFIG_RUSTC_VERSION=1\nCONFIG_RUSTC_LLVM_VERSION=1\n")
-            default = root / "target/kernel"
+            default = root / "target/mshv/kernel"
             strict_output = root / "strict-kernel"
             custom = root / "custom-kernel"
             rust_output = root / "rust-kernel"
@@ -283,11 +247,11 @@ class BuildTests(unittest.TestCase):
                   f"KERNEL_ARGS=--output {rust_output} --jobs 2"], [rust], "rustc", rust_output))
             for case in cases:
                 overrides, configs, compiler, output = case
-                goals = ["init", "initramfs", "kernel", *overrides]
+                goals = ["mshv-init", "mshv-initramfs", "mshv-kernel", *overrides]
                 with self.subTest(goals=goals):
                     subprocess.run([
                         "make", "--no-print-directory", "-j8", "-C", str(root),
-                        f"RIG_DIR={framework}",
+
                         f"MSHV_SOURCE={source}", *goals,
                     ], env=environment,
                         check=True, capture_output=True, text=True, timeout=20)
@@ -297,11 +261,11 @@ class BuildTests(unittest.TestCase):
                     default_config = not any(
                         arg.startswith("KERNEL_CONFIGS=") and arg.split("=", 1)[1].strip()
                         for arg in overrides)
-                    profile = [RIG / "kernel/common.config", RIG / "kernel/x86_64.config",
-                               RIG / "kernel/fragments/hyperv/common.config",
-                              RIG / "kernel/fragments/efi/common.config",
-                              RIG / "kernel/fragments/efi/x86_64.config",
-                              root / "kernel/common.config"]
+                    profile = [RIG / "kernel/rig/common.config", RIG / "kernel/rig/x86_64.config",
+                               RIG / "kernel/rig/fragments/hyperv/common.config",
+                               RIG / "kernel/rig/fragments/efi/common.config",
+                               RIG / "kernel/rig/fragments/efi/x86_64.config",
+                               root / "kernel/mshv/common.config"]
                     expected_configs = profile if default_config else configs
                     self.assertEqual([
                         arguments[index + 1] for index, argument in enumerate(arguments)
@@ -312,10 +276,10 @@ class BuildTests(unittest.TestCase):
                     else:
                         self.assertNotIn("--base-config", arguments)
                     self.assertIn("--offline", arguments)
-                    self.assertTrue((root / "target/initramfs.cpio.gz").is_file())
+                    self.assertTrue((root / "target/mshv/initramfs.cpio.gz").is_file())
                     self.assertTrue(
                         (output / "images/bzImage-x86_64").is_file())
-                    selected = json.loads((root / "target/kernel-result.json").read_text())
+                    selected = json.loads((root / "target/mshv/kernel-result.json").read_text())
                     self.assertEqual(selected, {
                         "image": str(output / "images/bzImage-x86_64"),
                         "arch": "x86_64", "format": "bzImage"})
@@ -333,31 +297,31 @@ class BuildTests(unittest.TestCase):
     def test_kernel_source_must_be_explicit(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            framework = root / "framework"
-            framework.mkdir()
+            framework = root
+            framework.mkdir(exist_ok=True)
             install_build_fixture(root, framework)
             environment = dict(os.environ)
             environment.pop("MSHV_SOURCE", None)
             environment.pop("KERNEL_CONFIGS", None)
             for overrides, expected in (
-                    ([], "Set MSHV_SOURCE"),
-                    (["MSHV_SOURCE=   "], "Set MSHV_SOURCE")):
+                    ([], "--source"),
+                    (["MSHV_SOURCE=   "], "--source")):
                 with self.subTest(overrides=overrides):
                     result = subprocess.run([
                         "make", "--no-print-directory", "-C", str(root),
-                        f"RIG_DIR={framework}",
-                        "kernel", *overrides,
+
+                        "mshv-kernel", *overrides,
                     ], env=environment, capture_output=True, text=True, timeout=20)
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn(expected, result.stderr)
-            self.assertFalse((root / "target/kernel").exists())
+            self.assertFalse((root / "target/mshv/kernel").exists())
 
     def test_help_exposes_build_configuration(self):
         result = subprocess.run([
             "make", "--no-print-directory", "-C", str(ROOT), "help",
         ], check=True, capture_output=True, text=True, timeout=20)
         for text in (
-                "initramfs", "kernel", "MSHV_SOURCE", "RIG_DIR", "TARGET",
+                "mshv-initramfs", "mshv-kernel", "MSHV_SOURCE", "TARGET",
                 "KERNEL_CONFIGS", "KERNEL_ARGS", "RUSTC", "--output", "--jobs",
                 "Later files override earlier values",
                 "Microsoft/configs/x86/mshv_defconfig", "replaces the default config"):
@@ -367,13 +331,13 @@ class BuildTests(unittest.TestCase):
         for target in ("target", "custom output"):
             with self.subTest(target=target), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
-                source = root / "lib/suite.py"
-                source.parent.mkdir()
+                source = root / "lib/mshv/suite.py"
+                source.parent.mkdir(parents=True)
                 source.write_text("fixture source\n")
                 install_shared_files(root)
                 subprocess.run(["git", "init", "-q", str(root)], check=True)
                 subprocess.run(["git", "-C", str(root), "add", "lib"], check=True)
-                output = root / target
+                output = root / target / "mshv"
                 for name in (
                         "init", "initramfs.cpio.gz", "obj/test.o",
                         "stale.h", "results/results.json",
@@ -388,7 +352,7 @@ class BuildTests(unittest.TestCase):
                 for _ in range(2):
                     result = subprocess.run([
                         "make", "--no-print-directory", "-C", str(root),
-                        f"TARGET={target}", "clean",
+                        f"TARGET={target}", "clean-mshv",
                     ], capture_output=True, text=True, timeout=20)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertFalse(output.exists())
@@ -398,29 +362,29 @@ class BuildTests(unittest.TestCase):
     def test_clean_rejects_source_and_checkout_paths(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            source = root / "lib/suite.py"
-            source.parent.mkdir()
+            source = root / "lib/mshv/suite.py"
+            source.parent.mkdir(parents=True)
             source.write_text("fixture source\n")
             install_shared_files(root)
             subprocess.run(["git", "init", "-q", str(root)], check=True)
             subprocess.run(["git", "-C", str(root), "add", "lib"], check=True)
-            for target in ("lib", ".", ".deps"):
+            for target in ("lib", ".git"):
                 with self.subTest(target=target):
                     result = subprocess.run([
                         "make", "--no-print-directory", "-C", str(root),
-                        f"TARGET={target}", "clean",
+                        f"TARGET={target}", "clean-mshv",
                     ], capture_output=True, text=True, timeout=20)
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn("Refusing to clean", result.stderr)
                     self.assertTrue(source.is_file())
 
     def test_standard_targets_and_aliases_share_one_build(self):
-        for goals in (["init"], ["initramfs"],
-                      ["init", "initramfs", "mshv", "mshv-initramfs"], []):
+        for goals in (["mshv-init"], ["mshv-initramfs"],
+                      ["mshv-init", "mshv-initramfs", "mshv", "mshv-initramfs"], ["mshv"]):
             with self.subTest(goals=goals), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
-                framework = root / "framework"
-                (root / "lib").mkdir()
+                framework = root
+                (root / "lib").mkdir(exist_ok=True)
                 (framework / "lib/python/rig").mkdir(parents=True)
                 events = root / "events"
                 (framework / "Makefile").write_text(
@@ -449,15 +413,15 @@ class BuildTests(unittest.TestCase):
                 install_build_fixture(root, framework)
                 subprocess.run([
                     "make", "--no-print-directory", "-j8", "-C", str(root),
-                    f"RIG_DIR={framework}",
+
                     f"MSHV_SOURCE={root / 'nonexistent kernel source'}", *goals,
                 ], check=True, capture_output=True, text=True, timeout=20)
-                archive = root / "target/initramfs.cpio.gz"
-                self.assertTrue((root / "target/init").is_file())
-                self.assertFalse((root / "target/contract.h").exists())
-                self.assertFalse((root / "target/mshv").exists())
+                archive = root / "target/mshv/initramfs.cpio.gz"
+                self.assertTrue((root / "target/mshv/init").is_file())
+                self.assertFalse((root / "target/mshv/contract.h").exists())
+                self.assertFalse((root / "target/mshv/mshv").exists())
                 expected = ["link"]
-                if goals != ["init"]:
+                if goals != ["mshv-init"]:
                     expected.append("pack")
                     self.assertIn(b"init\0", gzip.decompress(archive.read_bytes()))
                 else:

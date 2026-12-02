@@ -60,6 +60,7 @@ class BuildSpec:
     root: Path
     sources: Callable[[Path], Sequence[Path]]
     directory: Path = Path("appliance")
+    target_subdir: Path = Path(".")
     cc: str = "musl-gcc"
     cppflags: Callable[["BuildContext"], Sequence[str]] = lambda context: ()
     prepare: Optional[Callable[["BuildContext"], None]] = None
@@ -70,6 +71,10 @@ class BuildSpec:
         target = Path(target if target is not None else os.environ.get("TARGET", "target"))
         if not target.is_absolute():
             target = root / target
+        subdir = Path(self.target_subdir)
+        if subdir.is_absolute() or ".." in subdir.parts:
+            raise RuntimeError("Build output subdirectory must be relative to its output root")
+        target = target / subdir
         directory = Path(self.directory)
         if directory.is_absolute() or ".." in directory.parts:
             raise RuntimeError("Appliance build directory must be relative to its output root")

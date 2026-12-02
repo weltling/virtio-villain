@@ -17,11 +17,9 @@ import unittest
 import uuid
 from unittest.mock import patch
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "lib/python"))
-from mshv import bootstrap  # noqa: E402
-RIG = bootstrap.resolve()
-bootstrap.load()
+RIG = ROOT
 from rig import appliance, boot  # noqa: E402
 from rig.artifacts import sha256  # noqa: E402
 from rig.initramfs import archive as initramfs_archive  # noqa: E402
@@ -121,7 +119,7 @@ class FirmwareTests(unittest.TestCase):
                     self.assertEqual(boot_image.resolve_firmware(offline=offline), selected)
                     fetch.assert_called_once_with(
                         "cloud-hypervisor/edk2", "CLOUDHV.fd",
-                        root / "target/firmware", offline=offline)
+                        root / "target/mshv/firmware", offline=offline)
 
     def test_standalone_builder_passes_override_and_offline_policy(self):
         with tempfile.TemporaryDirectory() as work:
@@ -143,9 +141,9 @@ class FirmwareTests(unittest.TestCase):
     def test_standalone_builder_uses_recorded_kernel_and_matching_archive(self):
         with tempfile.TemporaryDirectory() as work:
             target = Path(work) / "custom-output"
-            target.mkdir()
+            (target / "mshv").mkdir(parents=True)
             kernel = Path(work) / "elsewhere/custom-kernel"
-            (target / "kernel-result.json").write_text(json.dumps({
+            (target / "mshv/kernel-result.json").write_text(json.dumps({
                 "image": str(kernel), "arch": "x86_64", "format": "bzImage"}))
             output = Path(work) / "disk"
             firmware = Path(work) / "firmware"
@@ -158,7 +156,7 @@ class FirmwareTests(unittest.TestCase):
                  contextlib.redirect_stdout(io.StringIO()):
                 boot_image.main()
             self.assertEqual(build.call_args.args[1], kernel)
-            self.assertEqual(build.call_args.args[2], target / "initramfs.cpio.gz")
+            self.assertEqual(build.call_args.args[2], target / "mshv/initramfs.cpio.gz")
 
 
 class BootImageTests(unittest.TestCase):
@@ -263,8 +261,8 @@ class BootImageTests(unittest.TestCase):
                     if mode == "output":
                         options.extend(["--output", str(root / "selected diagnostics")])
                     args = appliance.parse_args(suite, [
-                        "--kernel", str(inputs["kernel"]),
-                        "--initramfs", str(inputs["initramfs"]),
+                        "--kernel", str(inputs["mshv-kernel"]),
+                        "--initramfs", str(inputs["mshv-initramfs"]),
                         "--esp", str(inputs["esp"]),
                         "--firmware", str(inputs["firmware"]),
                         "--vmm", str(vmm), "--jobs", "8", "--repeat", "2", *options])
@@ -298,10 +296,10 @@ class BootImageTests(unittest.TestCase):
                     self.assertFalse(list(directory.rglob("boot.img")))
                     self.assertFalse(list(directory.rglob("firmware.fd")))
                     self.assertEqual(report["kernel_sha256"],
-                                     sha256(inputs["kernel"]))
+                                     sha256(inputs["mshv-kernel"]))
                     self.assertEqual(report["initramfs_sha256"],
-                                     sha256(inputs["initramfs"]))
-                    self.assertFalse((source / "target/nested-hyperv").exists())
-                    self.assertFalse((source / "target/image-work").exists())
+                                     sha256(inputs["mshv-initramfs"]))
+                    self.assertFalse((source / "target/mshv/nested-hyperv").exists())
+                    self.assertFalse((source / "target/mshv/image-work").exists())
                     self.assertFalse((target / "mshv").exists())
             self.assertEqual(build.call_count, 2)

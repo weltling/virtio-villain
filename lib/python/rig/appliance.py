@@ -29,12 +29,12 @@ SMBIOS_SELECTION_LIMIT = 32
 
 
 def host_shutdown_option(tag):
-    """Kernel command line option that makes lib/init.c wait for the host."""
+    """Kernel command line option that makes lib/rig/init.c wait for the host."""
     return f"{tag}.shutdown=host"
 
 
 def smbios_selection_option(tag):
-    """Kernel command line option that makes lib/init.c read SMBIOS."""
+    """Kernel command line option that makes lib/rig/init.c read SMBIOS."""
     return f"{tag}.config=smbios"
 
 

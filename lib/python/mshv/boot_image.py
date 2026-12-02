@@ -6,25 +6,16 @@ from pathlib import Path
 import subprocess
 
 from rig import appliance, boot
-from rig.formats import validate_pe
+from hyperv import boot as hyperv_boot
+from hyperv.boot import ESP_COMPONENTS  # noqa: F401
 from . import TAG
+from .build import create_build
 
 ROOT = Path(__file__).resolve().parents[3]
 FIRMWARE = boot.CLOUD_HYPERVISOR_FIRMWARE
-FIRMWARE_CACHE = Path("target/firmware")
 IMAGE_TOOLS = boot.IMAGE_TOOLS
 LABEL = "MSHVBOOT"
 TITLE = "MSHV nested Hyper-V appliance"
-ESP_COMPONENTS = {
-    "EFI/BOOT/BOOTX64.EFI": "EFI/BOOT/bootx64.efi",
-    "EFI/BOOT/grubx64.efi": "EFI/BOOT/grubx64.efi",
-    "EFI/BOOT/mmx64.efi": "EFI/BOOT/mmx64.efi",
-    "HvLoader.efi": "HvLoader.efi",
-    "lxhvloader.dll": "lxhvloader.dll",
-    "Windows/System32/hvix64.exe": "Windows/System32/hvix64.exe",
-    "Windows/System32/hvax64.exe": "Windows/System32/hvax64.exe",
-    "Windows/System32/kdstub.dll": "Windows/System32/kdstub.dll",
-}
 SHARED_CMDLINE = (
     "console=ttyS0,115200 rdinit=/init panic=-1 loglevel=3 "
     f"{appliance.host_shutdown_option(TAG)} {appliance.smbios_selection_option(TAG)}")
@@ -32,34 +23,7 @@ SHARED_CMDLINE = (
 BOOT = f"{TAG}-boot"
 BEFORE_LINUX = f"  echo {BOOT}-grub\n"
 AFTER_LINUX = f"  echo {BOOT}-linux\n"
-# Start Hyper-V through HvLoader, which returns to GRUB to boot Linux as the root partition.
-HYPERV_CHAINLOAD = (
-    "  search --no-floppy --set=root --file /HvLoader.efi\n"
-    "  if chainloader /HvLoader.efi lxhvloader.dll "
-    r"MSHV_ROOT=\\Windows MSHV_ENABLE=TRUE MSHV_SCHEDULER_TYPE=ROOT "
-    "MSHV_X2APIC_POLICY=ENABLE "
-    "MSHV_LOAD_OPTION=INCLUDETRACEMETADATA=1 MSHV_FORCE_NESTED=TRUE; then\n"
-    "    if boot; then\n"
-    f"      echo {BOOT}-hyperv-loader-success\n"
-    "    else\n"
-    f"      echo {BOOT}-error hyper-v-loader\n"
-    "      halt\n"
-    "    fi\n"
-    "  else\n"
-    f"    echo {BOOT}-error chainloader\n"
-    "    halt\n"
-    "  fi\n"
-    f"  echo {BOOT}-hyperv-returned\n"
-)
-
-
-def _files(esp):
-    return {name: esp / source for name, source in ESP_COMPONENTS.items()}
-
-
-def _checks(esp):
-    return [("x86-64 PE/COFF boot component", esp / name, validate_pe)
-            for name in ESP_COMPONENTS.values()]
+HYPERV_CHAINLOAD = hyperv_boot.chainload(BOOT)
 
 
 def grub_config(cmdline):
@@ -68,26 +32,28 @@ def grub_config(cmdline):
 
 
 def validate_boot_inputs(kernel, initramfs, esp, firmware=FIRMWARE):
-    boot.validate_inputs(kernel, initramfs, firmware, _checks(esp))
+    boot.validate_inputs(kernel, initramfs, firmware, hyperv_boot.checks(esp))
 
 
 def resolve_firmware(firmware=None, *, offline=False):
     return boot.cloud_hypervisor_firmware(
-        firmware, cache=ROOT / FIRMWARE_CACHE, offline=offline, installed=FIRMWARE)
+        firmware, cache=create_build(ROOT).context().target / "firmware",
+        offline=offline, installed=FIRMWARE)
 
 
 def build_image(output, kernel, initramfs, cmdline, esp, firmware=FIRMWARE):
     return boot.build_image(
-        output, kernel, initramfs, cmdline, firmware, files=_files(esp), label=LABEL,
+        output, kernel, initramfs, cmdline, firmware, files=hyperv_boot.files(esp), label=LABEL,
         title=TITLE, before_linux=BEFORE_LINUX + HYPERV_CHAINLOAD,
-        after_linux=AFTER_LINUX, checks=_checks(esp))
+        after_linux=AFTER_LINUX, checks=hyperv_boot.checks(esp))
 
 
 def prepare_image(cache, kernel, initramfs, esp, firmware):
     return boot.prepare_image(
-        cache, kernel, initramfs, firmware, SHARED_CMDLINE, files=_files(esp), label=LABEL,
+        cache, kernel, initramfs, firmware, SHARED_CMDLINE,
+        files=hyperv_boot.files(esp), label=LABEL,
         title=TITLE, before_linux=BEFORE_LINUX + HYPERV_CHAINLOAD,
-        after_linux=AFTER_LINUX, checks=_checks(esp))
+        after_linux=AFTER_LINUX, checks=hyperv_boot.checks(esp))
 
 
 def main():
@@ -110,14 +76,12 @@ def main():
     args = parser.parse_args()
     try:
         if args.kernel is None or args.initramfs is None:
-            from mshv.build import create_build
-
             context = create_build(ROOT).context(args.build_dir)
             if args.kernel is None:
                 args.kernel = context.kernel_image
                 if args.kernel is None:
                     raise RuntimeError(
-                        "No recorded kernel build result. Run make kernel "
+                        "No recorded kernel build result. Run make mshv-kernel "
                         "or select an existing image with --kernel PATH.")
             if args.initramfs is None:
                 args.initramfs = context.initramfs

@@ -3,17 +3,17 @@
 set -eu
 
 if [ "$#" -eq 0 ]; then
-    echo "usage: sh selftest/test_mmio_codegen.sh <ARM64 compiler> [flags...]" >&2
+    echo "usage: sh selftest/virtio/test_mmio_codegen.sh <ARM64 compiler> [flags...]" >&2
     exit 1
 fi
 
-root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 assembly=$(mktemp)
 trap 'rm -f "$assembly"' EXIT
 trap 'exit 1' HUP INT TERM
 
 "$@" -O2 -Wall -Wextra -Werror -ffreestanding -S \
-    "$root/selftest/test_mmio_codegen.c" -o "$assembly"
+    "$root/selftest/virtio/test_mmio_codegen.c" -o "$assembly"
 
 awk '
 BEGIN {

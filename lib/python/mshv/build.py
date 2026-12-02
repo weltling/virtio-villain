@@ -24,7 +24,7 @@ def kernel(context):
     command = ["--source", source, "--arch", KERNEL_ARCH]
     if not configs:
         command.extend(["--base-config", source / "Microsoft/configs/x86/mshv_defconfig"])
-        _, profile = rig_kernel.profile(KERNEL_ARCH, context.root / "kernel")
+        _, profile = rig_kernel.profile(KERNEL_ARCH, context.root / "kernel/mshv")
         configs = [str(path) for path in profile]
     for config in configs:
         command.extend(["--config", config])
@@ -43,7 +43,8 @@ def kernel(context):
 
 def create_build(root):
     return BuildSpec(
-        root=root, sources=build_sources, directory=Path("."), cc="gcc",
+        root=root, sources=build_sources, directory=Path("."), target_subdir=Path("mshv"),
+        cc="gcc",
         cppflags=lambda context: [f"-I{context.root / 'include'}"],
         kernel=kernel)
 
