@@ -26,6 +26,7 @@ def load_sidecar(filename):
 
 
 net_pause = load_sidecar("n0203_tx_pause_resume.py")
+packed_pause = load_sidecar("n0204_packed_tx_pause_resume.py")
 
 
 class HostTests(unittest.TestCase):
@@ -167,6 +168,20 @@ class HostTests(unittest.TestCase):
             net_pause.run(self.ctx)
         pause.assert_not_called()
         token.assert_not_called()
+
+    def test_packed_pause_checks_both_wrap_phases(self):
+        with mock.patch.object(packed_pause, "pause") as pause:
+            packed_pause.run(self.ctx)
+        self.assertEqual(pause.call_args_list, [
+            mock.call(self.ctx, "vv-net-packed-first-ready", "vv-net-packed-first-done"),
+            mock.call(self.ctx, "vv-net-packed-second-ready", "vv-net-packed-second-done"),
+        ])
+
+    def test_packed_pause_stops_after_guest_failure(self):
+        self.ctx.stop.set()
+        with mock.patch.object(packed_pause, "pause") as pause:
+            packed_pause.run(self.ctx)
+        self.assertEqual(pause.call_count, 1)
 
 
 if __name__ == "__main__":
