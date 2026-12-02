@@ -70,13 +70,15 @@ class EntryPointTests(unittest.TestCase):
                     'cp "$(KCONFIG_ALLCONFIG)" "$(O)/.config"\n'
                     '\tprintf "%s" "$(KBUILD_BUILD_USER)" > "$(O)/user"\n'))
             output = root / "output"
+            variables = dict(environment(), TARGET=str(root / "target"))
             _, configs = kernel.profile("x86_64", ROOT / "kernel/virtio")
             subprocess.run([
                 str(ROOT / "build-kernel"), "virtio", "--source", str(source),
                 *(argument for path in configs for argument in ("--config", str(path))),
-                "--output", str(output), "--cache-dir", str(root / "cache"),
+                "--output", str(output),
                 "--offline", "--arch", "x86_64", "--jobs", "1"],
-                check=True, capture_output=True, text=True, env=environment(), timeout=30)
+                check=True, capture_output=True, text=True, env=variables, timeout=30)
+            self.assertTrue((root / "target/virtio/guest-kernel").is_dir())
             self.assertEqual((output / "x86_64/user").read_text(), "virt-villain")
             config = kernel.config_values((output / "images/config-x86_64").read_text())
             self.assertEqual(config.get("CONFIG_HOTPLUG_PCI_ACPI"), "y")

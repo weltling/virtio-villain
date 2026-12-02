@@ -22,5 +22,5 @@ def kernel(context, argv):
     defaults = ["--profile-dir", str(context.root / "kernel/virtio"),
                 "--build-user", "virt-villain"]
     if not any(arg == "--cache-dir" or arg.startswith("--cache-dir=") for arg in argv):
-        defaults += ["--cache-dir", str(context.target / "virtio-kernel")]
+        defaults += ["--cache-dir", str(context.target / "guest-kernel")]
     return builder.main([*defaults, *argv])
