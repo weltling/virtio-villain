@@ -1,56 +1,69 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/*
- * C0200: Console TX survives a pause and resume cycle.
- *
- * Submit a small TX payload, sleep so the sidecar can pause and
- * resume, submit another TX payload. Both must drain on the
- * transmitq.
- */
-#include "virtio/virtio_test.h"
-#include "virtio/mmio_helpers.h"
+/* C0200: Verify console TX at the host on both sides of a pause. */
+#include "virtio/host_sync.h"
 
-static test_result_t do_tx(struct virtio_dev *dev, struct vring *vr,
-                           const char *msg, size_t mlen)
+static test_result_t transmit(struct virtio_dev *pci,
+                               struct virtio_mmio_dev *mmio,
+                               struct vring *ring, uint16_t *completed,
+                               const char *message)
 {
-    char *buf = (char *)rig_alloc_pages(1);
-    memcpy(buf, msg, mlen);
-    uint64_t buf_phys = rig_virt_to_phys(buf);
-    uint16_t idx = vr->avail->idx;
-    vring_raw_set_desc(vr, idx % vr->size, buf_phys, (uint32_t)mlen, 0, 0);
-    vring_raw_set_avail(vr, idx % vr->size, idx % vr->size);
-    vring_raw_set_avail_idx(vr, idx + 1);
-    return vv_kick_and_wait(dev, vr, 0, VV_TIMEOUT_MS * 4);
+    uint16_t head = *completed % ring->size;
+    size_t length = strlen(message);
+    char *buffer = rig_alloc_pages(1);
+    memcpy(buffer, message, length);
+    __sync_synchronize();
+    if (ring->used->idx != *completed || ring->avail->idx != *completed)
+        TFAIL("unexpected console completion before submission");
+    vv_desc(ring, head, buffer, length, 0, 0);
+    vring_submit(ring, head);
+    if (pci)
+        virtio_pci_kick(pci, 1);
+    else
+        virtio_mmio_kick(mmio, 1);
+    for (int elapsed = 0; elapsed < vv_host_timeout_ms(); elapsed++) {
+        __sync_synchronize();
+        if (ring->used->idx != *completed) {
+            uint16_t expected = *completed + 1;
+            if (ring->used->idx != expected ||
+                ring->used->ring[*completed % ring->size].id != head)
+                TFAIL("unexpected console TX completion or descriptor ID");
+            *completed = expected;
+            return TEST_PASS;
+        }
+        usleep(1000);
+    }
+    TFAIL("console TX did not complete");
+}
+
+static test_result_t pause_transmit(struct virtio_dev *pci,
+                                     struct virtio_mmio_dev *mmio,
+                                     struct vring *ring,
+                                     struct vv_host_sync *sync)
+{
+    uint16_t completed = ring->used->idx;
+    if (mmio) {
+        puts("vv-mmio-ready");
+        fflush(stdout);
+    }
+    VV_TRY(transmit(pci, mmio, ring, &completed, "vv-c0200-before\n"));
+    puts("vv-c0200-before-pause");
+    fflush(stdout);
+    VV_TRY(vv_host_sync_wait(sync, "vv-c0200-resumed", NULL, NULL));
+    VV_TRY(transmit(pci, mmio, ring, &completed, "vv-c0200-after\n"));
+    puts("vv-c0200-after-pause");
+    fflush(stdout);
+    return vv_host_sync_wait(sync, "vv-c0200-verified", NULL, NULL);
 }
 
 static test_result_t test_console_pause_tx(struct virtio_dev *dev,
-                                           struct vring *vr)
+                                           struct vring *ring)
 {
-    VV_TRY(do_tx(dev, vr, "vv-a\n", 5));
-    sleep(2);
-    return do_tx(dev, vr, "vv-b\n", 5);
-}
-
-REGISTER_TEST_Q(C0200, VIRTIO_PCI_DEVICE_CONSOLE, test_console_pause_tx,
-                "Console transmitq survives a pause and resume cycle",
-                VIRTIO_SPEC_V1_2, "5.3", 1);
-
-static test_result_t do_tx_mmio(struct virtio_mmio_dev *dev,
-                               struct vring *ring, const char *message)
-{
-    char *buffer = rig_alloc_pages(1);
-    size_t length = strlen(message);
-    memcpy(buffer, message, length);
-    vv_desc(ring, 0, buffer, length, 0, 0);
-    uint16_t before = ring->used->idx;
-    vring_submit(ring, 0);
-    virtio_mmio_kick(dev, 1);
-    for (int elapsed = 0; elapsed < VV_TIMEOUT_MS * 4 * vv_wait_scale; elapsed++) {
-        __sync_synchronize();
-        if (ring->used->idx != before)
-            return TEST_PASS;
-        usleep(1000);
-    }
-    TWEDGED("MMIO console TX did not complete");
+    struct vv_host_sync sync = {0};
+    test_result_t result = vv_host_sync_open(&sync);
+    if (result == TEST_PASS)
+        result = pause_transmit(dev, NULL, ring, &sync);
+    test_result_t cleanup = vv_host_sync_close(&sync);
+    return result == TEST_PASS ? cleanup : result;
 }
 
 static test_result_t test_console_pause_mmio(struct virtio_mmio_dev *dev)
@@ -58,19 +71,20 @@ static test_result_t test_console_pause_mmio(struct virtio_mmio_dev *dev)
     if (virtio_mmio_init(dev) < 0)
         TFAIL("MMIO console feature negotiation failed");
     struct vring ring;
-    test_result_t result = mmio_attach_queue(dev, &ring, 1);
-    if (result != TEST_PASS)
-        return result;
+    VV_TRY(mmio_attach_queue(dev, &ring, 1));
     mmio_write32(dev, VIRTIO_MMIO_STATUS,
                  mmio_read32(dev, VIRTIO_MMIO_STATUS)
                  | VIRTIO_MMIO_STATUS_DRIVER_OK);
-    result = do_tx_mmio(dev, &ring, "vv-a\n");
-    if (result != TEST_PASS)
-        return result;
-    puts("vv-mmio-ready");
-    fflush(stdout);
-    sleep(2);
-    return do_tx_mmio(dev, &ring, "vv-b\n");
+    struct vv_host_sync sync = {0};
+    test_result_t result = vv_host_sync_open(&sync);
+    if (result == TEST_PASS)
+        result = pause_transmit(NULL, dev, &ring, &sync);
+    test_result_t cleanup = vv_host_sync_close(&sync);
+    return result == TEST_PASS ? cleanup : result;
 }
+
+REGISTER_TEST_Q(C0200, VIRTIO_PCI_DEVICE_CONSOLE, test_console_pause_tx,
+                "Console peer verifies TX before and after pause",
+                VIRTIO_SPEC_V1_2, "5.3", 1);
 
 REGISTER_MMIO_VARIANT(C0200, 3, test_console_pause_mmio);
