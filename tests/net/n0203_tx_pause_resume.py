@@ -7,9 +7,9 @@ REQUIRED_TOOLS = {"ch": ("ch-remote",)}
 
 
 def run(ctx):
+    wait_ready(ctx)
     if not ctx.disk.endswith(".raw"):
         ctx.skip("net pause synchronization requires a raw disk")
-    wait_ready(ctx)
     if not wait_phase(ctx, "vv-net-pause-ready"):
         return
     pause_resume(ctx)
