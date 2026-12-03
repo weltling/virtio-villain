@@ -29,6 +29,7 @@ net_pause = load_sidecar("n0203_tx_pause_resume.py")
 packed_pause = load_sidecar("n0204_packed_tx_pause_resume.py")
 rx_pause = load_sidecar("n0205_rx_pause_ownership.py")
 rx_restore = load_sidecar("n0207_rx_restore_ownership.py")
+packed_rx_pause = load_sidecar("n0208_packed_rx_pause_resume.py")
 
 
 class HostTests(unittest.TestCase):
@@ -230,6 +231,26 @@ class HostTests(unittest.TestCase):
             mock.call.restore(self.ctx, "vv-net-rx-saved",
                               "vv-net-rx-restore-mutated", "vv-net-rx-restored"),
             mock.call.receive(self.ctx, "vv-net-rx-restore-second-ready", 2),
+        ])
+
+    def test_packed_rx_pauses_in_both_wrap_phases(self):
+        events = mock.Mock()
+        events.pump.return_value = 18
+        with mock.patch.object(packed_rx_pause, "ready"), \
+                mock.patch.object(packed_rx_pause, "write_token"), \
+                mock.patch.object(packed_rx_pause.peer, "receive", events.receive), \
+                mock.patch.object(packed_rx_pause.peer, "pump", events.pump), \
+                mock.patch.object(packed_rx_pause, "pause", events.pause):
+            packed_rx_pause.run(self.ctx)
+        self.assertEqual(events.mock_calls, [
+            mock.call.receive(self.ctx, "vv-net-packed-rx-packet-1-ready", 1),
+            mock.call.pause(self.ctx, "vv-net-packed-rx-first-ready",
+                            "vv-net-packed-rx-first-done"),
+            mock.call.pump(self.ctx, "vv-net-packed-rx-packet", 2,
+                           "vv-net-packed-rx-second-ready"),
+            mock.call.pause(self.ctx, "vv-net-packed-rx-second-ready",
+                            "vv-net-packed-rx-second-done"),
+            mock.call.receive(self.ctx, "vv-net-packed-rx-packet-18-ready", 18),
         ])
 
     def test_rx_pump_uses_each_request_once_and_stops_at_boundary(self):
