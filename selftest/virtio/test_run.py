@@ -3604,6 +3604,37 @@ def test_unit_reader_failure_cancels_the_test_deadline():
     assert not timers[0].is_alive()
 
 
+def test_unit_console_watch_stops_on_verdict_and_timeout():
+    script = """
+import runpy
+import sys
+from unittest.mock import patch
+
+tests = runpy.run_path("selftest/virtio/test_run.py")
+runner = tests["_load_run_module"]()
+
+class Backend:
+    name = "fake"
+    console_device = "ttyS0"
+
+    def build_cmd(self, *args):
+        return [sys.executable, "-c",
+                "import os, signal\\nos.write(1, " + repr(marker) + ")\\nsignal.pause()\\n"]
+
+for marker, expected in ((b"[PASS] B0001\\n", "PASS"), (b"guest started\\n", "FAIL")):
+    with patch.object(runner, "_find_sidecar", return_value=None):
+        results = runner.run_test(Backend(), "kernel", "B0001", 0.5, console=True)
+    assert results[0][1] == expected, results
+    if expected == "FAIL":
+        assert "timeout" in results[0][2].lower(), results
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", script], cwd=ROOT_DIR,
+        capture_output=True, text=True, timeout=10)
+    assert result.returncode == 0, (result.stdout, result.stderr)
+    assert not result.stderr, result.stderr
+
+
 # ---------------------------------------------------------------------------
 # --order fast interleave.
 
