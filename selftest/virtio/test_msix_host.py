@@ -14,7 +14,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib/python"))
 from rig import images, lifecycle as rig_lifecycle  # noqa: E402
-from virtio import lifecycle, msix_host  # noqa: E402
+from virtio import lifecycle, msix_host, net_lifecycle  # noqa: E402
 
 
 def load_sidecar(filename):
@@ -185,13 +185,14 @@ class HostTests(unittest.TestCase):
         self.assertEqual(pause.call_count, 1)
 
     def test_rx_injection_preserves_numbered_payload(self):
-        rx_pause._ports = {"net_rx_port": 41000, "net_rx_source_port": 41001}
+        peer = net_lifecycle.RxPeer()
+        peer.ports = {"net_rx_port": 41000, "net_rx_source_port": 41001}
         for backend, size in (("qemu", 64), ("openvmm", 22)):
             self.ctx.backend.name = backend
-            with mock.patch.object(rx_pause.socket, "socket") as create:
+            with mock.patch.object(net_lifecycle.socket, "socket") as create:
                 stream = create.return_value.__enter__.return_value
                 stream.sendto.return_value = size
-                rx_pause.send_packet(self.ctx, 2)
+                peer.send(self.ctx, 2)
             packet, address = stream.sendto.call_args.args
             self.assertEqual(len(packet), size)
             self.assertEqual(packet[-22:], b"vv-rx-\0\0\0\2" + b"\x42" * 12)
@@ -199,12 +200,48 @@ class HostTests(unittest.TestCase):
             stream.bind.assert_called_once_with(("127.0.0.1", 41001))
 
     def test_rx_injection_failure_is_explicit(self):
-        rx_pause._ports = {"net_rx_port": 41000, "net_rx_source_port": 41001}
-        with mock.patch.object(rx_pause.socket, "socket") as create:
+        peer = net_lifecycle.RxPeer()
+        peer.ports = {"net_rx_port": 41000, "net_rx_source_port": 41001}
+        with mock.patch.object(net_lifecycle.socket, "socket") as create:
             stream = create.return_value.__enter__.return_value
             stream.sendto.return_value = 0
             with self.assertRaisesRegex(OSError, "Short RX injection"):
-                rx_pause.send_packet(self.ctx, 1)
+                peer.send(self.ctx, 1)
+
+    def test_rx_pump_uses_each_request_once_and_stops_at_boundary(self):
+        peer = net_lifecycle.RxPeer()
+        self.ctx.wait_text.side_effect = [False, True, False, True, True]
+        with mock.patch.object(peer, "send") as send:
+            number = peer.pump(self.ctx, "packet", 2, "boundary")
+        self.assertEqual(number, 4)
+        self.assertEqual(send.call_args_list, [
+            mock.call(self.ctx, 2), mock.call(self.ctx, 3),
+        ])
+        self.assertEqual(self.ctx.wait_text.call_args_list, [
+            mock.call("boundary", timeout=0.05), mock.call("packet-2-ready", timeout=0.05),
+            mock.call("boundary", timeout=0.05), mock.call("packet-3-ready", timeout=0.05),
+            mock.call("boundary", timeout=0.05),
+        ])
+
+    def test_rx_pump_cannot_pass_a_missing_phase(self):
+        peer = net_lifecycle.RxPeer()
+        self.ctx.wait_text.return_value = False
+        with mock.patch.object(net_lifecycle.time, "monotonic", side_effect=[0, 21]), \
+                mock.patch.object(peer, "send") as send:
+            with self.assertRaisesRegex(RuntimeError, "did not request RX packet"):
+                peer.pump(self.ctx, "packet", 2, "boundary")
+        send.assert_not_called()
+        self.ctx.stop.set()
+        self.assertIsNone(peer.pump(self.ctx, "packet", 2, "boundary"))
+
+    def test_named_restore_keeps_save_and_load_state_together(self):
+        with mock.patch.object(rig_lifecycle, "save", return_value="second") as save, \
+                mock.patch.object(rig_lifecycle, "load") as load, \
+                mock.patch.object(lifecycle, "write_token"), \
+                mock.patch.object(lifecycle, "wait_phase", return_value=True):
+            lifecycle.restore(self.ctx, "saved", "mutated", "restored", name="second")
+        save.assert_called_once_with(self.ctx, "second", "vd0")
+        self.assertEqual(load.call_args.args[:2], (self.ctx, "second"))
 
 
 if __name__ == "__main__":

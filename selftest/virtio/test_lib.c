@@ -502,6 +502,42 @@ static void test_used_progress(void)
           "missing completion fails instead of passing an idle queue");
 }
 
+static void test_packed_used_progress(void)
+{
+    struct vring_packed_desc desc[4] = {0};
+    struct vring_packed vr = {
+        .desc = desc, .size = 4, .next_used = 3, .used_wrap_counter = 1,
+    };
+    uint16_t used_flags = VRING_PACKED_DESC_F_AVAIL | VRING_PACKED_DESC_F_USED;
+    uint32_t len = 0;
+    desc[3] = (struct vring_packed_desc){ .id = 7, .len = 76, .flags = used_flags };
+    desc[0].flags = used_flags;
+    CHECK(vv_wait_used_one_packed(&vr, 3, 1, 7, &len, 1) == TEST_PASS &&
+          len == 76 && vr.next_used == 0 && vr.used_wrap_counter == 0,
+          "packed completion preserves length and advances across wrap");
+
+    desc[0].flags = 0;
+    desc[0].id = 8;
+    desc[1].flags = used_flags;
+    CHECK(vv_wait_used_one_packed(&vr, 0, 0, 8, NULL, 1) == TEST_PASS,
+          "packed completion accepts the second wrap phase");
+    desc[1].flags = 0;
+    desc[1].id = 7;
+    CHECK(vv_wait_used_one_packed(&vr, 1, 0, 9, NULL, 1) == TEST_FAIL &&
+          vr.next_used == 1,
+          "packed replayed completion ID is rejected without advancing");
+
+    desc[1].id = 9;
+    desc[2].flags = 0;
+    CHECK(vv_wait_used_one_packed(&vr, 1, 0, 9, NULL, 1) == TEST_FAIL,
+          "extra packed completion is rejected");
+    vr.next_used = 1;
+    desc[1].flags = used_flags;
+    CHECK(vv_wait_used_one_packed(&vr, 1, 0, 9, NULL, 1) == TEST_FAIL &&
+          vr.next_used == 1,
+          "stale packed wrap phase cannot satisfy the wait");
+}
+
 /* --- Main --- */
 
 int main(void)
@@ -518,6 +554,7 @@ int main(void)
     test_raw_set_desc();
     test_raw_set_avail();
     test_used_progress();
+    test_packed_used_progress();
     test_vring_prepare();
       test_vring_submit_wrap();
       test_vring_submit_batch();

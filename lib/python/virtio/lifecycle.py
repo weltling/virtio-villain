@@ -24,15 +24,15 @@ def pause(ctx, marker, token):
     write_token(ctx, token)
 
 
-def restore(ctx, saved, mutated, restored):
+def restore(ctx, saved, mutated, restored, *, name="vv-lifecycle"):
     if ctx.backend.name == "openvmm":
         ch_command(ctx, "pulse-save-restore")
         write_token(ctx, restored)
-        ctx.log("OpenVMM device state saved and restored")
+        ctx.log(f"OpenVMM device state saved and restored for {name}")
         return
-    state = lifecycle.save(ctx, "vv-lifecycle", "vd0")
+    state = lifecycle.save(ctx, name, "vd0")
     write_token(ctx, saved)
     if not wait_phase(ctx, mutated):
         return
     lifecycle.load(ctx, state, lambda: write_token(ctx, restored))
-    ctx.log("restored snapshot after mutating the original guest")
+    ctx.log(f"restored snapshot {name} after mutating the original guest")

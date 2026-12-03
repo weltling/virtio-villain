@@ -26,6 +26,71 @@ static inline test_result_t net_lifecycle_transmit(struct virtio_dev *dev,
     return vv_wait_used_one(vr, previous, head, NULL, vv_host_timeout_ms());
 }
 
+static inline test_result_t net_lifecycle_transmit_packed(struct virtio_dev *dev,
+                                                          struct vring_packed *vr,
+                                                          void *buffer,
+                                                          uint16_t id)
+{
+    struct vring_packed_desc desc = {
+        .addr = rig_virt_to_phys(buffer),
+        .len = sizeof(struct virtio_net_hdr_mrg) + 60,
+    };
+    uint16_t head;
+    uint8_t wrap;
+    if (vring_packed_submit_chain(vr, &desc, 1, id, &head, &wrap) < 0)
+        TFAIL("packed TX submission failed");
+    virtio_pci_kick(dev, vr->queue);
+    return vv_wait_used_one_packed(vr, head, wrap, id, NULL,
+                                   vv_host_timeout_ms());
+}
+
+static inline test_result_t net_lifecycle_rx_payload(const uint8_t *buffer,
+                                                      uint32_t len,
+                                                      uint32_t number)
+{
+    if (len != sizeof(struct virtio_net_hdr_mrg) + 64)
+        TFAIL("RX completion length %u, expected %zu",
+              len, sizeof(struct virtio_net_hdr_mrg) + 64);
+    uint8_t tag[22];
+    memcpy(tag, "vv-rx-", 6);
+    for (unsigned i = 0; i < 4; i++)
+        tag[6 + i] = number >> (24 - 8 * i);
+    memset(tag + 10, 0x42, 12);
+    if (memcmp(buffer + len - sizeof(tag), tag, sizeof(tag)))
+        TFAIL("RX packet sequence did not match %u", number);
+    return TEST_PASS;
+}
+
+static inline void net_lifecycle_rx_post(struct virtio_dev *dev,
+                                         struct vring *vr, uint16_t head,
+                                         uint8_t *buffer)
+{
+    vv_desc(vr, head, buffer, PAGE_SIZE, VRING_DESC_F_WRITE, 0);
+    vring_submit(vr, head);
+    virtio_pci_kick(dev, vr->queue);
+}
+
+static inline test_result_t net_lifecycle_receive(struct vring *vr,
+                                                  uint16_t previous,
+                                                  uint16_t head,
+                                                  uint8_t *buffer,
+                                                  uint32_t number)
+{
+    uint32_t len;
+    VV_TRY(vv_wait_used_one(vr, previous, head, &len, vv_host_timeout_ms()));
+    return net_lifecycle_rx_payload(buffer, len, number);
+}
+
+static inline test_result_t net_lifecycle_reclaimed(const uint8_t *buffer)
+{
+    __sync_synchronize();
+    for (unsigned i = 0; i < PAGE_SIZE; i++) {
+        if (buffer[i] != 0xa5)
+            TFAIL("reclaimed RX buffer changed at byte %u", i);
+    }
+    return TEST_PASS;
+}
+
 static inline test_result_t net_lifecycle_prime(struct virtio_dev *dev,
                                                 struct vring *vr)
 {

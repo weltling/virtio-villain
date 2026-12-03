@@ -251,6 +251,34 @@ static inline test_result_t vv_wait_used_one(struct vring *vr,
           vr->queue, previous);
 }
 
+static inline test_result_t vv_wait_used_one_packed(struct vring_packed *vr,
+                                                    uint16_t head,
+                                                    uint8_t wrap,
+                                                    uint16_t id,
+                                                    uint32_t *len,
+                                                    int timeout_ms)
+{
+    for (int i = 0; i < timeout_ms; i++) {
+        if (vring_packed_desc_is_used(vr, head, wrap)) {
+            __sync_synchronize();
+            if (vr->desc[head].id != id)
+                TFAIL("packed queue %u completion ID %u, expected %u",
+                      vr->queue, vr->desc[head].id, id);
+            if (len)
+                *len = vr->desc[head].len;
+            vring_packed_advance_used(vr, 1);
+            uint16_t extra;
+            if (vring_packed_next_used(vr, &extra, NULL) == 0)
+                TFAIL("unexpected packed queue %u completion ID %u",
+                      vr->queue, extra);
+            return TEST_PASS;
+        }
+        usleep(1000);
+    }
+    TFAIL("packed queue %u stalled at slot %u with wrap %u",
+          vr->queue, head, wrap);
+}
+
 /*
  * Kick a queue and wait for the device to mark n descriptors used.
  * Returns TEST_PASS once vr->used->idx advances by at least n,
