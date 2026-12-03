@@ -27,6 +27,8 @@ Add host tests in `selftest/rig` for new behavior. Validate affected suites with
 
 For host actions such as hot plug, snapshot or pause, add a Python sidecar beside the C file with the same numeric ID. For example use `tests/virtio/blk/b0200_*.c` and `tests/virtio/blk/b0200_*.py`. The runner discovers it and runs `run(ctx)` in a background thread.
 
+Packed tests use `REGISTER_TEST_PACKED`. Use `REGISTER_TEST_PACKED_Q` to select an explicit queue, such as RX queue 0 for network tests.
+
 The context provides `backend.name`, `vmm_pid`, `tmpdir`, `api_sock`, `disk`, `log()`, `wait_text(pattern, timeout)`, `stop_event` and `vm_api(command, args)`. The last helper uses `ch-remote` for Cloud Hypervisor and QMP for QEMU. Skip when the backend is unsupported or `api_sock` is `None`. The guest reports SKIP if the host action did not happen and FAIL only when the host acted and the device violated the specification. See [Host side sidecars](docs/virtio/README.md#host-side-sidecars).
 
 ### Adding a device
