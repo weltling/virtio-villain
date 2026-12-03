@@ -31,6 +31,7 @@ rx_pause = load_sidecar("n0205_rx_pause_ownership.py")
 rx_restore = load_sidecar("n0207_rx_restore_ownership.py")
 packed_rx_pause = load_sidecar("n0208_packed_rx_pause_resume.py")
 pending_rx_pause = load_sidecar("n0209_rx_pending_pause.py")
+packed_restore = load_sidecar("n0210_packed_tx_restore.py")
 
 
 class HostTests(unittest.TestCase):
@@ -306,6 +307,18 @@ class HostTests(unittest.TestCase):
         send.assert_not_called()
         self.ctx.stop.set()
         self.assertIsNone(peer.pump(self.ctx, "packet", 2, "boundary"))
+
+    def test_packed_restore_uses_a_distinct_snapshot_in_each_wrap_phase(self):
+        with mock.patch.object(packed_restore, "ready"), \
+                mock.patch.object(packed_restore, "wait_phase", return_value=True), \
+                mock.patch.object(packed_restore, "restore") as restore:
+            packed_restore.run(self.ctx)
+        self.assertEqual(restore.call_args_list, [
+            mock.call(self.ctx, "vv-net-packed-first-saved", "vv-net-packed-first-mutated",
+                      "vv-net-packed-first-restored", name="vv-net-packed-first"),
+            mock.call(self.ctx, "vv-net-packed-second-saved", "vv-net-packed-second-mutated",
+                      "vv-net-packed-second-restored", name="vv-net-packed-second"),
+        ])
 
     def test_named_restore_keeps_save_and_load_state_together(self):
         with mock.patch.object(rig_lifecycle, "save", return_value="second") as save, \
