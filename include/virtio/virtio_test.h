@@ -135,12 +135,15 @@ struct test_entry {
         TEST_FLAG_CONTROL_Q, (qidx) + 1, (qidx) + 1, 0, {0} \
     }
 
-#define REGISTER_TEST_PACKED(tname, dev_id, func, description, specver, sect) \
+#define REGISTER_TEST_PACKED_Q(tname, dev_id, func, description, specver, sect, qidx) \
     RIG_REGISTRY_ENTRY(test_registry, 128) \
     static struct test_entry _test_##tname = { \
         #tname, description, specver, sect, dev_id, (void *)(func), \
-        TEST_FLAG_PACKED, 0, 0, (1ULL << VIRTIO_F_RING_PACKED), {0} \
+        TEST_FLAG_PACKED, (qidx) + 1, 0, (1ULL << VIRTIO_F_RING_PACKED), {0} \
     }
+
+#define REGISTER_TEST_PACKED(tname, dev_id, func, description, specver, sect) \
+    REGISTER_TEST_PACKED_Q(tname, dev_id, func, description, specver, sect, -1)
 
 #define REGISTER_TEST_MMIO(tname, func, description, specver, sect) \
     RIG_REGISTRY_ENTRY(test_registry, 128) \

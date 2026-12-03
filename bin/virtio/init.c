@@ -121,6 +121,18 @@ static int verdict_failed(test_result_t r)
     return (r == TEST_FAIL || r == TEST_XPASS) ? 1 : 0;
 }
 
+static uint16_t test_queue_for(const struct test_entry *t, uint16_t nq)
+{
+    if (t->queue_idx == 0xFF)
+        return nq - 1;
+    if (t->queue_idx > 0)
+        return t->queue_idx - 1;
+    if (nq > 1 && (t->device_id == VIRTIO_PCI_DEVICE_NET ||
+                   t->device_id == VIRTIO_PCI_DEVICE_VSOCK))
+        return 1;
+    return 0;
+}
+
 static int run_test(struct test_entry *t)
 {
     struct virtio_dev dev;
@@ -146,20 +158,7 @@ static int run_test(struct test_entry *t)
         vring_attach(&dev, &queues[q], q);
     }
 
-    /*
-     * Queue selection: if the test specifies a queue, use it.
-     * 0xFF stored (VV_QUEUE_LAST+1) means last queue (e.g. net controlq).
-     * Otherwise, default to TX (queue 1) for net and vsock.
-     */
-    uint16_t test_q = 0;
-    if (t->queue_idx == 0xFF) {
-        test_q = nq - 1;
-    } else if (t->queue_idx > 0) {
-        test_q = t->queue_idx - 1;
-    } else if (nq > 1 && (t->device_id == VIRTIO_PCI_DEVICE_NET ||
-                          t->device_id == VIRTIO_PCI_DEVICE_VSOCK)) {
-        test_q = 1;
-    }
+    uint16_t test_q = test_queue_for(t, nq);
 
     /*
      * The test cannot run when the device lacks the queue it drives, or
@@ -198,7 +197,6 @@ static int run_test(struct test_entry *t)
 static int run_test_packed(struct test_entry *t)
 {
     struct virtio_dev dev;
-    struct vring_packed vr;
 
     if (virtio_pci_find(t->device_id, &dev) < 0) {
         printf("[SKIP] %s (no device 0x%04x)\n", t->name, t->device_id);
@@ -218,25 +216,24 @@ static int run_test_packed(struct test_entry *t)
     if (nq == 0)
         nq = 1;
 
-    struct vring_packed extra[VV_MAX_QUEUES];
-    vring_packed_alloc(&vr, queue_size_for(&dev, 0));
-    vring_packed_attach(&dev, &vr, 0);
-    for (uint16_t q = 1; q < nq && q < VV_MAX_QUEUES; q++) {
-        vring_packed_alloc(&extra[q], queue_size_for(&dev, q));
-        vring_packed_attach(&dev, &extra[q], q);
+    struct vring_packed queues[VV_MAX_QUEUES];
+    for (uint16_t q = 0; q < nq && q < VV_MAX_QUEUES; q++) {
+        vring_packed_alloc(&queues[q], queue_size_for(&dev, q));
+        vring_packed_attach(&dev, &queues[q], q);
     }
 
-    struct vring_packed *test_vr = &vr;
-    if (nq > 1 && (t->device_id == VIRTIO_PCI_DEVICE_NET ||
-                   t->device_id == VIRTIO_PCI_DEVICE_VSOCK))
-        test_vr = &extra[1];
+    uint16_t test_q = test_queue_for(t, nq);
+    if (test_q >= nq || test_q >= VV_MAX_QUEUES) {
+        printf("[SKIP] %s (queue %u absent)\n", t->name, test_q);
+        return 0;
+    }
 
     /* DRIVER_OK */
     dev.common->device_status |= VIRTIO_STATUS_DRIVER_OK;
     __sync_synchronize();
 
     test_packed_fn fn = (test_packed_fn)t->fn;
-    test_result_t result = apply_xfail(t, fn(&dev, test_vr));
+    test_result_t result = apply_xfail(t, fn(&dev, &queues[test_q]));
     printf("[%s] %s\n", rig_result_name(result), t->name);
 
     virtio_pci_reset(&dev);
