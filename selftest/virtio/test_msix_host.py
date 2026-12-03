@@ -30,6 +30,7 @@ packed_pause = load_sidecar("n0204_packed_tx_pause_resume.py")
 rx_pause = load_sidecar("n0205_rx_pause_ownership.py")
 rx_restore = load_sidecar("n0207_rx_restore_ownership.py")
 packed_rx_pause = load_sidecar("n0208_packed_rx_pause_resume.py")
+pending_rx_pause = load_sidecar("n0209_rx_pending_pause.py")
 
 
 class HostTests(unittest.TestCase):
@@ -232,6 +233,33 @@ class HostTests(unittest.TestCase):
                               "vv-net-rx-restore-mutated", "vv-net-rx-restored"),
             mock.call.receive(self.ctx, "vv-net-rx-restore-second-ready", 2),
         ])
+
+    def test_pending_rx_waits_for_resume_and_guest_before_injection(self):
+        events = mock.Mock()
+        with mock.patch.object(pending_rx_pause, "ready"), \
+                mock.patch.object(pending_rx_pause, "write_token"), \
+                mock.patch.object(pending_rx_pause.peer, "receive", events.receive), \
+                mock.patch.object(pending_rx_pause, "pause", events.pause):
+            pending_rx_pause.run(self.ctx)
+        self.assertEqual(events.mock_calls, [
+            mock.call.receive(self.ctx, "vv-net-rx-pending-first-ready", 1),
+            mock.call.pause(self.ctx, "vv-net-rx-pending-pause-ready",
+                            "vv-net-rx-pending-resumed"),
+            mock.call.receive(self.ctx, "vv-net-rx-pending-inject-ready", 2),
+        ])
+
+    def test_failed_rx_lifecycle_does_not_inject_next_packet(self):
+        for module, action in ((rx_restore, "restore"), (pending_rx_pause, "pause")):
+            with self.subTest(action=action), \
+                    mock.patch.object(module, "ready"), \
+                    mock.patch.object(module, "write_token"), \
+                    mock.patch.object(module.peer, "receive", return_value=True) as receive, \
+                    mock.patch.object(module, action,
+                                      side_effect=RuntimeError("host action failed")), \
+                    mock.patch.object(rx_restore, "wait_phase", return_value=True):
+                with self.assertRaisesRegex(RuntimeError, "host action failed"):
+                    module.run(self.ctx)
+            self.assertEqual(receive.call_count, 1)
 
     def test_packed_rx_pauses_in_both_wrap_phases(self):
         events = mock.Mock()
