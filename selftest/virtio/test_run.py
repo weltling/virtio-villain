@@ -2901,9 +2901,13 @@ def test_unit_sidecar_outcomes():
     import threading
     from types import SimpleNamespace
     from unittest.mock import MagicMock, Mock, patch
+    from virtio import net_lifecycle
 
     def skip(reason):
         raise rig_sidecar.Skip(reason)
+
+    def pump_rx(ctx, prefix, number, until):
+        return number if net_lifecycle.wait_phase(ctx, until) else None
 
     cases = []
     for path in sorted(glob.glob(
@@ -2914,9 +2918,10 @@ def test_unit_sidecar_outcomes():
             continue
         if hasattr(sidecar, "find_vdpa_block"):
             sidecar.find_vdpa_block = lambda: "/dev/vhost-vdpa-0"
-        if hasattr(sidecar, "send_packet"):
-            sidecar.send_packet = lambda ctx, number: ctx.log(
+        if isinstance(getattr(sidecar, "peer", None), net_lifecycle.RxPeer):
+            sidecar.peer.send = lambda ctx, number: ctx.log(
                 f"injected RX packet {number}")
+            sidecar.peer.pump = pump_rx
         if hasattr(sidecar, "verify_output"):
             sidecar.verify_output = lambda ctx, expected: ctx.log(
                 f"verified console output {expected!r}")
