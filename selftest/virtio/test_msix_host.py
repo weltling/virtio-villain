@@ -28,6 +28,7 @@ def load_sidecar(filename):
 net_pause = load_sidecar("n0203_tx_pause_resume.py")
 packed_pause = load_sidecar("n0204_packed_tx_pause_resume.py")
 rx_pause = load_sidecar("n0205_rx_pause_ownership.py")
+rx_restore = load_sidecar("n0207_rx_restore_ownership.py")
 
 
 class HostTests(unittest.TestCase):
@@ -207,6 +208,29 @@ class HostTests(unittest.TestCase):
             stream.sendto.return_value = 0
             with self.assertRaisesRegex(OSError, "Short RX injection"):
                 peer.send(self.ctx, 1)
+
+    def test_rx_snapshot_configuration_preserves_injection_ports(self):
+        config = rx_restore.vmm_config()
+        self.assertTrue(config["opts"]["vm_snapshot"])
+        self.assertEqual(config["opts"]["net_rx_port"],
+                         rx_restore.peer.ports["net_rx_port"])
+        self.assertEqual(config["opts"]["net_rx_source_port"],
+                         rx_restore.peer.ports["net_rx_source_port"])
+
+    def test_rx_restore_injects_next_packet_only_after_restoration(self):
+        events = mock.Mock()
+        with mock.patch.object(rx_restore, "ready"), \
+                mock.patch.object(rx_restore, "write_token"), \
+                mock.patch.object(rx_restore, "wait_phase", return_value=True), \
+                mock.patch.object(rx_restore.peer, "receive", events.receive), \
+                mock.patch.object(rx_restore, "restore", events.restore):
+            rx_restore.run(self.ctx)
+        self.assertEqual(events.mock_calls, [
+            mock.call.receive(self.ctx, "vv-net-rx-restore-first-ready", 1),
+            mock.call.restore(self.ctx, "vv-net-rx-saved",
+                              "vv-net-rx-restore-mutated", "vv-net-rx-restored"),
+            mock.call.receive(self.ctx, "vv-net-rx-restore-second-ready", 2),
+        ])
 
     def test_rx_pump_uses_each_request_once_and_stops_at_boundary(self):
         peer = net_lifecycle.RxPeer()
