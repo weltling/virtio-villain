@@ -119,6 +119,8 @@ struct virtio_dev {
  * Parses capabilities, maps BARs, returns 0 on success.
  */
 int virtio_pci_find(uint16_t device_id, struct virtio_dev *dev);
+int virtio_pci_find_slot(uint16_t device_id, const char *skip_bdf,
+                          char *slot, size_t len);
 
 /*
  * Same as virtio_pci_find, but the caller has already filled

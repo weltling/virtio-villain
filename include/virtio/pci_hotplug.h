@@ -17,13 +17,13 @@ static inline int trigger_pci_rescan(void)
 
 /*
  * Find a virtio PCI function with the given device ID whose BDF
- * directory name differs from skip_bdf (NULL skips nothing). Returns 0
- * and fills slot with its sysfs path on success, -1 if none.
+ * directory name differs from skip_bdf. The UEFI boot device is always
+ * excluded. Returns 0 and fills slot on success, -1 if none.
  */
 static inline int find_other_dev(uint16_t devid, const char *skip_bdf,
                                  char *slot, size_t len)
 {
-    return pci_find_device_except(VIRTIO_PCI_VENDOR, devid, skip_bdf, slot, len);
+    return virtio_pci_find_slot(devid, skip_bdf, slot, len);
 }
 
 /* Return the BDF part of a sysfs slot path. */

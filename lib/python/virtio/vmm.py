@@ -95,6 +95,7 @@ class VirtioBackend:
 
 class CloudHypervisor(VirtioBackend, launch.CloudHypervisor):
     name = "ch"
+    boot_pci_slot = 31
     # Runner output rides on the legacy serial port so the
     # virtio-console device stays available for the console tests to
     # claim without hijacking init's stdout. The virtio-console device
@@ -175,8 +176,10 @@ class CloudHypervisor(VirtioBackend, launch.CloudHypervisor):
                    if opts.get("console_output") else "null")
         # Virtio tests disable seccomp to avoid VMM filter failures.
         cmd = self.build_launch_cmd(
-            LaunchConfig(cpus=cpus, memory=mem, kernel=kernel,
-                         initramfs=initramfs, cmdline=cmdline),
+            (LaunchConfig(cpus=cpus, memory=mem, firmware=opts["firmware"])
+             if opts.get("boot_disk") else
+             LaunchConfig(cpus=cpus, memory=mem, kernel=kernel,
+                          initramfs=initramfs, cmdline=cmdline)),
             serial="tty", console=console,
             memory_shared=bool(opts.get("vdpa_hotplug") or (fs_socket and want("fs"))),
             memory_hotplug_size="256M", memory_hotplug_method="virtio-mem",
@@ -184,9 +187,15 @@ class CloudHypervisor(VirtioBackend, launch.CloudHypervisor):
         if opts.get("vdpa_hotplug"):
             # PCI segment 1 sits behind the virtual IOMMU for hotplug.
             cmd += ["--platform", "num_pci_segments=2,iommu_segments=1"]
+        disks = []
+        if opts.get("boot_disk"):
+            disks.append(f"path={opts['boot_disk']},image_type=raw,readonly=on,"
+                         f"id=vvboot,pci_device_id={self.boot_pci_slot}")
         if want("blk"):
-            cmd += ["--disk", self._ch_disk_arg(
-                disk_path, disk_fmt, blk_queues, opts)]
+            disk = self._ch_disk_arg(disk_path, disk_fmt, blk_queues, opts)
+            disks.append(disk + (",id=_disk0" if opts.get("boot_disk") else ""))
+        if disks:
+            cmd += ["--disk", *disks]
         if want("net"):
             net_rx_tap = opts.get("net_rx_tap", "")
             net_rx_ip = opts.get("net_rx_ip")
@@ -268,11 +277,18 @@ class Qemu(VirtioBackend, launch.Qemu):
         else:
             netdev = "user,id=net0"
         cmd = self.build_launch_cmd(
-            LaunchConfig(cpus=cpus, memory=mem, kernel=kernel,
-                         initramfs=initramfs, cmdline=cmdline),
+            (LaunchConfig(cpus=cpus, memory=mem, firmware=opts["firmware"])
+             if opts.get("boot_disk") else
+             LaunchConfig(cpus=cpus, memory=mem, kernel=kernel,
+                          initramfs=initramfs, cmdline=cmdline)),
             cpu_model=(opts.get("cpu_model") or None) if arch != "aarch64" else None,
             accel=accel, nographic=True, no_reboot=True,
             memory_max=_bump_maxmem(mem), memory_slots=2)
+        if opts.get("boot_disk"):
+            cmd += ["-drive", f"file={opts['boot_disk']},format=raw,if=none,"
+                    "id=vvboot,readonly=on",
+                    "-device", "qemu-xhci,id=vvboot-usb",
+                    "-device", "usb-storage,drive=vvboot,bus=vvboot-usb.0,bootindex=0"]
         if want("mem") and opts.get("mem_region_size"):
             cmd += [
                 "-object", f"memory-backend-ram,id=mem0,size={opts['mem_region_size']}",
@@ -531,9 +547,12 @@ class OpenVmm(VirtioBackend, launch.OpenVmm):
         # KVM/aarch64 does not provide SynIC, so enabling HV#1 would make
         # OpenVMM create a VMBus instance that cannot start.
         cmd = self.build_launch_cmd(
-            LaunchConfig(cpus=cpus, memory=mem, kernel=kernel,
-                         initramfs=initramfs, cmdline=cmdline),
-            hypervisor="kvm", hyperv=platform.machine() != "aarch64",
+            (LaunchConfig(cpus=cpus, memory=mem, firmware=opts["firmware"],
+                          boot_disk=opts["boot_disk"])
+             if opts.get("boot_disk") else
+             LaunchConfig(cpus=cpus, memory=mem, kernel=kernel,
+                          initramfs=initramfs, cmdline=cmdline)),
+            hypervisor=opts.get("accel", "kvm"), hyperv=platform.machine() != "aarch64",
             single_process=True, serial="console",
             # The guest ends fuzz and probe runs by powering off or rebooting.
             exit_on_guest_end=exit_on_end)

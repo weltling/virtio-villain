@@ -2,6 +2,7 @@
 #include "virtio/virtio_pci.h"
 #include "virtio/virtio_spec.h"
 #include "rig/pci.h"
+#include "rig/cmdline.h"
 #include "rig/util.h"
 
 #include <fcntl.h>
@@ -137,6 +138,29 @@ int virtio_pci_attach(uint16_t device_id, struct virtio_dev *dev)
     return 0;
 }
 
+int virtio_pci_find_slot(uint16_t device_id, const char *skip_bdf,
+                          char *slot, size_t len)
+{
+    char cmdline[4096], value[4096], boot_bdf[13];
+    const char *skipped[] = {skip_bdf, NULL};
+    if (!rig_cmdline_read(cmdline, sizeof(cmdline)))
+        rig_die("Cannot read complete kernel command line for PCI discovery");
+    if (rig_cmdline_value(cmdline, "vv.boot_pci", value, sizeof(value))) {
+        unsigned domain, bus, device, function;
+        int consumed = 0;
+        if (sscanf(value, "%4x:%2x:%2x.%1x%n",
+                   &domain, &bus, &device, &function, &consumed) != 4 ||
+            value[consumed] || domain > 0xffff || bus > 0xff ||
+            device > 31 || function > 7)
+            rig_die("Invalid vv.boot_pci value: %s", value);
+        snprintf(boot_bdf, sizeof(boot_bdf), "%04x:%02x:%02x.%x",
+                 domain, bus, device, function);
+        skipped[1] = boot_bdf;
+    }
+    return pci_find_device_excluding(VIRTIO_PCI_VENDOR, device_id,
+                                     skipped, 2, slot, len);
+}
+
 /*
  * Device agnostic tests register with device_id 0. Every modern virtio
  * device exposes the common configuration structure those tests
@@ -151,8 +175,7 @@ static int virtio_pci_find_any(struct virtio_dev *dev)
 #undef X
     };
     for (size_t i = 0; i < sizeof(ids) / sizeof(ids[0]); i++) {
-        if (pci_find_device(VIRTIO_PCI_VENDOR, ids[i], dev->slot,
-                            sizeof(dev->slot)) == 0)
+        if (virtio_pci_find_slot(ids[i], NULL, dev->slot, sizeof(dev->slot)) == 0)
             return virtio_pci_attach(ids[i], dev);
     }
     return -1;
@@ -162,7 +185,7 @@ int virtio_pci_find(uint16_t device_id, struct virtio_dev *dev)
 {
     if (device_id == 0)
         return virtio_pci_find_any(dev);
-    if (pci_find_device(VIRTIO_PCI_VENDOR, device_id, dev->slot, sizeof(dev->slot)) < 0)
+    if (virtio_pci_find_slot(device_id, NULL, dev->slot, sizeof(dev->slot)) < 0)
         return -1;
     return virtio_pci_attach(device_id, dev);
 }

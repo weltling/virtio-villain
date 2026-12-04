@@ -32,7 +32,7 @@ from rig.cli import (
 )
 from rig.console import merge_streams as _merge_streams  # noqa: F401
 from rig.console import restore_terminal as _restore_term, save_terminal as _save_term
-from virtio import TAG
+from virtio import TAG, boot as guest_boot
 from virtio.cli import print_banner
 from rig.diagnostics import security_triage as _security_triage
 from rig.host import enable_sysconfigs
@@ -393,20 +393,22 @@ def _run_test(backend, kernel, test_name, timeout, verbose, console,
     output = ""
     parse_text = ""
     status = "FAIL"
-    cmd = backend.build_cmd(
-        kernel, opts.get("initramfs", INITRAMFS), disk_path, cmdline, opts)
-    if verbose >= 1:
-        with _print_lock:
-            print(f"  $ {shlex.join(cmd)}")
-    status, parse_text, output = supervision.execute(
-        cmd, effective_timeout, tag=TAG, test_id=test_names[0], backend=backend,
-        scanner=scanner, parse_result=_parse_result, actor_module=sidecar_mod,
-        disk=disk_path, api_socket="repl" if openvmm_control else opts.get("api_socket"),
-        console=console, stop=stop, context_factory=_Ctx,
-        api_timeout=_VM_API_TIMEOUT, join_timeout=_SIDECAR_JOIN_TIMEOUT,
-        unavailable=lambda text: re.search(
-            r"\[SKIP\]\s+" + re.escape(test_names[0])
-            + r"\s+\(no device 0x[0-9a-fA-F]+\)", text))
+    with guest_boot.prepare(
+            backend, kernel, opts.get("initramfs", INITRAMFS), cmdline, opts) as launch_opts:
+        cmd = backend.build_cmd(
+            kernel, opts.get("initramfs", INITRAMFS), disk_path, cmdline, launch_opts)
+        if verbose >= 1:
+            with _print_lock:
+                print(f"  $ {shlex.join(cmd)}")
+        status, parse_text, output = supervision.execute(
+            cmd, effective_timeout, tag=TAG, test_id=test_names[0], backend=backend,
+            scanner=scanner, parse_result=_parse_result, actor_module=sidecar_mod,
+            disk=disk_path, api_socket="repl" if openvmm_control else opts.get("api_socket"),
+            console=console, stop=stop, context_factory=_Ctx,
+            api_timeout=_VM_API_TIMEOUT, join_timeout=_SIDECAR_JOIN_TIMEOUT,
+            unavailable=lambda text: re.search(
+                r"\[SKIP\]\s+" + re.escape(test_names[0])
+                + r"\s+\(no device 0x[0-9a-fA-F]+\)", text))
 
     if batch:
         verdicts = _parse_batch_results(parse_text, test_names)
@@ -559,8 +561,14 @@ def main(argv=None):
                        help="Guest kernel, fetched automatically if omitted")
     g_vmm.add_argument("--transport", choices=("pci", "mmio"), default=None,
                        help="Select the QEMU virtio transport")
-    g_vmm.add_argument("--accel", choices=("kvm", "tcg"), default=None,
-                       help="QEMU accelerator (default: kvm)")
+    g_vmm.add_argument("--accel", choices=("kvm", "tcg", "mshv"), default=None,
+                       help="QEMU kvm/tcg or OpenVMM kvm/mshv (default: kvm)")
+    g_vmm.add_argument("--boot", choices=("direct", "uefi"), default="direct",
+                       help="Guest boot mode (default: direct, UEFI on x86-64 PCI backends)")
+    g_vmm.add_argument("--firmware", metavar="PATH",
+                       help="Local UEFI firmware for --boot uefi")
+    g_vmm.add_argument("--esp", metavar="PATH",
+                       help="EFI bootloader tree for --boot uefi")
     g_vmm.add_argument("--init", default=None, metavar="PATH",
                        help="Host executable for test discovery "
                             "(default: target/virtio/init)")
@@ -693,8 +701,15 @@ def main(argv=None):
             sys.exit("--transport is only supported for QEMU")
         if args.transport == "mmio":
             backend = QemuMicrovm(args.vmm)
-    if args.accel is not None and not isinstance(backend, (Qemu, QemuMicrovm)):
-        sys.exit("--accel is only supported for QEMU")
+    accelerators = {"qemu": {"kvm", "tcg"}, "qemu-mmio": {"kvm", "tcg"},
+                    "openvmm": {"kvm", "mshv"}}
+    if args.accel is not None:
+        if backend.name not in accelerators:
+            sys.exit("--accel is only supported for QEMU and OpenVMM")
+        if args.accel not in accelerators[backend.name]:
+            sys.exit(f"--accel {args.accel} is not supported by {backend.name}")
+    if args.boot == "uefi" and args.kernel is None:
+        sys.exit("--boot uefi requires --kernel with a bzImage")
     kernel = args.kernel
 
     vmm_trace = []
@@ -717,9 +732,16 @@ def main(argv=None):
         "vmm_trace_file": args.vmm_trace_file,
         "io_engine": args.io_engine,
         "direct": args.direct,
+        "boot": args.boot,
+        "firmware": args.firmware,
+        "esp": args.esp,
     }
     if args.accel is not None:
         vm_opts["accel"] = args.accel
+    try:
+        guest_boot.validate_options(backend, vm_opts)
+    except ValueError as error:
+        sys.exit(str(error))
 
     # Scale the per VM wall clock deadline by the host oversubscription
     # factor. When the user requests more total guest vCPUs than the
@@ -859,11 +881,14 @@ def main(argv=None):
                 probe_cmdline = (f"console={probe_backend.console_device} "
                                  f"initcall_blacklist={','.join(skip_ic)} "
                                  f"{transport}vv.test=probe")
-                probe_cmd = probe_backend.build_cmd(
-                    probe_kernel, args.initramfs, probe_disk,
-                    probe_cmdline, probe_opts)
-                result = process.capture(
-                    probe_cmd, timeout=args.timeout, terminal=probe_backend.name == "openvmm")
+                with guest_boot.prepare(
+                        probe_backend, probe_kernel, args.initramfs,
+                        probe_cmdline, probe_opts) as launch_opts:
+                    probe_cmd = probe_backend.build_cmd(
+                        probe_kernel, args.initramfs, probe_disk,
+                        probe_cmdline, launch_opts)
+                    result = process.capture(
+                        probe_cmd, timeout=args.timeout, terminal=probe_backend.name == "openvmm")
                 cleaned = _clean_result_output(
                     result.stdout.decode(errors="replace"))
                 if "PROBE\t" not in cleaned:
