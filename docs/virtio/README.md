@@ -43,12 +43,26 @@ multiple VMMs and comparing outcomes.
 
 Cloud Hypervisor, QEMU, and OpenVMM are supported today, all as PCI
 hosts. QEMU is also driven in microvm mode for the MMIO transport
-tests. OpenVMM boots via Linux direct boot and places every virtio
+tests. OpenVMM places every virtio
 device, including vsock, on a native PCIe root port. The vsock tests
 need an OpenVMM built with the PCIe vsock bus selector
 `--virtio-vsock-bus pcie`. The framework is VMM agnostic and any VMM
 exposing virtio PCI or MMIO devices can be added by implementing a
 backend in `lib/python/virtio/vmm.py`.
+
+### UEFI boot
+
+The test runner defaults to direct kernel boot. On x86-64, QEMU, Cloud Hypervisor and OpenVMM also support UEFI boot. Provide a Linux `bzImage`, firmware compatible with the selected VMM and an EFI bootloader tree containing `EFI/BOOT/BOOTX64.EFI`. Use OVMF for QEMU, Cloud Hypervisor EDK2 firmware for Cloud Hypervisor or MSVM firmware for OpenVMM. The runner builds a boot disk with the selected kernel, initramfs and test command line through the shared Rig UEFI builder.
+
+QEMU attaches the boot disk through USB storage and OpenVMM uses VMBus storage. Cloud Hypervisor requires a build supporting the `pci_device_id` disk option. It reserves PCI slot 31 for the boot disk and excludes that device from normal and hotplug fixture discovery. The test disk retains its `_disk0` identity for host actions.
+
+```sh
+./run virtio --vmm /path/to/openvmm --boot uefi --accel mshv \
+  --kernel /path/to/bzImage --firmware /path/to/MSVM.fd \
+  --esp /path/to/esp --timeout 60 B0001
+```
+
+Use the same boot options with `--vmm /path/to/qemu-system-x86_64` or `--vmm /path/to/cloud-hypervisor` and the corresponding firmware. OpenVMM supports KVM or MSHV selection. MSHV execution requires read and write access to `/dev/mshv` on the host. Use `--accel kvm` on a KVM host. UEFI boot applies to `run virtio` on PCI backends. QEMU MMIO and the fuzz and performance entry points retain direct boot.
 
 ## Architecture
 
