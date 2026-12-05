@@ -58,17 +58,31 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y musl-tools qemu-system-x86 fdisk dosfstools mtools \
             libarchive-tools flex bison libelf-dev libssl-dev bc
-      - uses: actions/cache@v4
+      - name: Select the kernel cache key
+        id: kernel-key
+        run: |
+          compiler=$(gcc --version | head -n 1 | sha256sum | cut -c1-16)
+          echo "key=uefi-kernel-${{ runner.os }}-${{ runner.arch }}-$compiler-${{ hashFiles('kernel/rig/**', 'kernel/virtio/**', 'lib/python/rig/kernel.py', '.github/uefi.config') }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: kernel-cache
         with:
           path: |
             target/ci-kernel-cache
             target/ci-kernel
-          key: uefi-kernel-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('kernel/rig/**', 'kernel/virtio/**', 'lib/python/rig/kernel.py', '.github/uefi.config') }}
+          key: ${{ steps.kernel-key.outputs.key }}
       - name: Build the pinned UEFI kernel
         run: |
           ./build-kernel virtio --pinned --arch x86_64 --jobs "$(nproc)" \
             --cache-dir target/ci-kernel-cache --output target/ci-kernel \
             --extra-config .github/uefi.config --result target/ci-kernel-result.json
+      # Save right after the build so a later smoke failure keeps the kernel.
+      - uses: actions/cache/save@v4
+        if: steps.kernel-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            target/ci-kernel-cache
+            target/ci-kernel
+          key: ${{ steps.kernel-key.outputs.key }}
       - name: Prepare pinned OVMF and GRUB
         run: |
           python3 - <<'PY'
