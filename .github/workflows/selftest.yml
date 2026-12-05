@@ -18,7 +18,7 @@ jobs:
             runner: ubuntu-latest
             cc: aarch64-linux-gnu-gcc
             pkgs: gcc-aarch64-linux-gnu libc6-dev-arm64-cross
-          # aarch64 native build, compile only, no KVM so no run.
+          # aarch64 native build, compile only.
           - arch: aarch64-native
             runner: ubuntu-24.04-arm
             cc: musl-gcc
@@ -26,7 +26,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y ${{ matrix.pkgs }}
-      - run: make -j$(nproc) virtio CC=${{ matrix.cc }}
+      - run: make -j$(nproc) virtio-init virtio-fuzz virtio-perf CC=${{ matrix.cc }}
+      - run: make -j$(nproc) virtio-initramfs virtio-fuzz-initramfs virtio-perf-initramfs CC=${{ matrix.cc }}
+        if: matrix.arch == 'x86_64'
+      - run: |
+          test -f target/virtio/initramfs.cpio.gz
+          test -f target/virtio/fuzz-initramfs.cpio.gz
+          test -f target/virtio/perf-initramfs.cpio.gz
+        if: matrix.arch == 'x86_64'
   mshv-build:
     runs-on: ubuntu-latest
     steps:
@@ -39,32 +46,6 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y musl-tools fdisk dosfstools mtools
       - run: make -j$(nproc)
       - run: make selftest
-  fuzz-build:
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: x86_64
-            runner: ubuntu-latest
-            cc: musl-gcc
-            pkgs: musl-tools
-          - arch: aarch64-cross
-            runner: ubuntu-latest
-            cc: aarch64-linux-gnu-gcc
-            pkgs: gcc-aarch64-linux-gnu libc6-dev-arm64-cross
-          - arch: aarch64-native
-            runner: ubuntu-24.04-arm
-            cc: musl-gcc
-            pkgs: musl-tools
-    steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y ${{ matrix.pkgs }}
-      - run: make virtio-fuzz CC=${{ matrix.cc }}
-      - run: make virtio-fuzz-initramfs CC=${{ matrix.cc }}
-        if: matrix.arch == 'x86_64'
-      - run: test -f target/virtio/fuzz-initramfs.cpio.gz
-        if: matrix.arch == 'x86_64'
   lint:
     runs-on: ubuntu-latest
     steps:
