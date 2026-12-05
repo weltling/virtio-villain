@@ -1060,6 +1060,14 @@ def test_unit_qemu_net_receive_uses_socket_endpoint():
         "socket,id=net0,udp=127.0.0.1:41001,localaddr=127.0.0.1:41000")
 
 
+def test_unit_qemu_rss_is_enabled_only_for_the_requested_fixture():
+    be = VMM_MOD.Qemu("/qemu")
+    for enabled in (False, True):
+        cmd = be.build_cmd("/k", "/i", "/d.raw", "c", {"net_rss": enabled})
+        net = next(arg for arg in cmd if arg.startswith("virtio-net-pci"))
+        assert (",rss=on" in net) == enabled
+
+
 def test_unit_qemu_fuzz_device_attaches_only_that_device():
     """With opts.fuzz_device set the QEMU command carries just that
     device so the fuzz guest boots faster."""
@@ -2920,8 +2928,8 @@ def test_unit_sidecar_outcomes():
         if hasattr(sidecar, "find_vdpa_block"):
             sidecar.find_vdpa_block = lambda: "/dev/vhost-vdpa-0"
         if isinstance(getattr(sidecar, "peer", None), net_lifecycle.RxPeer):
-            sidecar.peer.send = lambda ctx, number: ctx.log(
-                f"injected RX packet {number}")
+            sidecar.peer.send = Mock(side_effect=lambda ctx, number: ctx.log(
+                f"injected RX packet {number}"))
             sidecar.peer.pump = pump_rx
         if hasattr(sidecar, "verify_output"):
             sidecar.verify_output = lambda ctx, expected: ctx.log(
@@ -3011,9 +3019,13 @@ def test_unit_sidecar_outcomes():
                 os.mkdir(os.path.join(tmpdir, "snap"))
                 with open(os.path.join(tmpdir, "snap", "vmstate"), "wb") as state:
                     state.write(b"VM state")
+            peer = getattr(sidecar, "peer", None)
+            if isinstance(peer, net_lifecycle.RxPeer):
+                peer.send.reset_mock()
             sidecar.run(ctx)
             commands = ctx.vm_api.call_args_list
-            assert commands, f"{path} performed no host actions"
+            assert commands or (isinstance(peer, net_lifecycle.RxPeer) and
+                                peer.send.called), f"{path} performed no host actions"
             resize_index = 0
             for command in commands:
                 if command.args[0] == "balloon":
