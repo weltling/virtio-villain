@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Selftests for the Virtio test runner."""
 
+import argparse
 import importlib.machinery
 import importlib.util
 import os
@@ -4021,6 +4022,21 @@ def test_corpus_path_routes_by_device():
         assert os.path.dirname(path) == os.path.join(td, "console")
         assert os.path.isdir(os.path.join(td, "console"))
         assert os.path.basename(path).startswith("gen_000007_")
+
+
+def test_seed_reads_virtio_tests_from_any_directory():
+    """Seed extraction uses the repository test tree, not the working directory."""
+    with tempfile.TemporaryDirectory() as td:
+        corpus = os.path.join(td, "corpus")
+        cwd = os.getcwd()
+        os.chdir(td)
+        try:
+            FUZZ_MOD.cmd_seed(argparse.Namespace(corpus_dir=corpus))
+        finally:
+            os.chdir(cwd)
+        seeds = [name for _, _, files in os.walk(corpus)
+                 for name in files if name.startswith("test_")]
+        assert seeds
 
 
 def test_blk_request_seeds_have_valid_headers():
