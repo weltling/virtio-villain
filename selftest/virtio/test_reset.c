@@ -2,20 +2,50 @@
 #include <assert.h>
 
 #include "virtio/blk_reset_helpers.h"
+#include "../../tests/virtio/net/n0108_mq_config_queue_reset.c"
 
 int vv_wait_scale = 1;
 static struct virtio_pci_common_cfg cfg;
+static struct vring *control;
 static const char *scenario;
 static unsigned waits;
+static unsigned kicks;
+
+ssize_t __wrap_pread(int fd, void *buffer, size_t count, off_t offset)
+{
+    (void)fd;
+    assert(count == sizeof(uint64_t));
+    *(uint64_t *)buffer = (1ULL << 63) | ((uint64_t)offset / 8);
+    return sizeof(uint64_t);
+}
 
 int __wrap_usleep(useconds_t interval)
 {
     (void)interval;
     waits++;
     cfg.queue_enable = 0;
-    if (waits >= 2 && strcmp(scenario, "timeout"))
+    if (waits >= 2 && strcmp(scenario, "timeout") &&
+        strcmp(scenario, "mq-reset-failure"))
         cfg.queue_reset = 0;
     return 0;
+}
+
+void __wrap_virtio_pci_kick(struct virtio_dev *dev, uint16_t queue)
+{
+    (void)dev;
+    assert(queue == 4);
+    kicks++;
+    struct virtio_net_ctrl_hdr *header = (void *)(uintptr_t)control->desc[0].addr;
+    struct virtio_net_ctrl_mq_pairs *pairs = (void *)(uintptr_t)control->desc[1].addr;
+    uint8_t *status = (void *)(uintptr_t)control->desc[2].addr;
+    assert(header->class == VIRTIO_NET_CTRL_MQ);
+    assert(header->command == VIRTIO_NET_CTRL_MQ_VQ_PAIRS_SET);
+    assert(pairs->virtqueue_pairs == 1);
+    if (strcmp(scenario, "mq-missing-ack"))
+        *status = !strcmp(scenario, "mq-error-ack") ? VIRTIO_NET_ERR : VIRTIO_NET_OK;
+    control->used->ring[0].id = 0;
+    control->used->ring[0].len = !strcmp(scenario, "mq-bad-length") ? 2 : 1;
+    control->used->idx = 1;
 }
 
 static void check_canaries(void)
@@ -40,9 +70,24 @@ int main(int argc, char **argv)
     assert(argc == 2);
     scenario = argv[1];
     cfg.queue_enable = 1;
+    cfg.queue_size = 4;
+    cfg.num_queues = 5;
+    cfg.device_feature = (1u << (VIRTIO_F_RING_RESET % 32)) |
+                         (1u << VIRTIO_NET_F_MQ) | (1u << VIRTIO_NET_F_CTRL_VQ);
     struct virtio_dev dev = {.common = &cfg, .common_length = sizeof(cfg)};
     if (!strcmp(scenario, "canaries")) {
         check_canaries();
+    } else if (!strncmp(scenario, "mq-", 3)) {
+        struct virtio_net_config net = {.max_virtqueue_pairs = 2};
+        dev.device_cfg = &net;
+        dev.device_cfg_length = sizeof(net);
+        struct vring ring;
+        vring_alloc(&ring, 4);
+        ring.queue = 4;
+        control = &ring;
+        test_result_t result = test_net_mq_during_reset(&dev, &ring);
+        assert(result == (!strcmp(scenario, "mq-good") ? TEST_PASS : TEST_FAIL));
+        assert(kicks == (!strcmp(scenario, "mq-reset-failure") ? 0u : 1u));
     } else if (!strcmp(scenario, "absent")) {
         dev.common_length = offsetof(struct virtio_pci_common_cfg, queue_reset);
         cfg.queue_select = 7;

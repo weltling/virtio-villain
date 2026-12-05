@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Queue reset completion and reclaimed resource checks."""
+"""Queue reset completion and MQ acknowledgement checks."""
 
 from pathlib import Path
 import shutil
@@ -20,9 +20,9 @@ class ResetTests(unittest.TestCase):
         subprocess.run(
             ["cc", "-O2", "-Wall", "-Wextra", "-Werror", "-ffunction-sections",
              "-I", str(ROOT / "include"), '-DRIG_TAG="vv"',
-             "-Wl,--gc-sections,--wrap=usleep",
+             "-Wl,--gc-sections,--wrap=usleep,--wrap=pread,--wrap=virtio_pci_kick",
              "-o", str(cls.binary), str(ROOT / "selftest/virtio/test_reset.c"),
-             str(ROOT / "lib/virtio/virtio_pci.c")],
+             str(ROOT / "lib/virtio/virtio_pci.c"), str(ROOT / "lib/virtio/vring.c")],
             check=True, capture_output=True, text=True)
 
     def check_scenario(self, scenario):
@@ -37,6 +37,14 @@ class ResetTests(unittest.TestCase):
         for scenario in ("timeout", "absent"):
             with self.subTest(scenario=scenario):
                 self.check_scenario(scenario)
+
+    def test_mq_requires_exact_success_acknowledgement(self):
+        for scenario in ("mq-good", "mq-error-ack", "mq-missing-ack", "mq-bad-length"):
+            with self.subTest(scenario=scenario):
+                self.check_scenario(scenario)
+
+    def test_mq_reset_failure_is_not_a_skip(self):
+        self.check_scenario("mq-reset-failure")
 
     def test_late_writes_to_each_reset_resource_are_detected(self):
         self.check_scenario("canaries")
