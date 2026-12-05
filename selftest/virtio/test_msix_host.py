@@ -32,6 +32,7 @@ rx_restore = load_sidecar("n0207_rx_restore_ownership.py")
 packed_rx_pause = load_sidecar("n0208_packed_rx_pause_resume.py")
 pending_rx_pause = load_sidecar("n0209_rx_pending_pause.py")
 packed_restore = load_sidecar("n0210_packed_tx_restore.py")
+rss_reset = load_sidecar("n0107_rss_steer_reset_queue.py")
 
 
 class HostTests(unittest.TestCase):
@@ -45,6 +46,35 @@ class HostTests(unittest.TestCase):
             backend=SimpleNamespace(name="qemu"), stop=threading.Event(),
             wait_text=mock.Mock(return_value=True), log=mock.Mock(),
             skip=mock.Mock(side_effect=unittest.SkipTest))
+
+    def test_rss_reset_injection_precedes_host_acknowledgement(self):
+        calls = mock.Mock()
+        with mock.patch.object(rss_reset, "ready"), \
+                mock.patch.object(rss_reset.peer, "receive", calls.receive), \
+                mock.patch.object(rss_reset, "write_token", calls.token), \
+                mock.patch.object(rss_reset, "wait_phase", return_value=True):
+            rss_reset.run(self.ctx)
+        self.assertEqual(calls.mock_calls, [
+            mock.call.token(self.ctx, "vv-n0107-start"),
+            mock.call.receive(self.ctx, "vv-n0107-first-ready", 1),
+            mock.call.receive(self.ctx, "vv-n0107-reset-ready", 2),
+            mock.call.token(self.ctx, "vv-n0107-injected"),
+            mock.call.token(self.ctx, "vv-n0107-verified"),
+        ])
+
+    def test_rss_reset_cannot_acknowledge_a_missing_or_failed_injection(self):
+        for outcome in (False, OSError("injection failed")):
+            with self.subTest(outcome=outcome), \
+                    mock.patch.object(rss_reset, "ready"), \
+                    mock.patch.object(rss_reset.peer, "receive",
+                                      side_effect=[True, outcome]), \
+                    mock.patch.object(rss_reset, "write_token") as token:
+                if isinstance(outcome, OSError):
+                    with self.assertRaisesRegex(OSError, "injection failed"):
+                        rss_reset.run(self.ctx)
+                else:
+                    rss_reset.run(self.ctx)
+            token.assert_called_once_with(self.ctx, "vv-n0107-start")
 
     def test_token_is_exactly_one_sector(self):
         msix_host.write_token(self.ctx, "vv-msix-restored")
