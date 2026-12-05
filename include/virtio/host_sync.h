@@ -94,8 +94,7 @@ static inline test_result_t vv_host_sync_open(struct vv_host_sync *sync)
     return vv_host_sync_use(sync, sync->device, sync->mmio_device, &sync->queue);
 }
 
-static inline test_result_t vv_host_sync_read(struct vv_host_sync *sync,
-                                              uint64_t sector)
+static inline void vv_host_sync_submit(struct vv_host_sync *sync, uint64_t sector)
 {
     struct vring *ring = sync->ring;
     sync->header->sector = sector;
@@ -105,21 +104,26 @@ static inline test_result_t vv_host_sync_read(struct vv_host_sync *sync,
         virtio_pci_kick(sync->device, ring->queue);
     else
         virtio_mmio_kick(sync->mmio_device, ring->queue);
-    for (int i = 0; i < vv_host_timeout_ms(); i++) {
-        __sync_synchronize();
-        if (ring->used->idx != sync->completed) {
-            uint16_t expected = sync->completed + 1;
-            if (ring->used->idx != expected ||
-                ring->used->ring[sync->completed % ring->size].id != 0)
-                TFAIL("unexpected host synchronization block completion");
-            if (*sync->status != VIRTIO_BLK_S_OK)
-                TFAIL("host synchronization block status %u", *sync->status);
-            sync->completed = expected;
-            return TEST_PASS;
-        }
-        usleep(1000);
-    }
-    TFAIL("host synchronization block read did not complete");
+}
+
+static inline test_result_t vv_host_sync_complete(struct vv_host_sync *sync)
+{
+    uint32_t length;
+    VV_TRY(vv_wait_used_one(sync->ring, sync->completed, 0, &length,
+                            vv_host_timeout_ms()));
+    if (length != 513)
+        TFAIL("block read completion length %u, expected 513", length);
+    if (*sync->status != VIRTIO_BLK_S_OK)
+        TFAIL("host synchronization block status %u", *sync->status);
+    sync->completed++;
+    return TEST_PASS;
+}
+
+static inline test_result_t vv_host_sync_read(struct vv_host_sync *sync,
+                                              uint64_t sector)
+{
+    vv_host_sync_submit(sync, sector);
+    return vv_host_sync_complete(sync);
 }
 
 static inline test_result_t vv_host_sync_wait(struct vv_host_sync *sync,

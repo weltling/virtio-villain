@@ -177,10 +177,10 @@ static inline uint32_t virtio_pci_base_features_hi(struct virtio_dev *dev)
 void virtio_pci_reset(struct virtio_dev *dev);
 
 /*
- * Reset a single virtqueue via the queue_reset register (spec 2.6.1,
- * requires the device to offer VIRTIO_F_RING_RESET). Selects the
- * queue, writes queue_reset = 1, then polls until the device clears
- * queue_enable. Returns 0 once the queue is disabled, -1 on timeout.
+ * Reset a single virtqueue after negotiating VIRTIO_F_RING_RESET.
+ * Selects the queue and waits for both queue_reset and queue_enable
+ * to clear (spec 4.1.4.3.2). Returns -1 if the register is absent or
+ * reset does not complete.
  */
 int virtio_pci_queue_reset(struct virtio_dev *dev, uint16_t queue);
 
