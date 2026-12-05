@@ -242,6 +242,30 @@ class KernelSelectionTests(unittest.TestCase):
                 if name == "default":
                     kernel.unlink()
 
+    def test_records_are_parsed_only_from_launcher_stdout(self):
+        script = (
+            "import sys\n"
+            "sys.stderr.write('EX-BOOT diagnostic\\n')\n"
+            "sys.stderr.flush()\n"
+            f"print({output()!r}.replace('token', sys.argv[1]), end='')\n")
+
+        class Example(appliance.Appliance):
+            def build_command(self, args, selected, run_id):
+                return [sys.executable, "-c", script, run_id]
+
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            kernel = root / "kernel"
+            kernel.write_bytes(b"kernel")
+            suite = Example("example", "example-v1", root / "init", kernel, kernel=kernel,
+                            **IDENTITY)
+            args = appliance.parse_args(suite, ["--output", str(root / "results")])
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(appliance.launch(suite, args, ["EX001"]), 0)
+            run = json.loads((root / "results/results.json").read_text())["runs"][0]
+            self.assertNotIn("EX-BOOT", Path(run["console"]).read_text())
+            self.assertEqual(Path(run["stderr"]).read_text(), "EX-BOOT diagnostic\n")
+
     def test_missing_or_empty_default_reports_build_hint_before_launch(self):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
@@ -357,12 +381,13 @@ class ExecutionTests(unittest.TestCase):
                 self.assertEqual((Path(run["workspace"]) / "prepared").read_text(),
                                  run["run_id"])
                 log = Path(run["console"]).read_text()
+                errors = Path(run["stderr"]).read_text()
                 self.assertIn("Preparing appliance", log)
                 self.assertIn("Preparing appliance", captured.getvalue())
                 if mode == "fail":
-                    self.assertIn("[INFRA] Preparation failed", log)
+                    self.assertIn("[INFRA] Preparation failed", errors)
                 elif mode == "return":
-                    self.assertIn("returned without replacing the process", log)
+                    self.assertIn("returned without replacing the process", errors)
                 elif mode == "timeout":
                     self.assertTrue(run["timed_out"])
                 with self.assertRaises(ProcessLookupError):

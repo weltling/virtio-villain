@@ -505,7 +505,7 @@ class PolicyTests(unittest.TestCase):
                 prepare.assert_not_called()
                 spawn.assert_called_once_with([
                     binary, "--hypervisor", "kvm", "-m", "2G", "-p", "2",
-                    "--com1", "stderr",
+                    "--com1", "console",
                     "--uefi", "firmware=/shared/firmware.fd,console=com1",
                     "--disk", "file:/shared/boot.img,ro",
                     "--smbios", f"type=1,serial={serial},version=mshv:-1-ML0001,sku=ML0001",
