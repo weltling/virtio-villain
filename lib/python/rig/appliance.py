@@ -90,8 +90,9 @@ class Appliance:
         """Raise an actionable error when host prerequisites are missing."""
 
     def build_command(self, args, selected, run_id):
-        """Return launch argv with guest console output on stdout and stderr.
+        """Return launch argv with guest console records on stdout.
 
+        Diagnostics on stderr are retained separately and never parsed.
         args.workspace is the retained directory for this execution.
         """
         raise NotImplementedError
@@ -280,8 +281,8 @@ def control(command, action, token, timeout, log):
 
 
 def wait_for_appliance(proc, appliance, args, selected, run_id, log_path, outcome, stop=None,
-                       follower=None):
-    if not appliance.host_shutdown and stop is None and follower is None:
+                       followers=()):
+    if not appliance.host_shutdown and stop is None and not followers:
         return proc.wait(timeout=args.timeout)
     deadline = time.monotonic() + args.timeout
     marker = f"{appliance.tag}-appliance-stop {run_id}"
@@ -295,7 +296,7 @@ def wait_for_appliance(proc, appliance, args, selected, run_id, log_path, outcom
             returncode = proc.wait(timeout=min(0.1, remaining))
         except subprocess.TimeoutExpired:
             returncode = None
-        if follower is not None:
+        for follower in followers:
             follower.pump()
         if not appliance.host_shutdown:
             if returncode is not None:
@@ -390,9 +391,14 @@ def launch(appliance, args, selected, descriptions=None):
                               "recovery_error", "disarm_error"):
                     if field in outcome:
                         print(reporting.format_detail(outcome[field], color), flush=True)
-                if "console" in outcome and not args.console:
-                    log_path = Path(outcome["console"])
-                    print(reporting.format_detail(f"log: {log_path}", color), flush=True)
+                for field, label in (("console", "log"), ("stderr", "stderr")):
+                    if field not in outcome or args.console:
+                        continue
+                    log_path = Path(outcome[field])
+                    if field == "stderr" and (not log_path.is_file()
+                                              or not log_path.stat().st_size):
+                        continue
+                    print(reporting.format_detail(f"{label}: {log_path}", color), flush=True)
                     if log_path.is_file():
                         with log_path.open("rb") as stream:
                             stream.seek(max(0, log_path.stat().st_size - 8192))
@@ -429,7 +435,7 @@ def launch(appliance, args, selected, descriptions=None):
             armed = False
             control_ready = control_command is None
             proc = None
-            follower = None
+            followers = []
             try:
                 workspace.mkdir(parents=True, exist_ok=False)
                 run_args = argparse.Namespace(**vars(args))
@@ -441,22 +447,27 @@ def launch(appliance, args, selected, descriptions=None):
                     raise RuntimeError("Appliance build_command() must return a nonempty argv list")
                 command[0] = executable(command[0])
                 log_path = directory / f"console-{iteration + 1}-{test}.log"
-                outcome.update(command=command, console=str(log_path))
+                error_path = directory / f"stderr-{iteration + 1}-{test}.log"
+                outcome.update(command=command, console=str(log_path), stderr=str(error_path))
                 if control_command:
                     control(control_command, "arm", run_id, args.timeout, control_log)
                     armed = True
                     control_ready = True
                 if stopped.is_set():
                     raise KeyboardInterrupt
-                with log_path.open("wb", buffering=0) as console:
+                # Records are parsed from stdout only. VMM diagnostics on stderr
+                # are retained separately so they cannot splice into records.
+                with log_path.open("wb", buffering=0) as console, \
+                        error_path.open("wb", buffering=0) as errors:
                     if args.console:
-                        follower = FileFollower(log_path, sys.stdout)
-                    proc = subprocess.Popen(command, stdout=console, stderr=subprocess.STDOUT,
+                        followers.append(FileFollower(log_path, sys.stdout))
+                        followers.append(FileFollower(error_path, sys.stderr))
+                    proc = subprocess.Popen(command, stdout=console, stderr=errors,
                                             stdin=subprocess.DEVNULL, start_new_session=True)
                     try:
                         returncode = wait_for_appliance(
                             proc, appliance, args, [test], run_id, log_path, outcome,
-                            stopped if jobs > 1 else None, follower)
+                            stopped if jobs > 1 else None, followers)
                     except subprocess.TimeoutExpired:
                         outcome["timed_out"] = True
                         raise RuntimeError(f"Appliance exceeded {args.timeout}s deadline")
@@ -480,7 +491,7 @@ def launch(appliance, args, selected, descriptions=None):
                     except (OSError, subprocess.TimeoutExpired) as error:
                         outcome["termination_error"] = str(error)
                         outcome["status"] = 2
-                if follower is not None:
+                for follower in followers:
                     try:
                         follower.close()
                     except (OSError, ValueError) as error:
