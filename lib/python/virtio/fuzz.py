@@ -1826,7 +1826,8 @@ def cmd_seed(args):
     """Generate corpus seeds from existing test files."""
     os.makedirs(args.corpus_dir, exist_ok=True)
 
-    test_files = sorted(glob.glob("tests/**/*.c", recursive=True))
+    test_files = sorted(glob.glob(
+        os.path.join(_SCRIPT_DIR, "tests/virtio", "**", "*.c"), recursive=True))
     count = 0
     for path in test_files:
         blob = _extract_seeds_from_file(path)
