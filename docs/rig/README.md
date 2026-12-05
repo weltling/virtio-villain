@@ -283,9 +283,10 @@ Missing, stale, duplicate, malformed or incomplete records are
 infrastructure failures.
 
 The launcher must stay attached until the appliance shuts down and relay its
-console to stdout and stderr. It returns zero for a completed boot. Test
-failures come from guest records. A nonzero launcher exit is an
-infrastructure failure.
+console to stdout. Rig parses records only from stdout. Diagnostics written
+to stderr are retained in a separate log. The launcher returns zero for a
+completed boot. Test failures come from guest records. A nonzero launcher
+exit is an infrastructure failure.
 
 Policies whose guests cannot power off set `host_shutdown=True` and pass
 `TAG.shutdown=host`, which `rig.appliance.host_shutdown_option(tag)` returns.
@@ -294,8 +295,8 @@ marker, then terminates the launcher.
 
 Exit codes are 0 for a pass, 1 for an assertion or cleanup failure and 2 for
 infrastructure failures, including timeouts and runs that executed nothing.
-The diagnostics directory contains `results.json`, console logs, control
-logs and a workspace for each execution.
+The diagnostics directory contains `results.json`, console and stderr logs,
+control logs and a workspace for each execution.
 
 ## External control
 
