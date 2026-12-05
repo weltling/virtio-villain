@@ -117,7 +117,7 @@ class MshvSuite(Appliance):
                               boot_disk=args.image, smbios=identity)
         if isinstance(backend, OpenVmm):
             command = backend.build_launch_cmd(
-                config, hypervisor="kvm", serial="stderr", exit_on_guest_end=True,
+                config, hypervisor="kvm", serial="console", exit_on_guest_end=True,
                 crash_exit_code=1)
             # Hyper-V expects PCI configuration space on segment 0 to use I/O ports.
             command += ["--nested-virt", "--pcie-root-complex", "rc0,segment=1"]
