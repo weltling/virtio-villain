@@ -46,6 +46,102 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y musl-tools fdisk dosfstools mtools
       - run: make -j$(nproc)
       - run: make selftest
+  uefi-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: lib/python
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build and boot tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools qemu-system-x86 fdisk dosfstools mtools \
+            libarchive-tools flex bison libelf-dev libssl-dev bc
+      - uses: actions/cache@v4
+        with:
+          path: |
+            target/ci-kernel-cache
+            target/ci-kernel
+          key: uefi-kernel-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('kernel/rig/**', 'kernel/virtio/**', 'lib/python/rig/kernel.py', '.github/uefi.config') }}
+      - name: Build the pinned UEFI kernel
+        run: |
+          ./build-kernel virtio --pinned --arch x86_64 --jobs "$(nproc)" \
+            --cache-dir target/ci-kernel-cache --output target/ci-kernel \
+            --extra-config .github/uefi.config --result target/ci-kernel-result.json
+      - name: Prepare pinned OVMF and GRUB
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          import subprocess
+          import tempfile
+          from rig import packages
+
+          pins = {
+              "pool/main/e/edk2/ovmf_2024.02-2ubuntu0.10_all.deb":
+                  "78a6a3a4ffa666f1cb25e9069e4ec9270b5ceac7987b6eefc2674bd3f58a1473",
+              "pool/main/g/grub2-unsigned/grub-efi-amd64-bin_2.12-1ubuntu7.3_amd64.deb":
+                  "92ae3a846e799aea52e980e9761ac638ab79fc800e789928e9a6d713067e108e",
+          }
+          output = Path("target/ci-boot").resolve()
+          root = output / "root"
+          root.mkdir(parents=True, exist_ok=True)
+          for name, digest in pins.items():
+              archive = packages.download(
+                  name, digest, output / "packages",
+                  url="https://archive.ubuntu.com/ubuntu/" + name)
+              with tempfile.TemporaryDirectory(dir=output) as temporary:
+                  subprocess.run(["bsdtar", "-xf", str(archive), "-C", temporary], check=True)
+                  payloads = list(Path(temporary).glob("data.tar.*"))
+                  if len(payloads) != 1:
+                      raise RuntimeError(f"Expected one package payload in {archive}")
+                  subprocess.run(["bsdtar", "-xf", str(payloads[0]), "-C", str(root)],
+                                 check=True)
+          firmware = root / "usr/share/OVMF"
+          (output / "firmware.fd").write_bytes(
+              (firmware / "OVMF_VARS_4M.fd").read_bytes()
+              + (firmware / "OVMF_CODE_4M.fd").read_bytes())
+          loader = output / "esp/EFI/BOOT/BOOTX64.EFI"
+          loader.parent.mkdir(parents=True, exist_ok=True)
+          shutil.copyfile(root / "usr/lib/grub/x86_64-efi/monolithic/grubx64.efi", loader)
+          PY
+      - run: make -j$(nproc) virtio CC=musl-gcc
+      - name: Verify UEFI batches and fixture writes through TCG
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from virtio.runner import run_test
+          from virtio.vmm import Qemu
+
+          metadata = json.loads(Path("target/ci-kernel-result.json").read_text())
+          kernel = metadata["images"]["bzImage"]["path"]
+          backend = Qemu("/usr/bin/qemu-system-x86_64")
+          options = {
+              "boot": "uefi", "accel": "tcg", "cpu_model": "max", "cpus": 1,
+              "firmware": "target/ci-boot/firmware.fd", "esp": "target/ci-boot/esp",
+              "api_enabled": False,
+          }
+          results = []
+          for device, names in (
+                  ("blk", ["B0001", "B0002"]),
+                  ("blk", ["B0171"]),
+                  ("rng", ["RNG0001"])):
+              results.extend(run_test(backend, kernel, names, 120,
+                                      opts={**options, "fuzz_device": device}))
+          report = json.dumps(results, indent=2)
+          Path("target/uefi-smoke.json").write_text(report + "\n")
+          print(report)
+          if ([name for name, _, _ in results] != ["B0001", "B0002", "B0171", "RNG0001"]
+                  or any(status != "PASS" for _, status, _ in results)):
+              raise SystemExit("UEFI smoke tests did not produce every expected PASS")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: uefi-smoke
+          path: target/uefi-smoke.json
   lint:
     runs-on: ubuntu-latest
     steps:
