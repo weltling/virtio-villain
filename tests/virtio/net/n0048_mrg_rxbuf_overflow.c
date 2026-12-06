@@ -1,62 +1,64 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /*
- * N0048: net_mergeable_num_buffers_exceeds_posted
- *
- * With VIRTIO_NET_F_MRG_RXBUF, post a single small RX buffer, then
- * send a TX frame larger than that buffer. If the device tries to
- * merge across buffers that don't exist, it must handle gracefully.
+ * N0048: A mergeable RX packet larger than one buffer is not truncated.
+ * Spec 5.1.6.4.1 requires all buffers but the last to be used completely
+ * and num_buffers to count the buffers that hold the packet.
  */
-#include "virtio/virtio_test.h"
+#include "virtio/net_rx_helpers.h"
 
-static test_result_t test_net_mrg_rxbuf_overflow(struct virtio_dev *dev,
-                                                 struct vring *vr)
+static test_result_t check(struct virtio_dev *dev, struct vring *vr,
+                           struct vv_host_sync *sync)
 {
-    volatile struct virtio_pci_common_cfg *cfg = dev->common;
-
-    /* Check if MRG_RXBUF is available */
-    if (!virtio_pci_feature_offered(dev, VIRTIO_NET_F_MRG_RXBUF))
-        return TEST_SKIP;
-
-    if (cfg->num_queues < 2)
-        return TEST_SKIP;
-
-    /*
-     * Post a single tiny RX buffer (64 bytes) on queue 0.
-     * This is far too small for a full frame with mergeable headers.
-     */
-    uint8_t *rxbuf = rig_alloc_pages(1);
-    vv_desc(vr, 0, rxbuf, 64, VRING_DESC_F_WRITE, 0);
+    if (vr->size < 3)
+        TSKIP("mergeable RX requires three descriptors");
+    VV_TRY(vv_host_sync_wait(sync, "vv-n0048-start", NULL, NULL));
+    static const uint32_t lens[] = {32, 32, 32};
+    static const uint16_t heads[] = {0, 1, 2};
+    struct net_rx_segment buffers[3];
+    net_rx_segments_alloc(buffers, lens, 3);
+    for (uint16_t i = 0; i < 3; i++)
+        vv_desc(vr, i, buffers[i].page, lens[i], VRING_DESC_F_WRITE, 0);
+    uint16_t previous = vr->used->idx;
     vring_submit(vr, 0);
-    __sync_synchronize();
-    virtio_pci_kick(dev, 0);
+    virtio_pci_kick(dev, vr->queue);
+    puts("vv-n0048-small-ready");
+    fflush(stdout);
+    VV_TRY(vv_host_sync_wait(sync, "vv-n0048-injected", NULL, NULL));
+    for (int elapsed = 0; elapsed < vv_host_timeout_ms() / 4; elapsed++) {
+        __sync_synchronize();
+        if (vr->used->idx != previous)
+            TFAIL("76 byte packet completed with one 32 byte buffer");
+        usleep(1000);
+    }
 
-    /* Set up TX queue (queue 1) */
-    struct vring txvr;
-    vring_alloc(&txvr, 16);
-    vring_attach(dev, &txvr, 1);
-
-    /* Send a TX frame larger than our RX buffer */
-    struct virtio_net_hdr_mrg *txhdr = rig_alloc_pages(1);
-    uint8_t *frame = rig_alloc_pages(1);
-
-    memset(frame, 0xFF, 6);       /* dst broadcast */
-    memset(frame + 6, 0x02, 6);   /* src */
-    frame[12] = 0x08; frame[13] = 0x00;
-    memset(frame + 14, 0xAA, 500);
-
-    vv_desc(&txvr, 0, txhdr, sizeof(*txhdr), VRING_DESC_F_NEXT, 1);
-    vv_desc(&txvr, 1, frame, 514, 0, 0);
-    vring_raw_set_avail(&txvr, 0, 0);
-    vring_raw_set_avail_idx(&txvr, 1);
-
-    /* The TX should complete (device consumes it) */
-    test_result_t r = vv_kick_and_wait(dev, &txvr, 1, VV_TIMEOUT_MS);
-
-    /* Whether it passed or was rejected, device shouldn't crash */
-    return r;
+    vring_submit(vr, 1);
+    vring_submit(vr, 2);
+    virtio_pci_kick(dev, vr->queue);
+    puts("vv-n0048-merge-ready");
+    fflush(stdout);
+    uint32_t number;
+    VV_TRY(net_rx_receive_merged(vr, previous, buffers, heads, 3, &number));
+    /* The device may hold or drop the first packet. */
+    if (number != 1 && number != 2)
+        TFAIL("merged RX delivered packet %u, expected 1 or 2", number);
+    return TEST_PASS;
 }
 
-REGISTER_TEST_REQUIRES(N0048, VIRTIO_PCI_DEVICE_NET, test_net_mrg_rxbuf_overflow,
-              "MRG_RXBUF TX larger than single posted RX buffer",
-              VIRTIO_SPEC_V1_2, "5.1.6.4",
-              (1ULL << VIRTIO_NET_F_MRG_RXBUF), 2);
+static test_result_t test(struct virtio_dev *dev, struct vring *vr)
+{
+    if (!virtio_pci_feature_offered(dev, VIRTIO_NET_F_MRG_RXBUF))
+        TSKIP("MRG_RXBUF unavailable");
+    struct vv_host_sync sync;
+    test_result_t result = vv_host_sync_open(&sync);
+    if (result == TEST_PASS)
+        result = check(dev, vr, &sync);
+    if (vv_host_sync_close(&sync) != TEST_PASS)
+        result = TEST_FAIL;
+    return result;
+}
+
+REGISTER_TEST_Q_REQUIRES(N0048, VIRTIO_PCI_DEVICE_NET, test,
+                         "mergeable RX packet spans small buffers",
+                         VIRTIO_SPEC_V1_2, "5.1.6.4", 0,
+                         (1ULL << VIRTIO_F_VERSION_1) |
+                         (1ULL << VIRTIO_NET_F_MRG_RXBUF), 2);
