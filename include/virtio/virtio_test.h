@@ -127,6 +127,15 @@ struct test_entry {
         TEST_FLAG_DUAL_Q, 0, 2, 0, {0} \
     }
 
+/* Two queues with an explicit first queue, the second is the last queue. */
+#define REGISTER_TEST_DUAL_Q_REQUIRES(tname, dev_id, func, description, specver, \
+                                      sect, qidx, features, minq) \
+    RIG_REGISTRY_ENTRY(test_registry, 128) \
+    static struct test_entry _test_##tname = { \
+        #tname, description, specver, sect, dev_id, (void *)(func), \
+        TEST_FLAG_DUAL_Q, (qidx) + 1, (minq), (features), {0} \
+    }
+
 #define REGISTER_TEST_CONTROL_Q(tname, dev_id, func, description, specver, \
                                 sect, qidx) \
     RIG_REGISTRY_ENTRY(test_registry, 128) \
