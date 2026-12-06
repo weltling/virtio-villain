@@ -8,6 +8,8 @@ A test is skipped when the required device or host control is unavailable. A ski
 
 Lifecycle tests that acknowledge host actions through the test disk require the raw disk format. Save and restore tests require successful restoration, not just snapshot creation.
 
+Network tests that inject or capture frames run Cloud Hypervisor and QEMU in an unprivileged user and network namespace with a TAP interface, so that host traffic cannot reach the guest. QEMU gets two queue pairs there. These tests require `unshare`, `nsenter`, `ip` and unprivileged user namespaces. OpenVMM receives injected payloads through port forwarding and cannot capture transmitted frames, so tests that verify transmitted frames on the host skip there.
+
 ## How these tests differ from VMM integration tests
 
 VMM integration tests usually check that a guest operating system continues to work after a host action. The Virtio suite accesses the device directly instead of relying on the normal guest driver. It checks whether the device follows the virtio specification, including behavior that a driver might tolerate or work around.
