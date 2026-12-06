@@ -1,33 +1,23 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /*
- * N0155: TX frame split across two descriptors.
- *
- * Submit a valid frame where the virtio_net_hdr is in descriptor 0
- * and the Ethernet data is in descriptor 1 (chained via NEXT).
- * This is the standard two-descriptor TX layout.
+ * N0155: A frame in a descriptor after the header descriptor reaches the host.
+ * Spec 5.1.6.2 transmits the frame that follows the header unchanged.
+ * The host compares every captured byte.
  */
-#include "virtio/virtio_test.h"
+#include "virtio/net_tx_helpers.h"
 
-static test_result_t test_net_tx_split(struct virtio_dev *dev, struct vring *vr)
+static test_result_t check(struct virtio_dev *dev, struct vring *vr,
+                           struct vv_host_sync *sync)
 {
-    struct virtio_net_hdr *hdr = rig_alloc_pages(1);
-    uint8_t *frame = rig_alloc_pages(1);
-
-    hdr->flags = 0;
-    hdr->gso_type = VIRTIO_NET_HDR_GSO_NONE;
-    hdr->hdr_len = 0; hdr->gso_size = 0;
-    hdr->csum_start = 0; hdr->csum_offset = 0;
-
-    memset(frame, 0xFF, 6); memset(frame + 6, 0x02, 6);
-    frame[12] = 0x08; frame[13] = 0x00;
-    memset(frame + 14, 0xAB, 46);
-
-    /* Two descriptors: hdr -> frame */
-    vv_desc(vr, 0, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, 1);
-    vv_desc(vr, 1, frame, 60, 0, 0);
-    return vv_submit_and_wait(dev, vr, 0);
+    return net_tx_frames(dev, vr, sync, "n0155", 1, 1, 60);
 }
 
-REGISTER_TEST(N0155, VIRTIO_PCI_DEVICE_NET, test_net_tx_split,
-              "TX frame split across two descriptors",
-              VIRTIO_SPEC_V1_2, "5.1.6.2");
+static test_result_t test(struct virtio_dev *dev, struct vring *vr)
+{
+    return net_rx_with_sync(dev, vr, check);
+}
+
+REGISTER_TEST_Q_REQUIRES(N0155, VIRTIO_PCI_DEVICE_NET, test,
+                         "TX frame split from its header reaches the host",
+                         VIRTIO_SPEC_V1_2, "5.1.6.2", 1,
+                         1ULL << VIRTIO_F_VERSION_1, 2);
