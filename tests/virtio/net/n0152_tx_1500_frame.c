@@ -1,34 +1,23 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /*
- * N0152: TX 1500 byte frame (typical MTU size).
- *
- * Submit a full MTU sized Ethernet frame (14 byte header + 1486
- * byte payload = 1500 total). Tests that the device handles
- * standard MTU size frames.
+ * N0152: A 1500 byte frame reaches the host intact.
+ * Spec 5.1.6.2 transmits the frame that follows the header unchanged.
+ * The host compares every captured byte.
  */
-#include "virtio/virtio_test.h"
+#include "virtio/net_tx_helpers.h"
 
-static test_result_t test_net_tx_1500(struct virtio_dev *dev, struct vring *vr)
+static test_result_t check(struct virtio_dev *dev, struct vring *vr,
+                           struct vv_host_sync *sync)
 {
-    struct virtio_net_hdr *hdr = rig_alloc_pages(1);
-    uint8_t *frame = rig_alloc_pages(1);
-
-    hdr->flags = 0;
-    hdr->gso_type = VIRTIO_NET_HDR_GSO_NONE;
-    hdr->hdr_len = 0; hdr->gso_size = 0;
-    hdr->csum_start = 0; hdr->csum_offset = 0;
-
-    /* 1500 byte Ethernet frame */
-    memset(frame, 0xFF, 6);
-    memset(frame + 6, 0x02, 6);
-    frame[12] = 0x08; frame[13] = 0x00;
-    memset(frame + 14, 0x42, 1486);
-
-    vv_desc(vr, 0, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, 1);
-    vv_desc(vr, 1, frame, 1500, 0, 0);
-    return vv_submit_and_wait(dev, vr, 0);
+    return net_tx_frames(dev, vr, sync, "n0152", 1, 1, 1500);
 }
 
-REGISTER_TEST(N0152, VIRTIO_PCI_DEVICE_NET, test_net_tx_1500,
-              "TX 1500 byte frame (standard MTU)",
-              VIRTIO_SPEC_V1_2, "5.1.6.2");
+static test_result_t test(struct virtio_dev *dev, struct vring *vr)
+{
+    return net_rx_with_sync(dev, vr, check);
+}
+
+REGISTER_TEST_Q_REQUIRES(N0152, VIRTIO_PCI_DEVICE_NET, test,
+                         "TX 1500 byte frame reaches the host intact",
+                         VIRTIO_SPEC_V1_2, "5.1.6.2", 1,
+                         1ULL << VIRTIO_F_VERSION_1, 2);
