@@ -1,22 +1,35 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /*
- * N0115: Net RX with maximum length descriptor.
- *
- * Spec 5.1.6: Post a receive buffer with len = 0xFFFFFFFF.
- * The device must not overflow internal calculations when
- * confronted with a maximum size writable descriptor.
+ * N0115: An RX buffer with the maximum descriptor length either receives
+ * the exact packet or is refused. A wrong length or corrupted data shows
+ * an overflow in the length calculations of the device.
  */
-#include "virtio/virtio_test.h"
+#include "virtio/net_rx_helpers.h"
 
-static test_result_t test_net_rx_max_len(struct virtio_dev *dev,
-                                         struct vring *vr)
+static test_result_t check(struct virtio_dev *dev, struct vring *vr,
+                           struct vv_host_sync *sync)
 {
-    uint8_t *buf = rig_alloc_pages(1);
-
-    vv_desc(vr, 0, buf, 0xFFFFFFFFU, VRING_DESC_F_WRITE, 0);
-    return vv_submit_and_wait(dev, vr, 0);
+    uint8_t *buffer = rig_alloc_pages(1);
+    memset(buffer, NET_RX_GUARD, PAGE_SIZE);
+    vv_desc(vr, 0, buffer, 0xffffffffu, VRING_DESC_F_WRITE, 0);
+    uint16_t previous = vr->used->idx;
+    VV_TRY(net_rx_offer_and_inject(dev, vr, 0, sync, "n0115"));
+    int used;
+    struct vring_used_elem element;
+    VV_TRY(net_rx_settle(vr, previous, &used, &element));
+    if (!used || !element.len)
+        TREJECT("device refused the maximum length RX descriptor");
+    if (element.id != 0)
+        TFAIL("RX completion ID %u, expected 0", element.id);
+    return net_rx_check_packet(buffer, element.len, 1, 0);
 }
 
-REGISTER_TEST(N0115, VIRTIO_PCI_DEVICE_NET, test_net_rx_max_len,
-              "Net RX buffer with maximum descriptor length",
-              VIRTIO_SPEC_V1_2, "5.1.6");
+static test_result_t test(struct virtio_dev *dev, struct vring *vr)
+{
+    return net_rx_with_sync(dev, vr, check);
+}
+
+REGISTER_TEST_Q_REQUIRES(N0115, VIRTIO_PCI_DEVICE_NET, test,
+                         "RX into a maximum length descriptor stays exact",
+                         VIRTIO_SPEC_V1_2, "5.1.6", 0,
+                         1ULL << VIRTIO_F_VERSION_1, 2);
