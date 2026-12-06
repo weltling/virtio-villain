@@ -176,6 +176,7 @@ static inline test_result_t net_rx_settle(struct vring *vr, uint16_t previous,
                                           struct vring_used_elem *element)
 {
     *used = 0;
+    *element = (struct vring_used_elem){0};
     for (int i = 0; i < vv_host_timeout_ms(); i++) {
         __sync_synchronize();
         uint16_t progress = vr->used->idx - previous;
