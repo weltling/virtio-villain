@@ -2,7 +2,7 @@
 from virtio.lifecycle import ready, wait_phase, write_token
 from virtio.net_lifecycle import RxPeer
 
-SUPPORTED_BACKENDS = ("qemu", "openvmm")
+SUPPORTED_BACKENDS = ("ch", "qemu", "openvmm")
 peer = RxPeer()
 
 

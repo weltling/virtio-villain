@@ -3,7 +3,8 @@ from virtio.lifecycle import ready, wait_phase, write_token
 from virtio.net_lifecycle import RxPeer
 from virtio.sidecar_helpers import pause_resume
 
-SUPPORTED_BACKENDS = ("qemu", "openvmm")
+SUPPORTED_BACKENDS = ("ch", "qemu", "openvmm")
+REQUIRED_TOOLS = {"ch": ("ch-remote",)}
 peer = RxPeer()
 vmm_config = peer.configure
 
