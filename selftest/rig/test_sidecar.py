@@ -111,6 +111,17 @@ class ContextTests(unittest.TestCase):
         self.assertTrue(ctx.wait_text("hell", timeout=1))
         self.assertFalse(ctx.wait_text("bye", timeout=0.1))
 
+    def test_unit_wait_text_reads_output_that_arrived_before_stop(self):
+        output = []
+
+        class Stop:
+            def is_set(self):
+                output.append(b"[vv] banner")
+                return True
+
+        ctx = self.context(output_buf=output, stop_event=Stop())
+        self.assertTrue(ctx.wait_text("[vv]", timeout=1))
+
 
 if __name__ == "__main__":
     unittest.main()

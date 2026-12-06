@@ -75,11 +75,13 @@ class Context:
         needle = pattern.encode() if isinstance(pattern, str) else pattern
         deadline = time.time() + timeout
         while time.time() < deadline:
+            # Output arrives before stop is set, so read stop first.
+            stopped = self.stop.is_set()
             with self._lock:
                 joined = b"".join(self._buf)
             if needle in joined:
                 return True
-            if self.stop.is_set():
+            if stopped:
                 return False
             time.sleep(0.05)
         return False
