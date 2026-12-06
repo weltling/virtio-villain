@@ -218,7 +218,22 @@ class CloudHypervisor(VirtioBackend, launch.CloudHypervisor):
             cmd += ["--fs", f"tag=vvfs,socket={fs_socket},num_queues=1,queue_size=128"]
         if api_socket:
             cmd += ["--api-socket", f"path={api_socket}"]
+        if opts.get("net_namespace"):
+            cmd = _network_namespace(cmd)
         return cmd
+
+
+def _network_namespace(cmd, tap=None):
+    """Run cmd in a private network namespace without IPv6 host traffic.
+
+    A tap name creates a multiqueue TAP in the namespace for the VMM.
+    """
+    setup = "echo 1 > /proc/sys/net/ipv6/conf/default/disable_ipv6"
+    if tap:
+        setup += (' && ip tuntap add dev "$1" mode tap multi_queue'
+                  ' && ip link set "$1" up')
+    return ["unshare", "--user", "--map-root-user", "--net", "--", "sh", "-c",
+            setup + ' && shift && exec "$@"', "sh", tap or "-", *cmd]
 
 
 class Qemu(VirtioBackend, launch.Qemu):
@@ -273,7 +288,13 @@ class Qemu(VirtioBackend, launch.Qemu):
             net_dev += ",rss=on"
         net_rx_port = opts.get("net_rx_port")
         net_rx_source_port = opts.get("net_rx_source_port")
-        if net_rx_port:
+        namespace_tap = opts.get("net_rx_tap") if opts.get("net_namespace") else None
+        if namespace_tap:
+            pairs = max(2, opts.get("net_queues", 4) // 2)
+            netdev = (f"tap,id=net0,ifname={namespace_tap},script=no,"
+                      f"downscript=no,vhost=off,queues={pairs}")
+            net_dev += f",mq=on,vectors={2 * pairs + 2}"
+        elif net_rx_port:
             netdev = (f"socket,id=net0,udp=127.0.0.1:{net_rx_source_port},"
                       f"localaddr=127.0.0.1:{net_rx_port}")
         else:
@@ -379,6 +400,8 @@ class Qemu(VirtioBackend, launch.Qemu):
         if api_socket:
             cmd += ["-qmp", f"unix:{api_socket},server=on,wait=off"]
         cmd[1:1] = self.trace_args(opts)
+        if namespace_tap and want("net"):
+            cmd = _network_namespace(cmd, namespace_tap)
         return cmd
 
     @staticmethod

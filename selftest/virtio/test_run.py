@@ -1007,6 +1007,37 @@ def test_unit_ch_net_receive_uses_named_tap():
         "tap=vvperf123,ip=198.18.7.1,mask=255.255.255.0,num_queues=2")
 
 
+def test_unit_ch_network_namespace_wraps_only_requested_launches():
+    be = RUN_MOD.CloudHypervisor("/usr/bin/cloud-hypervisor")
+    plain = be.build_cmd("/k", "/i", "/d.raw", "console=ttyS0", {})
+    wrapped = be.build_cmd("/k", "/i", "/d.raw", "console=ttyS0",
+                           {"net_namespace": True})
+    assert plain[0] == "/usr/bin/cloud-hypervisor"
+    assert wrapped[:5] == ["unshare", "--user", "--map-root-user", "--net", "--"]
+    assert "disable_ipv6" in wrapped[7] and "tuntap" not in wrapped[7]
+    assert wrapped[8:10] == ["sh", "-"]
+
+    def without_vsock(cmd):
+        index = cmd.index("--vsock")
+        return cmd[:index] + cmd[index + 2:]
+
+    assert without_vsock(wrapped[10:]) == without_vsock(plain)
+
+
+def test_unit_qemu_network_namespace_uses_a_multiqueue_tap():
+    be = VMM_MOD.Qemu("/qemu")
+    cmd = be.build_cmd("/k", "/i", "/d.raw", "c", {
+        "net_namespace": True, "net_rx_tap": "vvrx1", "net_rx_port": 41000,
+        "net_rx_source_port": 41001, "net_queues": 4})
+    assert cmd[:5] == ["unshare", "--user", "--map-root-user", "--net", "--"]
+    assert "ip tuntap add" in cmd[7] and "multi_queue" in cmd[7]
+    assert cmd[8:10] == ["sh", "vvrx1"]
+    assert cmd[cmd.index("-netdev") + 1] == (
+        "tap,id=net0,ifname=vvrx1,script=no,downscript=no,vhost=off,queues=2")
+    net = next(arg for arg in cmd if arg.startswith("virtio-net-pci"))
+    assert net.endswith(",mq=on,vectors=6")
+
+
 def test_unit_ch_fuzz_device_attaches_only_that_device():
     be = RUN_MOD.CloudHypervisor("/usr/bin/cloud-hypervisor")
     cmd = be.build_cmd("/k", "/i", "/d.raw", "console=ttyS0",
@@ -2918,6 +2949,12 @@ def test_unit_sidecar_outcomes():
     def pump_rx(ctx, prefix, number, until):
         return number if net_lifecycle.wait_phase(ctx, until) else None
 
+    def start_capture(ctx, name):
+        # Without a VMM namespace the guest verifies its completions only.
+        net_lifecycle.ready(ctx)
+        net_lifecycle.write_token(ctx, f"vv-{name}-start")
+        return False
+
     cases = []
     for path in sorted(glob.glob(
             os.path.join(ROOT_DIR, "tests/virtio", "*", "*.py"))):
@@ -2930,6 +2967,9 @@ def test_unit_sidecar_outcomes():
         if isinstance(getattr(sidecar, "peer", None), net_lifecycle.RxPeer):
             sidecar.peer.send = Mock(side_effect=lambda ctx, number: ctx.log(
                 f"injected RX packet {number}"))
+            sidecar.peer.send_frame = Mock(side_effect=lambda ctx, data, label: ctx.log(
+                f"injected RX frame {label}"))
+            sidecar.peer.start_capture = Mock(side_effect=start_capture)
             sidecar.peer.pump = pump_rx
         if hasattr(sidecar, "verify_output"):
             sidecar.verify_output = lambda ctx, expected: ctx.log(
@@ -3021,11 +3061,13 @@ def test_unit_sidecar_outcomes():
                     state.write(b"VM state")
             peer = getattr(sidecar, "peer", None)
             if isinstance(peer, net_lifecycle.RxPeer):
-                peer.send.reset_mock()
+                for method in (peer.send, peer.send_frame, peer.start_capture):
+                    method.reset_mock()
             sidecar.run(ctx)
             commands = ctx.vm_api.call_args_list
-            assert commands or (isinstance(peer, net_lifecycle.RxPeer) and
-                                peer.send.called), f"{path} performed no host actions"
+            assert commands or (isinstance(peer, net_lifecycle.RxPeer) and (
+                peer.send.called or peer.send_frame.called or
+                peer.start_capture.called)), f"{path} performed no host actions"
             resize_index = 0
             for command in commands:
                 if command.args[0] == "balloon":

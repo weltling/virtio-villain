@@ -14,7 +14,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib/python"))
 from rig import images, lifecycle as rig_lifecycle  # noqa: E402
-from virtio import lifecycle, msix_host, net_lifecycle  # noqa: E402
+from virtio import lifecycle, msix_host, namespace_peer, net_lifecycle  # noqa: E402
 
 
 def load_sidecar(filename):
@@ -218,24 +218,77 @@ class HostTests(unittest.TestCase):
             packed_pause.run(self.ctx)
         self.assertEqual(pause.call_count, 1)
 
-    def test_rx_injection_preserves_numbered_payload(self):
+    def test_forwarded_rx_injection_sends_the_numbered_payload(self):
         peer = net_lifecycle.RxPeer()
         peer.ports = {"net_rx_port": 41000, "net_rx_source_port": 41001}
-        for backend, size in (("qemu", 64), ("openvmm", 22)):
+        self.ctx.backend.name = "openvmm"
+        with mock.patch.object(net_lifecycle.socket, "socket") as create:
+            stream = create.return_value.__enter__.return_value
+            stream.sendto.return_value = 22
+            peer.send(self.ctx, 2)
+        packet, address = stream.sendto.call_args.args
+        self.assertEqual(packet, b"vv-rx-\0\0\0\2" + b"\x42" * 12)
+        self.assertEqual(address, ("127.0.0.1", 41000))
+        stream.bind.assert_called_once_with(("127.0.0.1", 41001))
+
+    def test_namespace_rx_injection_sends_raw_frames(self):
+        peer = net_lifecycle.RxPeer()
+        config = peer.configure()
+        self.assertTrue(config["opts"]["net_namespace"])
+        self.ctx.vmm_pid = 4321
+        for backend in net_lifecycle.NAMESPACE_BACKENDS:
             self.ctx.backend.name = backend
-            with mock.patch.object(net_lifecycle.socket, "socket") as create:
-                stream = create.return_value.__enter__.return_value
-                stream.sendto.return_value = size
+            peer._peer = None
+            with mock.patch.object(net_lifecycle, "_NamespacePeer") as create:
                 peer.send(self.ctx, 2)
-            packet, address = stream.sendto.call_args.args
-            self.assertEqual(len(packet), size)
-            self.assertEqual(packet[-22:], b"vv-rx-\0\0\0\2" + b"\x42" * 12)
-            self.assertEqual(address, ("127.0.0.1", 41000))
-            stream.bind.assert_called_once_with(("127.0.0.1", 41001))
+            create.assert_called_once_with(4321, config["opts"]["net_rx_tap"])
+            frame = create.return_value.send.call_args.args[0]
+            self.assertEqual(len(frame), 64)
+            self.assertEqual(frame[:14], b"\xff" * 6 + b"\x02" * 6 + b"\x88\xb5")
+            self.assertEqual(frame[-22:], b"vv-rx-\0\0\0\2" + b"\x42" * 12)
+
+    def capture_verdict(self, captured, streams):
+        peer = net_lifecycle.RxPeer()
+        frames = iter(captured + [None])
+        with mock.patch.object(net_lifecycle, "wait_phase", return_value=True), \
+                mock.patch.object(net_lifecycle, "write_token") as token, \
+                mock.patch.object(peer, "capture", side_effect=lambda *args, **kwargs:
+                                  next(frames)):
+            peer.verify_tx(self.ctx, "t", streams, True)
+        return token
+
+    def test_tx_verification_keeps_order_within_each_queue(self):
+        first = [net_lifecycle.tx_frame(n, 60) for n in (1, 2)]
+        second = [net_lifecycle.tx_frame(0x201, 60)]
+        token = self.capture_verdict([first[0], second[0], first[1]], [first, second])
+        token.assert_called_once_with(self.ctx, "vv-t-received")
+        for captured in ([first[1], first[0], second[0]],
+                         [first[0], first[0], second[0]],
+                         [first[0], second[0]],
+                         first + second + [first[0]]):
+            with self.subTest(captured=len(captured)):
+                with self.assertRaises(RuntimeError):
+                    self.capture_verdict(captured, [first, second])
+
+    def test_tx_frames_match_the_guest_layout(self):
+        frame = net_lifecycle.tx_frame(0x0102, 30)
+        self.assertEqual(frame[14:24], b"vv-tx-\0\0\x01\x02")
+        self.assertEqual(frame[24:], bytes((0x0102 + i) & 0xff for i in range(24, 30)))
+
+    def test_namespace_capture_restores_the_outer_vlan_tag(self):
+        frame = b"\xff" * 6 + b"\x02" * 6 + b"\x81\x00\x00\xc8\x08\x00"
+        data = namespace_peer.AUXDATA.pack(
+            namespace_peer.TP_STATUS_VLAN_VALID |
+            namespace_peer.TP_STATUS_VLAN_TPID_VALID, 0, 0, 0, 0, 0x0064, 0x88a8)
+        ancillary = [(namespace_peer.SOL_PACKET, namespace_peer.PACKET_AUXDATA, data)]
+        self.assertEqual(namespace_peer.restore_vlan(frame, ancillary),
+                         frame[:12] + b"\x88\xa8\x00\x64" + frame[12:])
+        self.assertEqual(namespace_peer.restore_vlan(frame, []), frame)
 
     def test_rx_injection_failure_is_explicit(self):
         peer = net_lifecycle.RxPeer()
         peer.ports = {"net_rx_port": 41000, "net_rx_source_port": 41001}
+        self.ctx.backend.name = "openvmm"
         with mock.patch.object(net_lifecycle.socket, "socket") as create:
             stream = create.return_value.__enter__.return_value
             stream.sendto.return_value = 0
