@@ -1,38 +1,32 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /*
- * N0052: net_tx_minimum_frame
- *
- * Transmit a packet with exactly 1 byte of payload (after the
- * virtio_net_hdr). This is below minimum Ethernet frame size.
- * The device must either pad or reject, but not crash.
+ * N0052: A frame of one byte must complete and must not reach the host
+ * corrupted. The host may drop such a short frame or pad it with zeros.
  */
-#include "virtio/virtio_test.h"
+#include "virtio/net_tx_helpers.h"
 
-static test_result_t test_net_tx_one_byte(struct virtio_dev *dev)
+static test_result_t check(struct virtio_dev *dev, struct vring *vr,
+                           struct vv_host_sync *sync)
 {
-    volatile struct virtio_pci_common_cfg *cfg = dev->common;
-    if (cfg->num_queues < 2)
-        return TEST_SKIP;
-
-    /* TX on queue 1 */
-    struct vring txvr;
-    vring_alloc(&txvr, 16);
-    vring_attach(dev, &txvr, 1);
-
-    struct virtio_net_hdr *hdr = rig_alloc_pages(1);
-    uint8_t *payload = rig_alloc_pages(1);
-
-    payload[0] = 0x42; /* 1 byte of frame data */
-
-    vv_desc(&txvr, 0, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, 1);
-    vv_desc(&txvr, 1, payload, 1, 0, 0);
-    vring_raw_set_avail(&txvr, 0, 0);
-    vring_raw_set_avail_idx(&txvr, 1);
-
-    return vv_kick_and_wait(dev, &txvr, 1, VV_TIMEOUT_MS);
+    VV_TRY(net_tx_start(sync, "n0052"));
+    uint8_t *packet = rig_alloc_pages(1);
+    packet[NET_TX_HEADER] = 0x42;
+    vv_desc(vr, 0, packet, NET_TX_HEADER, VRING_DESC_F_NEXT, 1);
+    vv_desc(vr, 1, packet + NET_TX_HEADER, 1, 0, 0);
+    uint16_t previous = vr->used->idx;
+    static const uint16_t heads[] = {0};
+    vring_submit(vr, 0);
+    virtio_pci_kick(dev, vr->queue);
+    VV_TRY(net_tx_complete(vr, previous, heads, 1));
+    return net_tx_verify(sync, "n0052");
 }
 
-REGISTER_TEST_DEV_REQUIRES(N0052, VIRTIO_PCI_DEVICE_NET, test_net_tx_one_byte,
-                  "TX with exactly 1 byte of payload (below min frame)",
-                  VIRTIO_SPEC_V1_2, "5.1.6.2",
-                  0, 2);
+static test_result_t test(struct virtio_dev *dev, struct vring *vr)
+{
+    return net_rx_with_sync(dev, vr, check);
+}
+
+REGISTER_TEST_Q_REQUIRES(N0052, VIRTIO_PCI_DEVICE_NET, test,
+                         "TX one byte frame completes without corruption",
+                         VIRTIO_SPEC_V1_2, "5.1.6.2", 1,
+                         1ULL << VIRTIO_F_VERSION_1, 2);
