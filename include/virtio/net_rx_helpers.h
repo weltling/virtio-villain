@@ -135,4 +135,70 @@ static inline test_result_t net_rx_receive_merged(struct vring *vr,
     return net_rx_check_packet(packet, total, *number, count);
 }
 
+typedef test_result_t (*net_rx_check_fn)(struct virtio_dev *dev,
+                                         struct vring *vr,
+                                         struct vv_host_sync *sync);
+
+static inline test_result_t net_rx_with_sync(struct virtio_dev *dev,
+                                             struct vring *vr,
+                                             net_rx_check_fn check)
+{
+    struct vv_host_sync sync;
+    test_result_t result = vv_host_sync_open(&sync);
+    if (result == TEST_PASS)
+        result = check(dev, vr, &sync);
+    if (vv_host_sync_close(&sync) != TEST_PASS)
+        result = TEST_FAIL;
+    return result;
+}
+
+/* Offer head, have the host inject packet 1 and wait until it was sent. */
+static inline test_result_t net_rx_offer_and_inject(struct virtio_dev *dev,
+                                                    struct vring *vr,
+                                                    uint16_t head,
+                                                    struct vv_host_sync *sync,
+                                                    const char *name)
+{
+    char token[64];
+    snprintf(token, sizeof(token), "vv-%s-start", name);
+    VV_TRY(vv_host_sync_wait(sync, token, NULL, NULL));
+    vring_submit(vr, head);
+    virtio_pci_kick(dev, vr->queue);
+    printf("vv-%s-ready\n", name);
+    fflush(stdout);
+    snprintf(token, sizeof(token), "vv-%s-injected", name);
+    return vv_host_sync_wait(sync, token, NULL, NULL);
+}
+
+/* Wait for the completion of one injected packet, if the device uses it. */
+static inline test_result_t net_rx_settle(struct vring *vr, uint16_t previous,
+                                          int *used,
+                                          struct vring_used_elem *element)
+{
+    *used = 0;
+    for (int i = 0; i < vv_host_timeout_ms(); i++) {
+        __sync_synchronize();
+        uint16_t progress = vr->used->idx - previous;
+        if (progress > 1)
+            TFAIL("RX queue used %u buffers for one packet", progress);
+        if (progress == 1 && !*used) {
+            *element = vr->used->ring[previous % vr->size];
+            *used = 1;
+        }
+        usleep(1000);
+    }
+    return TEST_PASS;
+}
+
+static inline test_result_t net_rx_untouched(const uint8_t *page, uint32_t from,
+                                             const char *what)
+{
+    __sync_synchronize();
+    for (uint32_t byte = from; byte < PAGE_SIZE; byte++) {
+        if (page[byte] != NET_RX_GUARD)
+            TFAIL("%s written at byte %u", what, byte);
+    }
+    return TEST_PASS;
+}
+
 #endif
