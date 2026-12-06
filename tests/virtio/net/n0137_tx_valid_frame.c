@@ -1,40 +1,31 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /*
- * N0137: TX a valid minimal Ethernet frame.
- *
- * Spec 5.1.6.2: The driver prepends a virtio_net_hdr to every TX
- * buffer. Submit a correctly formed minimal frame (14 byte Ethernet
- * header + 46 byte padding = 60 bytes) with a clean virtio_net_hdr
- * (flags=0, gso_type=NONE). The device must consume it without error.
+ * N0137: A minimal frame placed directly after its header in one
+ * descriptor reaches the host intact. Spec 5.1.6.2 transmits the frame
+ * unchanged and 2.7.4 lets one descriptor hold both parts.
  */
-#include "virtio/virtio_test.h"
+#include "virtio/net_tx_helpers.h"
 
-static test_result_t test_net_tx_valid(struct virtio_dev *dev,
-                                       struct vring *vr)
+static test_result_t check(struct virtio_dev *dev, struct vring *vr,
+                           struct vv_host_sync *sync)
 {
-    struct virtio_net_hdr *hdr = rig_alloc_pages(1);
-    uint8_t *frame = rig_alloc_pages(1);
-
-    /* Clean header: no offloads, no GSO */
-    hdr->flags = 0;
-    hdr->gso_type = VIRTIO_NET_HDR_GSO_NONE;
-    hdr->hdr_len = 0;
-    hdr->gso_size = 0;
-    hdr->csum_start = 0;
-    hdr->csum_offset = 0;
-
-    /* Minimal valid Ethernet frame */
-    memset(frame, 0xFF, 6);         /* dst: broadcast */
-    memset(frame + 6, 0x02, 6);     /* src: locally administered */
-    frame[12] = 0x08; frame[13] = 0x00;  /* EtherType: IPv4 */
-    memset(frame + 14, 0x00, 46);   /* padding to minimum 60 bytes */
-
-    vv_desc(vr, 0, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, 1);
-    vv_desc(vr, 1, frame, 60, 0, 0);
-
-    return vv_submit_and_wait(dev, vr, 0);
+    VV_TRY(net_tx_start(sync, "n0137"));
+    uint8_t *packet = net_tx_packet(1, 60);
+    vv_desc(vr, 0, packet, NET_TX_HEADER + 60, 0, 0);
+    uint16_t previous = vr->used->idx;
+    static const uint16_t heads[] = {0};
+    vring_submit(vr, 0);
+    virtio_pci_kick(dev, vr->queue);
+    VV_TRY(net_tx_complete(vr, previous, heads, 1));
+    return net_tx_verify(sync, "n0137");
 }
 
-REGISTER_TEST(N0137, VIRTIO_PCI_DEVICE_NET, test_net_tx_valid,
-              "TX a valid minimal Ethernet frame",
-              VIRTIO_SPEC_V1_2, "5.1.6.2");
+static test_result_t test(struct virtio_dev *dev, struct vring *vr)
+{
+    return net_rx_with_sync(dev, vr, check);
+}
+
+REGISTER_TEST_Q_REQUIRES(N0137, VIRTIO_PCI_DEVICE_NET, test,
+                         "TX minimal frame in one descriptor reaches the host",
+                         VIRTIO_SPEC_V1_2, "5.1.6.2", 1,
+                         1ULL << VIRTIO_F_VERSION_1, 2);
