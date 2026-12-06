@@ -77,7 +77,7 @@ test_result_t msix_config_vector(struct msix_test *ctx, uint16_t vector)
     return TEST_PASS;
 }
 
-static test_result_t setup(struct msix_test *ctx)
+test_result_t msix_open(struct msix_test *ctx)
 {
     struct virtio_dev *dev = ctx->dev;
     ctx->fd = pci_cfg_open(dev->slot);
@@ -92,11 +92,6 @@ static test_result_t setup(struct msix_test *ctx)
     MSIX_CHECK(config_read(ctx, ctx->capability, &control, sizeof(control)));
     if (((control >> 16) & 0x7ffu) + 1 < 2)
         TSKIP("test requires two MSI-X vectors");
-    if (ctx->queues > dev->common->num_queues)
-        TSKIP("test requires %u block queues", ctx->queues);
-    if (ctx->queues == 2 &&
-        !virtio_pci_feature_offered(dev, VIRTIO_BLK_F_MQ))
-        TSKIP("block multiqueue feature unavailable");
     MSIX_CHECK(config_read(ctx, ctx->capability + 4, &table, sizeof(table)));
     MSIX_CHECK(config_read(ctx, ctx->capability + 8, &pba, sizeof(pba)));
     ctx->table = pci_msix_map_region(dev->slot, table);
@@ -110,6 +105,30 @@ static test_result_t setup(struct msix_test *ctx)
     if (observed < 0)
         TFAIL("IRQ observer setup: %s", ctx->irq.error);
     ctx->observing = 1;
+    return TEST_PASS;
+}
+
+test_result_t msix_enable_bus_master(struct msix_test *ctx)
+{
+    uint16_t command;
+    MSIX_CHECK(config_read(ctx, 4, &command, sizeof(command)));
+    command |= 6u;
+    MSIX_CHECK(config_write(ctx, 4, &command, sizeof(command)));
+    MSIX_CHECK(msix_vector_mask(ctx, 0, 1));
+    MSIX_CHECK(msix_vector_mask(ctx, 1, 1));
+    MSIX_CHECK(msix_function_mask(ctx, 0));
+    return msix_config_vector(ctx, VIRTIO_MSI_NO_VECTOR);
+}
+
+static test_result_t setup(struct msix_test *ctx)
+{
+    struct virtio_dev *dev = ctx->dev;
+    if (ctx->queues > dev->common->num_queues)
+        TSKIP("test requires %u block queues", ctx->queues);
+    if (ctx->queues == 2 &&
+        !virtio_pci_feature_offered(dev, VIRTIO_BLK_F_MQ))
+        TSKIP("block multiqueue feature unavailable");
+    MSIX_CHECK(msix_open(ctx));
     unsigned __int128 features = 1ULL << VIRTIO_F_VERSION_1;
     if (ctx->queues == 2)
         features |= 1ULL << VIRTIO_BLK_F_MQ;
@@ -123,14 +142,7 @@ static test_result_t setup(struct msix_test *ctx)
         if (maximum < ctx->queues)
             TSKIP("block configuration advertises fewer than two request queues");
     }
-    uint16_t command;
-    MSIX_CHECK(config_read(ctx, 4, &command, sizeof(command)));
-    command |= 6u;
-    MSIX_CHECK(config_write(ctx, 4, &command, sizeof(command)));
-    MSIX_CHECK(msix_vector_mask(ctx, 0, 1));
-    MSIX_CHECK(msix_vector_mask(ctx, 1, 1));
-    MSIX_CHECK(msix_function_mask(ctx, 0));
-    MSIX_CHECK(msix_config_vector(ctx, VIRTIO_MSI_NO_VECTOR));
+    MSIX_CHECK(msix_enable_bus_master(ctx));
     for (unsigned q = 0; q < ctx->queues; q++) {
         dev->common->queue_select = q;
         __sync_synchronize();
@@ -323,14 +335,19 @@ test_result_t msix_run(struct virtio_dev *dev, unsigned queues,
     test_result_t result = setup(&ctx);
     if (result == TEST_PASS)
         result = body(&ctx);
-    virtio_pci_reset(dev);
-    if (dev->common->device_status != 0) {
+    return msix_close(&ctx, result);
+}
+
+test_result_t msix_close(struct msix_test *ctx, test_result_t result)
+{
+    virtio_pci_reset(ctx->dev);
+    if (ctx->dev->common->device_status != 0) {
         printf("vv-fail device reset did not complete after MSI-X test\n");
         result = TEST_FAIL;
     }
-    if (ctx.observing && rig_irq_close(&ctx.irq) < 0)
+    if (ctx->observing && rig_irq_close(&ctx->irq) < 0)
         result = TEST_FAIL;
-    if (ctx.fd >= 0 && close(ctx.fd) < 0) {
+    if (ctx->fd >= 0 && close(ctx->fd) < 0) {
         printf("vv-fail close MSI-X PCI configuration: %s\n", strerror(errno));
         result = TEST_FAIL;
     }

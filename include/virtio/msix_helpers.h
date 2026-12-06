@@ -21,6 +21,12 @@ struct msix_test {
     volatile uint8_t *pba;
 };
 
+/* Map MSI-X and open the IRQ observer for any virtio PCI device. */
+test_result_t msix_open(struct msix_test *ctx);
+/* Enable memory and bus mastering with both vectors masked. */
+test_result_t msix_enable_bus_master(struct msix_test *ctx);
+/* Reset the device and release what msix_open acquired. */
+test_result_t msix_close(struct msix_test *ctx, test_result_t result);
 test_result_t msix_run(struct virtio_dev *dev, unsigned queues,
                        test_result_t (*body)(struct msix_test *));
 test_result_t msix_activate(struct msix_test *ctx, uint16_t first,
