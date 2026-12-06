@@ -1,52 +1,23 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /*
- * N0140: TX two frames in one avail batch.
- *
- * Submit two valid minimal Ethernet frames in a single avail ring
- * update with one kick. Both must complete. Tests that the device
- * processes multiple TX buffers per notification.
+ * N0140: Two frames offered with one notification both reach the host.
+ * Spec 5.1.6.2 transmits the frame that follows the header unchanged.
+ * The host compares every captured byte.
  */
-#include "virtio/virtio_test.h"
+#include "virtio/net_tx_helpers.h"
 
-static test_result_t test_net_tx_batch(struct virtio_dev *dev,
-                                       struct vring *vr)
+static test_result_t check(struct virtio_dev *dev, struct vring *vr,
+                           struct vv_host_sync *sync)
 {
-    struct virtio_net_hdr *h1 = rig_alloc_pages(1);
-    uint8_t *f1 = rig_alloc_pages(1);
-    struct virtio_net_hdr *h2 = rig_alloc_pages(1);
-    uint8_t *f2 = rig_alloc_pages(1);
-
-    /* Frame 1 */
-    h1->flags = 0; h1->gso_type = VIRTIO_NET_HDR_GSO_NONE;
-    h1->hdr_len = 0; h1->gso_size = 0;
-    h1->csum_start = 0; h1->csum_offset = 0;
-    memset(f1, 0xFF, 6); memset(f1 + 6, 0x02, 6);
-    f1[12] = 0x08; f1[13] = 0x00;
-    memset(f1 + 14, 0x01, 46);
-
-    /* Frame 2 */
-    h2->flags = 0; h2->gso_type = VIRTIO_NET_HDR_GSO_NONE;
-    h2->hdr_len = 0; h2->gso_size = 0;
-    h2->csum_start = 0; h2->csum_offset = 0;
-    memset(f2, 0xFF, 6); memset(f2 + 6, 0x03, 6);
-    f2[12] = 0x08; f2[13] = 0x00;
-    memset(f2 + 14, 0x02, 46);
-
-    /* Chain 1: descs 0,1 */
-    vv_desc(vr, 0, h1, sizeof(*h1), VRING_DESC_F_NEXT, 1);
-    vv_desc(vr, 1, f1, 60, 0, 0);
-
-    /* Chain 2: descs 2,3 */
-    vv_desc(vr, 2, h2, sizeof(*h2), VRING_DESC_F_NEXT, 3);
-    vv_desc(vr, 3, f2, 60, 0, 0);
-
-    vring_raw_set_avail(vr, 0, 0);
-    vring_raw_set_avail(vr, 1, 2);
-    vring_raw_set_avail_idx(vr, 2);
-
-    return vv_kick_and_wait_n(dev, vr, 0, 2, VV_TIMEOUT_MS);
+    return net_tx_frames(dev, vr, sync, "n0140", 1, 2, 60);
 }
 
-REGISTER_TEST(N0140, VIRTIO_PCI_DEVICE_NET, test_net_tx_batch,
-              "TX two frames in one avail batch",
-              VIRTIO_SPEC_V1_2, "5.1.6.2");
+static test_result_t test(struct virtio_dev *dev, struct vring *vr)
+{
+    return net_rx_with_sync(dev, vr, check);
+}
+
+REGISTER_TEST_Q_REQUIRES(N0140, VIRTIO_PCI_DEVICE_NET, test,
+                         "TX batch of two frames reaches the host",
+                         VIRTIO_SPEC_V1_2, "5.1.6.2", 1,
+                         1ULL << VIRTIO_F_VERSION_1, 2);
