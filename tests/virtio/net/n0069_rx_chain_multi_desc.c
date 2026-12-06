@@ -1,84 +1,42 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /*
- * N0069: net_rx_chain_multi_desc
- *
- * Post RX buffers as multi-descriptor chains (not single buffer).
- * Tests that the device handles scatter RX correctly when the
- * receive buffer is split across multiple descriptors.
+ * N0069: A received packet spans a three descriptor RX chain.
+ * Spec 5.1.6.3.1 allows one receive buffer to span several descriptors.
  */
-#include "virtio/virtio_test.h"
+#include "virtio/net_rx_helpers.h"
 
-static test_result_t test_net_rx_chain_multi(struct virtio_dev *dev)
+static test_result_t check(struct virtio_dev *dev, struct vring *vr,
+                           struct vv_host_sync *sync)
 {
-    volatile struct virtio_pci_common_cfg *cfg = dev->common;
-
-    /* RX is queue 0 */
-    struct vring rxvr;
-    vring_alloc(&rxvr, 16);
-    vring_attach(dev, &rxvr, 0);
-
-    /*
-     * Post RX buffer as a 3-descriptor chain:
-     *   desc 0: net header (10 bytes)
-     *   desc 1: first 64 bytes of frame data
-     *   desc 2: remaining 1460 bytes of frame data
-     */
-    uint8_t *hdr_buf = rig_alloc_pages(1);
-    uint8_t *data1 = rig_alloc_pages(1);
-    uint8_t *data2 = rig_alloc_pages(1);
-
-    vv_desc(&rxvr, 0, hdr_buf, sizeof(struct virtio_net_hdr),
-            VRING_DESC_F_WRITE | VRING_DESC_F_NEXT, 1);
-    vv_desc(&rxvr, 1, data1, 64, VRING_DESC_F_WRITE | VRING_DESC_F_NEXT, 2);
-    vv_desc(&rxvr, 2, data2, 1460, VRING_DESC_F_WRITE, 0);
-
-    vring_raw_set_avail(&rxvr, 0, 0);
-    vring_raw_set_avail_idx(&rxvr, 1);
-
-    /* Kick the RX queue to notify device of available buffers */
-    __sync_synchronize();
-    virtio_pci_kick(dev, 0);
-
-    /*
-     * Now send a TX packet to trigger device to deliver something
-     * back on the RX path (loopback or echo behavior).
-     */
-    struct vring txvr;
-    vring_alloc(&txvr, 16);
-    vring_attach(dev, &txvr, 1);
-
-    struct virtio_net_hdr *txhdr = rig_alloc_pages(1);
-    uint8_t *frame = rig_alloc_pages(1);
-
-    memset(frame, 0xFF, 6);       /* dst broadcast */
-    memset(frame + 6, 0x02, 6);   /* src */
-    frame[12] = 0x08; frame[13] = 0x00;
-    memset(frame + 14, 0x55, 46);
-
-    vv_desc(&txvr, 0, txhdr, sizeof(*txhdr), VRING_DESC_F_NEXT, 1);
-    vv_desc(&txvr, 1, frame, 60, 0, 0);
-    vring_raw_set_avail(&txvr, 0, 0);
-    vring_raw_set_avail_idx(&txvr, 1);
-
-    /* Kick TX */
-    __sync_synchronize();
-    virtio_pci_kick(dev, 1);
-
-    /* Wait for TX completion at minimum */
-    usleep(VV_TIMEOUT_MS * 1000);
-    __sync_synchronize();
-
-    uint8_t status = cfg->device_status;
-    if (status == 0)
-        TWEDGED("status == 0");
-
-    /* If TX completed, the test exercised the multi-desc RX path */
-    if (txvr.used->idx != 0)
-        return TEST_PASS;
-
-    TREJECT("no device response within timeout");
+    if (vr->size < 3)
+        TSKIP("RX chain requires three descriptors");
+    VV_TRY(vv_host_sync_wait(sync, "vv-n0069-start", NULL, NULL));
+    static const uint32_t lens[] = {sizeof(struct virtio_net_hdr_mrg), 32, 1482};
+    struct net_rx_segment segments[3];
+    net_rx_segments_alloc(segments, lens, 3);
+    for (uint16_t i = 0; i < 3; i++)
+        vv_desc(vr, i, segments[i].page, lens[i],
+                VRING_DESC_F_WRITE | (i < 2 ? VRING_DESC_F_NEXT : 0), i + 1);
+    uint16_t previous = vr->used->idx;
+    vring_submit(vr, 0);
+    virtio_pci_kick(dev, vr->queue);
+    puts("vv-n0069-ready");
+    fflush(stdout);
+    return net_rx_receive_chain(vr, previous, 0, segments, 3, 1, 0);
 }
 
-REGISTER_TEST_DEV(N0069, VIRTIO_PCI_DEVICE_NET, test_net_rx_chain_multi,
-                  "RX buffers as multi-descriptor chains",
-                  VIRTIO_SPEC_V1_2, "5.1.6.4");
+static test_result_t test(struct virtio_dev *dev, struct vring *vr)
+{
+    struct vv_host_sync sync;
+    test_result_t result = vv_host_sync_open(&sync);
+    if (result == TEST_PASS)
+        result = check(dev, vr, &sync);
+    if (vv_host_sync_close(&sync) != TEST_PASS)
+        result = TEST_FAIL;
+    return result;
+}
+
+REGISTER_TEST_Q_REQUIRES(N0069, VIRTIO_PCI_DEVICE_NET, test,
+                         "RX packet spans a three descriptor chain",
+                         VIRTIO_SPEC_V1_2, "5.1.6.4", 0,
+                         1ULL << VIRTIO_F_VERSION_1, 2);
