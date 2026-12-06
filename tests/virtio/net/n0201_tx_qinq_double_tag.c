@@ -1,51 +1,38 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /*
- * N0201: tx_qinq_double_tag
- *
- * Transmit an Ethernet frame carrying two stacked 802.1Q tags, an
- * outer service tag (TPID 0x88a8) and an inner customer tag (TPID
- * 0x8100), before the real EtherType. This is a valid QinQ frame on
- * the wire. The transmit path parses the header to find the L3 offset
- * for offload and filtering, and a device that assumes a single tag
- * may misread the EtherType or walk past the frame. The device must
- * transmit or drop the frame without wedging the queue.
+ * N0201: A frame with stacked 802.1ad and 802.1Q tags reaches the host
+ * with both tags intact. Spec 5.1.6.2 transmits the frame unchanged.
  */
-#include "virtio/virtio_test.h"
+#include "virtio/net_tx_helpers.h"
 
-static test_result_t test_net_tx_qinq_double_tag(struct virtio_dev *dev,
-                                                 struct vring *vr)
+static test_result_t check(struct virtio_dev *dev, struct vring *vr,
+                           struct vv_host_sync *sync)
 {
-    struct virtio_net_hdr_mrg *hdr = rig_alloc_pages(1);
-    uint8_t *frame = rig_alloc_pages(1);
-
-    hdr->flags = 0;
-    hdr->gso_type = VIRTIO_NET_HDR_GSO_NONE;
-    hdr->hdr_len = 0;
-    hdr->gso_size = 0;
-    hdr->csum_start = 0;
-    hdr->csum_offset = 0;
-    hdr->num_buffers = 0;
-
-    uint8_t *p = frame;
-    memset(p, 0xFF, 6); p += 6;          /* dst MAC broadcast */
-    memset(p, 0x02, 6); p += 6;          /* src MAC */
-    *p++ = 0x88; *p++ = 0xA8;            /* outer TPID (S-tag, 802.1ad) */
-    *p++ = 0x00; *p++ = 0x64;            /* outer TCI, VLAN 100 */
-    *p++ = 0x81; *p++ = 0x00;            /* inner TPID (C-tag, 802.1Q) */
-    *p++ = 0x00; *p++ = 0xC8;            /* inner TCI, VLAN 200 */
-    *p++ = 0x08; *p++ = 0x00;            /* EtherType IPv4 */
-    memset(p, 0, 46); p += 46;           /* payload to reach min frame */
-
-    uint32_t frame_len = (uint32_t)(p - frame);
-
-    uint64_t hdr_phys = rig_virt_to_phys(hdr);
-
-    vring_raw_set_desc(vr, 0, hdr_phys, sizeof(*hdr), VRING_DESC_F_NEXT, 1);
-    vv_desc(vr, 1, frame, frame_len, 0, 0);
-
-    return vv_submit_and_wait(dev, vr, 0);
+    static const uint8_t tags[] = {
+        0x88, 0xa8, 0x00, 0x64, 0x81, 0x00, 0x00, 0xc8, 0x08, 0x00,
+    };
+    VV_TRY(net_tx_start(sync, "n0201"));
+    uint8_t *packet = rig_alloc_pages(1);
+    uint8_t *frame = packet + NET_TX_HEADER;
+    memset(frame, 0xff, 6);
+    memset(frame + 6, 0x02, 6);
+    memcpy(frame + 12, tags, sizeof(tags));
+    vv_desc(vr, 0, packet, NET_TX_HEADER, VRING_DESC_F_NEXT, 1);
+    vv_desc(vr, 1, frame, 68, 0, 0);
+    uint16_t previous = vr->used->idx;
+    static const uint16_t heads[] = {0};
+    vring_submit(vr, 0);
+    virtio_pci_kick(dev, vr->queue);
+    VV_TRY(net_tx_complete(vr, previous, heads, 1));
+    return net_tx_verify(sync, "n0201");
 }
 
-REGISTER_TEST(N0201, VIRTIO_PCI_DEVICE_NET, test_net_tx_qinq_double_tag,
-              "TX with stacked QinQ double VLAN tags",
-              VIRTIO_SPEC_V1_2, "5.1.6.2");
+static test_result_t test(struct virtio_dev *dev, struct vring *vr)
+{
+    return net_rx_with_sync(dev, vr, check);
+}
+
+REGISTER_TEST_Q_REQUIRES(N0201, VIRTIO_PCI_DEVICE_NET, test,
+                         "TX QinQ frame reaches the host with both tags",
+                         VIRTIO_SPEC_V1_2, "5.1.6.2", 1,
+                         1ULL << VIRTIO_F_VERSION_1, 2);
