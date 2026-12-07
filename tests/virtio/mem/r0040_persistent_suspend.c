@@ -17,6 +17,12 @@ static test_result_t test_mem_persistent_suspend(struct virtio_dev *dev,
 
     if (!virtio_pci_feature_offered(dev, VIRTIO_MEM_F_PERSISTENT_SUSPEND))
         return TEST_SKIP;
+    /* Spec 4.1.4.3.1: driver_feature presents the valid bits written. */
+    dev->common->driver_feature_select = VIRTIO_MEM_F_PERSISTENT_SUSPEND / 32;
+    __sync_synchronize();
+    uint32_t accepted = dev->common->driver_feature;
+    if (!(accepted & (1u << (VIRTIO_MEM_F_PERSISTENT_SUSPEND % 32))))
+        TFAIL("driver_feature 0x%08x lacks PERSISTENT_SUSPEND", accepted);
     return TEST_PASS;
 }
 
