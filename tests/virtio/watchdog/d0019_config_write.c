@@ -4,7 +4,8 @@
  *
  * The watchdog config space is device writable only.
  * The driver should not write it. Attempt a write and confirm the
- * device does not crash or change state unexpectedly.
+ * device does not crash. No specification defines the watchdog
+ * device, so only liveness is checked.
  */
 #include "virtio/virtio_test.h"
 
