@@ -7,9 +7,9 @@
  * QueueNotify carrying the queue index and the next ring
  * position. A device that ignored the feature reads only the
  * low 16 bits and may dispatch to the wrong queue when the
- * high bits encode a wrap counter or used_idx. Negotiate
- * the feature, then notify with extra bits set in the high
- * word and verify the device still consumes the descriptor.
+ * high bits encode a wrap counter or used_idx. If the feature
+ * is offered, notify queue 0 with extra bits set in the high
+ * word and check that the device stays alive.
  */
 #include "virtio/virtio_test.h"
 
