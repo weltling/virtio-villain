@@ -145,10 +145,11 @@ static inline test_result_t net_ctrl_pairs(struct virtio_dev *dev,
 }
 
 /*
- * Reinitialize the device with two queue pairs enabled. queues receives
- * every queue up to NET_MAX_QUEUES, the control queue is the last one.
+ * Reinitialize a device that offers two queue pairs and attach every
+ * queue up to NET_MAX_QUEUES. Only the first pair is enabled until the
+ * driver sends VQ_PAIRS_SET. The control queue is the last one.
  */
-static inline test_result_t net_two_pairs(struct virtio_dev *dev,
+static inline test_result_t net_mq_attach(struct virtio_dev *dev,
                                           unsigned __int128 features,
                                           struct vring *queues, uint16_t *count)
 {
@@ -177,7 +178,16 @@ static inline test_result_t net_two_pairs(struct virtio_dev *dev,
     dev->common->device_status |= VIRTIO_STATUS_DRIVER_OK;
     __sync_synchronize();
     *count = total;
-    return net_ctrl_pairs(dev, &queues[total - 1], 2);
+    return TEST_PASS;
+}
+
+/* Like net_mq_attach, then enable two queue pairs with VQ_PAIRS_SET. */
+static inline test_result_t net_two_pairs(struct virtio_dev *dev,
+                                          unsigned __int128 features,
+                                          struct vring *queues, uint16_t *count)
+{
+    VV_TRY(net_mq_attach(dev, features, queues, count));
+    return net_ctrl_pairs(dev, &queues[*count - 1], 2);
 }
 
 #endif
