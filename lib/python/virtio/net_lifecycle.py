@@ -171,11 +171,12 @@ class RxPeer:
         return capture
 
     def verify_tx(self, ctx, name, streams, capture, *, allow_missing=False,
-                  allow_padding=False):
+                  allow_padding=False, optional=()):
         """Verify the exact frames the guest transmits before its sent marker.
 
         Each stream keeps its order. Frames of different streams, for
-        example different transmit queues, may interleave.
+        example different transmit queues, may interleave. Each optional
+        frame may appear at most once anywhere.
         """
         if not wait_phase(ctx, f"vv-{name}-sent"):
             return
@@ -185,12 +186,17 @@ class RxPeer:
             return
         positions = [0] * len(streams)
         total = sum(len(stream) for stream in streams)
-        for index in range(total):
+        optional = list(optional)
+        index = 0
+        while index < total:
             received = self.capture(ctx, timeout=0.5 if allow_missing else 10.0)
             if received is None and allow_missing:
                 break
             if received is None:
                 raise RuntimeError(f"Host did not receive TX frame {index}")
+            if received in optional:
+                optional.remove(received)
+                continue
             pending = [(number, stream[positions[number]])
                        for number, stream in enumerate(streams)
                        if positions[number] < len(stream)]
@@ -205,8 +211,14 @@ class RxPeer:
                     f"TX frame {index} differs: expected {expected}, received "
                     f"{len(received)} bytes {received[:32].hex()}")
             positions[match] += 1
-        extra = self.capture(ctx, timeout=0.5)
-        if extra is not None:
+            index += 1
+        while True:
+            extra = self.capture(ctx, timeout=0.5)
+            if extra is None:
+                break
+            if extra in optional:
+                optional.remove(extra)
+                continue
             raise RuntimeError(f"Host received an unexpected TX frame {extra[:32].hex()}")
         write_token(ctx, f"vv-{name}-received")
         ctx.log(f"host verified {sum(positions)} TX frames")

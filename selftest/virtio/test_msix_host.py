@@ -247,15 +247,27 @@ class HostTests(unittest.TestCase):
             self.assertEqual(frame[:14], b"\xff" * 6 + b"\x02" * 6 + b"\x88\xb5")
             self.assertEqual(frame[-22:], b"vv-rx-\0\0\0\2" + b"\x42" * 12)
 
-    def capture_verdict(self, captured, streams):
+    def capture_verdict(self, captured, streams, optional=()):
         peer = net_lifecycle.RxPeer()
         frames = iter(captured + [None])
         with mock.patch.object(net_lifecycle, "wait_phase", return_value=True), \
                 mock.patch.object(net_lifecycle, "write_token") as token, \
                 mock.patch.object(peer, "capture", side_effect=lambda *args, **kwargs:
                                   next(frames)):
-            peer.verify_tx(self.ctx, "t", streams, True)
+            peer.verify_tx(self.ctx, "t", streams, True, optional=optional)
         return token
+
+    def test_tx_verification_accepts_each_optional_frame_once(self):
+        required = [net_lifecycle.tx_frame(1, 60)]
+        optional = [net_lifecycle.tx_frame(2, 60)]
+        for captured in (required, optional + required, required + optional):
+            with self.subTest(captured=len(captured)):
+                token = self.capture_verdict(captured, [required], optional)
+                token.assert_called_once_with(self.ctx, "vv-t-received")
+        for captured in (optional + required + optional, optional):
+            with self.subTest(captured=len(captured)):
+                with self.assertRaises((RuntimeError, StopIteration)):
+                    self.capture_verdict(captured, [required], optional)
 
     def test_tx_verification_keeps_order_within_each_queue(self):
         first = [net_lifecycle.tx_frame(n, 60) for n in (1, 2)]
