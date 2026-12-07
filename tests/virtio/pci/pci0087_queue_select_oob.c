@@ -2,9 +2,10 @@
 /*
  * PCI0087: Select queue beyond device capacity.
  *
- * Spec 4.1.4.3.2: Writing an out of range value to queue_select
- * should cause queue_size to read back as 0, indicating no such
- * queue. The device must not crash or return garbage.
+ * Spec 4.1.4.3.1: if queue_select presents the out of range value,
+ * queue_size must read back as 0, indicating no such queue. A
+ * device may instead keep the previous selection. The device must
+ * not crash.
  */
 #include "virtio/virtio_test.h"
 
@@ -15,8 +16,8 @@ static test_result_t test_pci_queue_select_oob(struct virtio_dev *dev)
     cfg->queue_select = 0xFFFF;
     __sync_synchronize();
 
+    uint16_t selected = cfg->queue_select;
     uint16_t qsz = cfg->queue_size;
-    (void)qsz; /* Expected to be 0 for non existent queue */
 
     /* Also try reading other queue fields */
     uint16_t noff = cfg->queue_notify_off;
@@ -26,6 +27,8 @@ static test_result_t test_pci_queue_select_oob(struct virtio_dev *dev)
 
     if (cfg->device_status == 0)
         TWEDGED("cfg->device_status == 0");
+    if (selected == 0xFFFF && qsz != 0)
+        TFAIL("queue_size %u for unavailable queue 0xffff, expected 0", qsz);
     return TEST_PASS;
 }
 
