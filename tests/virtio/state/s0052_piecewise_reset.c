@@ -27,6 +27,10 @@ static test_result_t test_piecewise_reset(struct virtio_dev *dev)
     usleep(5000);
     virtio_pci_reset(dev);
 
+    /* Spec 4.1.4.3.1: device_status presents 0 once reset is done. */
+    uint8_t status = cfg->device_status;
+    if (status != 0)
+        TFAIL("device_status 0x%02x after reaching zero, expected 0", status);
     return TEST_PASS;
 }
 
