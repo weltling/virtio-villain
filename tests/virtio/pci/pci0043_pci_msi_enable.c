@@ -73,13 +73,20 @@ static test_result_t test_pci_msi_enable(struct virtio_dev *dev,
     /* Readback to confirm enable bit stuck */
     uint32_t readback = pci_cfg_read32(fd, msi_pos);
     uint16_t rb_ctrl = (uint16_t)(readback >> 16);
-    (void)rb_ctrl;
+    uint32_t rb_addr = pci_cfg_read32(fd, msi_pos + 4);
+    uint32_t rb_data = pci_cfg_read32(fd, msi_pos + (is_64bit ? 12 : 8));
 
     /* Disable MSI (restore) */
     pci_cfg_write32(fd, msi_pos, cap_dword0);
     __sync_synchronize();
 
     close(fd);
+
+    if (!(rb_ctrl & MSI_CTRL_ENABLE))
+        TFAIL("MSI Enable did not read back set, control 0x%04x", rb_ctrl);
+    if ((rb_addr & ~3u) != 0xFEE00000u || (rb_data & 0xFFFFu) != 0x0030u)
+        TFAIL("MSI address 0x%08x data 0x%04x, expected 0xfee00000 0x0030",
+              rb_addr, rb_data & 0xFFFFu);
 
     volatile struct virtio_pci_common_cfg *cfg = dev->common;
     __sync_synchronize();
