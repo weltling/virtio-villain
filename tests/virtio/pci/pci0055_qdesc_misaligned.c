@@ -3,8 +3,9 @@
  * PCI0055: queue_desc misaligned address.
  *
  * Spec 2.7.4 requires descriptor table 16-byte alignment. Write
- * a misaligned phys_addr to queue_desc and check the VMM does
- * not blindly use it.
+ * a misaligned phys_addr to queue_desc of the enabled queue 0.
+ * The spec defines no device behavior for this, so only liveness
+ * is checked.
  */
 #include "virtio/virtio_test.h"
 
