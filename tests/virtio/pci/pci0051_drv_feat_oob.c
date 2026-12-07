@@ -3,10 +3,10 @@
  * PCI0051: Write driver_feature outside valid select.
  *
  * Set driver_feature_select to a value >1 and write nonzero bits
- * to driver_feature. The VMM must ignore writes to undefined
- * slices.
+ * to driver_feature. The device may ignore the write or present
+ * the invalid bits, so only liveness is checked.
  *
- * Spec 4.1.4.3.
+ * Spec 4.1.4.3.1.
  */
 #include "virtio/virtio_test.h"
 
