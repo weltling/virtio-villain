@@ -3,8 +3,8 @@
  * D0016: Read watchdog config space timer value.
  *
  * The watchdog config contains a timeout_ms value.
- * Read it to exercise the config access path. The device must
- * not crash on a config read and must return a sensible value.
+ * Read it to exercise the config access path. No specification
+ * defines the watchdog device, so only liveness is checked.
  */
 #include "virtio/virtio_test.h"
 
