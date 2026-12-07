@@ -12,6 +12,7 @@ static test_result_t test_blk_empty_avail_kick(struct virtio_dev *dev,
 {
     /* avail_idx stays at 0 — no descriptors posted */
     vring_raw_set_avail_idx(vr, 0);
+    uint16_t used = vr->used->idx;
     __sync_synchronize();
 
     virtio_pci_kick(dev, vr->queue);
@@ -20,6 +21,10 @@ static test_result_t test_blk_empty_avail_kick(struct virtio_dev *dev,
     volatile struct virtio_pci_common_cfg *cfg = dev->common;
     if (cfg->device_status == 0)
         TWEDGED("cfg->device_status == 0");
+    __sync_synchronize();
+    if (vr->used->idx != used)
+        TFAIL("used index moved from %u to %u with no buffers available",
+              used, vr->used->idx);
 
     return TEST_PASS;
 }
