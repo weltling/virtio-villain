@@ -4,9 +4,8 @@
  *
  * v1.4 5.15.3 plus VIRTIO_MEM_F_ACPI_PXM (bit 0): when
  * negotiated the device exposes config->node_id with the
- * NUMA proximity domain of the region. Read the device
- * config region and verify node_id is non zero only when the
- * feature is offered.
+ * NUMA proximity domain of the region. Any value, including
+ * zero, is a valid node, so only check that node_id is readable.
  */
 #include "virtio/virtio_test.h"
 
