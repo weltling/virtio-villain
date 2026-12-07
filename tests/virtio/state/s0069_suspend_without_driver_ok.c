@@ -42,6 +42,10 @@ static test_result_t test_suspend_no_driver_ok(struct virtio_dev *dev,
     /* Device must not have crashed */
     if (new_status == 0)
         TWEDGED("new_status == 0");
+    /* SUSPEND set means the device reports that it has been suspended. */
+    if (new_status & VIRTIO_STATUS_SUSPEND)
+        TFAIL("device_status 0x%02x reports SUSPEND before DRIVER_OK",
+              new_status);
 
     return TEST_PASS;
 }
