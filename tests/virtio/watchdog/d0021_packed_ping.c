@@ -18,11 +18,7 @@ static test_result_t test_watchdog_packed_ping(struct virtio_dev *dev,
     __sync_synchronize();
 
     virtio_pci_kick(dev, vr->queue);
-    usleep(VV_TIMEOUT_MS * 1000);
-
-    if (dev->common->device_status == 0)
-        TWEDGED("dev->common->device_status == 0");
-    return TEST_PASS;
+    return vv_wait_used_one_packed(vr, 0, 1, 0, NULL, VV_TIMEOUT_MS);
 }
 
 REGISTER_TEST_PACKED(D0021, VIRTIO_PCI_DEVICE_WATCHDOG, test_watchdog_packed_ping,
