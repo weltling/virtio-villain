@@ -3,7 +3,8 @@
  * V0012: vsock_data_after_reset
  *
  * Send data after writing 0 to device status (device reset).
- * The device should not process packets after reset.
+ * Spec 2.1.2: the device must not consume buffers before DRIVER_OK,
+ * so the used index must not move after the reset.
  */
 #include "virtio/virtio_test.h"
 
@@ -30,16 +31,20 @@ static test_result_t test_vsock_data_after_reset(struct virtio_dev *dev,
     vv_desc(vr, 1, payload, 32, 0, 0);
 
     vring_submit(vr, 0);
+    uint16_t used = vr->used->idx;
 
     /* Reset device */
     virtio_pci_reset(dev);
     __sync_synchronize();
 
     /* Kick after reset - device must not process this */
-    virtio_pci_kick(dev, 0);
+    virtio_pci_kick(dev, vr->queue);
     usleep(500000);
 
-    /* If we're alive, that's fine */
+    __sync_synchronize();
+    if (vr->used->idx != used)
+        TFAIL("used index moved from %u to %u after reset",
+              used, vr->used->idx);
     return TEST_PASS;
 }
 
