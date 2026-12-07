@@ -68,6 +68,8 @@ static test_result_t test_pci_msi_pvm(struct virtio_dev *dev,
     __sync_synchronize();
     usleep(1000);
 
+    uint32_t masked0 = pci_cfg_read32(fd, mask_off);
+
     /* Read pending bits */
     uint32_t pending = pci_cfg_read32(fd, pend_off);
     (void)pending;
@@ -79,13 +81,20 @@ static test_result_t test_pci_msi_pvm(struct virtio_dev *dev,
 
     /* Read back mask */
     uint32_t rb_mask = pci_cfg_read32(fd, mask_off);
-    (void)rb_mask;
 
     /* Restore original mask */
     pci_cfg_write32(fd, mask_off, orig_mask);
     __sync_synchronize();
 
+    uint32_t restored = pci_cfg_read32(fd, mask_off);
     close(fd);
+
+    if (!(masked0 & 1) || !(rb_mask & 1))
+        TFAIL("vector 0 Mask Bit did not read back set, 0x%08x then 0x%08x",
+              masked0, rb_mask);
+    if ((restored & 1) != (orig_mask & 1))
+        TFAIL("vector 0 Mask Bit reads 0x%08x after restoring 0x%08x",
+              restored, orig_mask);
 
     volatile struct virtio_pci_common_cfg *cfg = dev->common;
     __sync_synchronize();
