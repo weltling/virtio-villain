@@ -17,6 +17,8 @@ static test_result_t test_pci_qenable_toggle(struct virtio_dev *dev)
     usleep(1000);
     dev->common->queue_enable = 1;
     __sync_synchronize();
+    if (dev->common->device_status == 0)
+        TWEDGED("device_status reads 0 after the queue_enable toggle");
     return TEST_PASS;
 }
 
