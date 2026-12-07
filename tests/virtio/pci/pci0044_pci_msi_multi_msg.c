@@ -4,7 +4,8 @@
  *
  * PCI 3.0 6.8.1.3: Set Multiple Message Enable field (bits 4-6)
  * to request more vectors than available (exceeding Multiple
- * Message Capable). The device must clamp or reject gracefully.
+ * Message Capable). Software must not write such a value and PCI
+ * defines no result, so only liveness is checked.
  */
 #include "virtio/virtio_test.h"
 #include "rig/pci.h"
