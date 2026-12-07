@@ -3,9 +3,9 @@
  * S0080: write_failed_bit_from_driver
  *
  * Set the DEVICE_NEEDS_RESET bit (bit 6) from the driver side.
- * Spec 2.1.2 says this bit is device writable only. A driver
- * writing it is a protocol violation; the device must ignore or
- * mask the write without crashing.
+ * Spec 2.1.2 has the device set this bit when it needs a reset. The
+ * spec defines no device response to a driver write of the bit, so
+ * only liveness is checked.
  */
 #include "virtio/virtio_test.h"
 
