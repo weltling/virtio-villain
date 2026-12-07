@@ -3,7 +3,9 @@
  * B0134: Read num_queues config without MQ feature.
  *
  * Access the num_queues configuration field without negotiating
- * VIRTIO_BLK_F_MQ. The device may return 0 or 1.
+ * VIRTIO_BLK_F_MQ. Spec 5.2.4: the field only exists if
+ * VIRTIO_BLK_F_MQ is set, so the value read is not defined. The
+ * read must not crash the device.
  */
 #include "virtio/virtio_test.h"
 
@@ -17,10 +19,7 @@ static test_result_t test_blk_num_queues_no_mq(struct virtio_dev *dev)
     uint16_t num_queues;
     memcpy(&num_queues, (void *)(cfg_space + 34), sizeof(num_queues));
 
-    /*
-     * Without MQ, device should either not expose this field or
-     * return a safe default (1). Crash = fail.
-     */
+    (void)num_queues;
     return TEST_PASS;
 }
 
