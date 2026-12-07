@@ -4,7 +4,8 @@
  *
  * Spec 4.1.4.9: Set length=1, BAR=0, offset=0 and perform a
  * single byte read and write through the cfg data register.
- * Verifies the basic path works without crashing.
+ * Spec 4.1.4.9.1: the read must return the byte at that BAR offset,
+ * so compare it with a direct read when BAR 0 is memory mapped.
  */
 #include "virtio/virtio_test.h"
 #include "rig/pci.h"
@@ -29,7 +30,13 @@ static test_result_t test_pci_cfg_1byte(struct virtio_dev *dev,
     pci_cfg_write32(fd, cap + 12, 1);
 
     uint8_t val = pci_cfg_read8(fd, cap + 16);
-    (void)val;
+    volatile uint8_t *bar = pci_map_bar(dev->slot, 0);
+    if (bar && bar[0] != val) {
+        uint8_t direct = bar[0];
+        close(fd);
+        TFAIL("pci_cfg_data read 0x%02x, BAR 0 offset 0 reads 0x%02x",
+              val, direct);
+    }
 
     /* Write a byte */
     pci_cfg_write8(fd, cap + 16, 0xAA);
