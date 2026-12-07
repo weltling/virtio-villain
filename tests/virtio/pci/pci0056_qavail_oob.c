@@ -2,8 +2,9 @@
 /*
  * PCI0056: queue_avail outside guest RAM.
  *
- * Point queue_avail at 0xFFFFFFFFF0000000 then re-enable. The VMM
- * must reject the queue rather than walk a bogus mapping.
+ * Point queue_avail of the enabled queue 0 at 0xFFFFFFFFF0000000,
+ * then restore it. The spec defines no device behavior for this, so
+ * only liveness is checked.
  *
  * Spec 4.1.4.3.2.
  */
