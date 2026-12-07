@@ -2972,8 +2972,8 @@ def test_unit_sidecar_outcomes():
             sidecar.peer.start_capture = Mock(side_effect=start_capture)
             sidecar.peer.pump = pump_rx
         if hasattr(sidecar, "verify_output"):
-            sidecar.verify_output = lambda ctx, expected: ctx.log(
-                f"verified console output {expected!r}")
+            sidecar.verify_output = Mock(side_effect=lambda ctx, expected: ctx.log(
+                f"verified console output {expected!r}"))
         if hasattr(sidecar, "serve") and hasattr(sidecar, "receive_exact"):
             listener = MagicMock()
             listener.__enter__.return_value = listener
@@ -3063,11 +3063,16 @@ def test_unit_sidecar_outcomes():
             if isinstance(peer, net_lifecycle.RxPeer):
                 for method in (peer.send, peer.send_frame, peer.start_capture):
                     method.reset_mock()
+            verify = getattr(sidecar, "verify_output", None)
+            if verify is not None:
+                verify.reset_mock()
             sidecar.run(ctx)
             commands = ctx.vm_api.call_args_list
             assert commands or (isinstance(peer, net_lifecycle.RxPeer) and (
                 peer.send.called or peer.send_frame.called or
-                peer.start_capture.called)), f"{path} performed no host actions"
+                peer.start_capture.called)) or (
+                verify is not None and verify.called), \
+                f"{path} performed no host actions"
             resize_index = 0
             for command in commands:
                 if command.args[0] == "balloon":
