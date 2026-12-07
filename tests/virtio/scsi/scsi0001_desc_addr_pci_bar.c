@@ -4,8 +4,8 @@
  *
  * Issue a SCSI READ on the request queue whose data-in descriptor
  * points into the device's own PCI BAR MMIO region instead of guest
- * RAM. The device must not DMA the returned block into its own
- * registers when it completes the request. This mirrors the block
+ * RAM. The spec defines no device behavior for a buffer in MMIO
+ * space, so only host liveness is checked. This mirrors the block
  * device case (T0063) for the virtio-scsi request path.
  */
 #include "virtio/virtio_test.h"
