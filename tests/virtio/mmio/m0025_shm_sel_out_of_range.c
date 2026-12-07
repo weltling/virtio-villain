@@ -14,6 +14,8 @@ static test_result_t do_test(struct virtio_mmio_dev *dev)
 {
     if (virtio_mmio_init(dev) < 0)
         return TEST_SKIP;
+    if (mmio_read32(dev, VIRTIO_MMIO_VERSION) < 2)
+        return TEST_SKIP;
 
     /* Write an out of range SHMSel */
     mmio_write32(dev, VIRTIO_MMIO_SHM_SEL, 0xFFFFFFFF);
@@ -22,8 +24,9 @@ static test_result_t do_test(struct virtio_mmio_dev *dev)
     /* Read SHMLenLow and SHMLenHigh; invalid id returns ~0 */
     uint32_t len_lo = mmio_read32(dev, VIRTIO_MMIO_SHM_LEN_LOW);
     uint32_t len_hi = mmio_read32(dev, VIRTIO_MMIO_SHM_LEN_HIGH);
-    (void)len_lo;
-    (void)len_hi;
+    if (len_lo != 0xffffffffu || len_hi != 0xffffffffu)
+        TFAIL("SHMSel 0xffffffff length 0x%08x%08x, expected -1",
+              len_hi, len_lo);
 
     /* Read SHMBaseLow/High */
     uint32_t base_lo = mmio_read32(dev, VIRTIO_MMIO_SHM_BASE_LOW);
@@ -35,7 +38,10 @@ static test_result_t do_test(struct virtio_mmio_dev *dev)
     mmio_write32(dev, VIRTIO_MMIO_SHM_SEL, 0x7FFFFFFF);
     __sync_synchronize();
     len_lo = mmio_read32(dev, VIRTIO_MMIO_SHM_LEN_LOW);
-    (void)len_lo;
+    len_hi = mmio_read32(dev, VIRTIO_MMIO_SHM_LEN_HIGH);
+    if (len_lo != 0xffffffffu || len_hi != 0xffffffffu)
+        TFAIL("SHMSel 0x7fffffff length 0x%08x%08x, expected -1",
+              len_hi, len_lo);
 
     /* Verify device is still alive */
     uint32_t status = mmio_read32(dev, VIRTIO_MMIO_STATUS);
