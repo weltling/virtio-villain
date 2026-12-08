@@ -9,18 +9,40 @@
  */
 #include "virtio/virtio_test.h"
 
-static test_result_t test_pci_admin_queue_notify(struct virtio_dev *dev,
-                                                 struct vring *vr)
+static test_result_t test_pci_admin_queue_notify(struct virtio_dev *dev)
 {
     volatile struct virtio_pci_common_cfg *cfg = dev->common;
 
-    if (dev->common_length < 0x48)
+    if (!virtio_pci_feature_offered(dev, VIRTIO_F_ADMIN_VQ))
         return TEST_SKIP;
 
-    volatile uint8_t *raw = (volatile uint8_t *)cfg;
-    uint16_t admin_num = *(volatile uint16_t *)(raw + 0x46);
+    if (dev->common_length < sizeof(*cfg))
+        return TEST_SKIP;
+
+    /* Reinitialize with ADMIN_VQ so the admin queue can be attached
+     * before DRIVER_OK (spec 3.1.1 / 4.1.4.3). */
+    if (virtio_pci_init_features(dev, (1ULL << VIRTIO_F_ADMIN_VQ)) < 0)
+        return TEST_SKIP;
+
+    uint16_t admin_num = cfg->admin_queue_num;
     if (admin_num == 0)
         return TEST_SKIP;
+    uint16_t admin_idx = cfg->admin_queue_index;
+
+    cfg->queue_select = admin_idx;
+    __sync_synchronize();
+    uint16_t max_q = cfg->queue_size;
+    if (max_q == 0)
+        return TEST_SKIP;
+
+    struct vring avr;
+    uint16_t qsize = max_q < 16 ? max_q : 16;
+    if (vring_alloc(&avr, qsize) < 0)
+        return TEST_SKIP;
+    vring_attach(dev, &avr, admin_idx);
+
+    cfg->device_status |= VIRTIO_STATUS_DRIVER_OK;
+    __sync_synchronize();
 
     /* Just attempt a LIST_QUERY on the admin queue to exercise
      * the notification path. The device may or may not support
@@ -32,12 +54,13 @@ static test_result_t test_pci_admin_queue_notify(struct virtio_dev *dev,
     cmd->group_type = 1;
     cmd->group_member_id = 0;
 
-    vv_desc(vr, 0, cmd, sizeof(*cmd), VRING_DESC_F_NEXT, 1);
-    vv_desc(vr, 1, result, 64, VRING_DESC_F_WRITE, 0);
+    vv_desc(&avr, 0, cmd, sizeof(*cmd), VRING_DESC_F_NEXT, 1);
+    vv_desc(&avr, 1, result, 64, VRING_DESC_F_WRITE, 0);
 
-    return vv_submit_and_wait(dev, vr, 0);
+    return vv_submit_and_wait(dev, &avr, 0);
 }
 
-REGISTER_TEST(PCI0078, VIRTIO_PCI_DEVICE_BLK, test_pci_admin_queue_notify,
-              "Notify admin queue and receive completion",
-              VIRTIO_SPEC_V1_3, "4.1.4.4");
+REGISTER_TEST_DEV_REQUIRES(PCI0078, VIRTIO_PCI_DEVICE_BLK, test_pci_admin_queue_notify,
+                  "Notify admin queue and receive completion",
+                  VIRTIO_SPEC_V1_3, "4.1.4.4",
+                  (1ULL << VIRTIO_F_ADMIN_VQ), 0);

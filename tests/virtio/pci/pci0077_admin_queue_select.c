@@ -12,15 +12,17 @@ static test_result_t test_pci_admin_queue_select(struct virtio_dev *dev)
 {
     volatile struct virtio_pci_common_cfg *cfg = dev->common;
 
-    if (dev->common_length < 0x48)
+    if (!virtio_pci_feature_offered(dev, VIRTIO_F_ADMIN_VQ))
         return TEST_SKIP;
 
-    volatile uint8_t *raw = (volatile uint8_t *)cfg;
-    uint16_t admin_num = *(volatile uint16_t *)(raw + 0x46);
+    if (dev->common_length < sizeof(*cfg))
+        return TEST_SKIP;
+
+    uint16_t admin_num = cfg->admin_queue_num;
     if (admin_num == 0)
         return TEST_SKIP;
 
-    uint16_t admin_idx = *(volatile uint16_t *)(raw + 0x44);
+    uint16_t admin_idx = cfg->admin_queue_index;
 
     cfg->queue_select = admin_idx;
     __sync_synchronize();
@@ -33,6 +35,7 @@ static test_result_t test_pci_admin_queue_select(struct virtio_dev *dev)
     return TEST_PASS;
 }
 
-REGISTER_TEST_DEV(PCI0077, VIRTIO_PCI_DEVICE_BLK, test_pci_admin_queue_select,
+REGISTER_TEST_DEV_REQUIRES(PCI0077, VIRTIO_PCI_DEVICE_BLK, test_pci_admin_queue_select,
                   "Select admin queue and verify non zero queue_size",
-                  VIRTIO_SPEC_V1_3, "4.1.4.3.1");
+                  VIRTIO_SPEC_V1_3, "4.1.4.3.1",
+                  (1ULL << VIRTIO_F_ADMIN_VQ), 0);
