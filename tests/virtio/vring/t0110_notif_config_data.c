@@ -28,14 +28,15 @@ static test_result_t test_notif_config_data(struct virtio_dev *dev)
     cfg->device_feature_select = 0;
     __sync_synchronize();
     uint32_t f0 = cfg->device_feature;
-    cfg->device_feature_select = 1;
-    __sync_synchronize();
-    uint32_t f1 = cfg->device_feature;
 
+    /* Negotiate only base transport features + VIRTIO_F_NOTIF_CONFIG_DATA
+     * (never accidentally enable VIRTIO_F_RING_PACKED or
+     * VIRTIO_F_NOTIFICATION_DATA when issuing a 16-bit split notify). */
     cfg->driver_feature_select = 0;
     cfg->driver_feature = f0;
     cfg->driver_feature_select = 1;
-    cfg->driver_feature = f1;
+    cfg->driver_feature = virtio_pci_base_features_hi(dev) |
+                          (1u << (VIRTIO_F_NOTIF_CONFIG_DATA - 32));
     __sync_synchronize();
 
     cfg->device_status |= VIRTIO_STATUS_FEATURES_OK;
