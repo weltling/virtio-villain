@@ -21,6 +21,11 @@ static test_result_t test_desc_unmap_after_submit(struct virtio_dev *dev,
     vv_desc(vr, 1, data, 512, VRING_DESC_F_NEXT | VRING_DESC_F_WRITE, 2);
     vv_desc(vr, 2, status, 1, VRING_DESC_F_WRITE, 0);
 
+    /* Capture used->idx baseline before publishing and kicking so fast
+     * or synchronous completions are not missed. */
+    uint16_t before = vr->used->idx;
+    __sync_synchronize();
+
     vring_submit(vr, 0);
 
     /* Kick, then immediately poison the data buffer */
@@ -30,7 +35,6 @@ static test_result_t test_desc_unmap_after_submit(struct virtio_dev *dev,
     __sync_synchronize();
 
     /* Wait for completion */
-    uint16_t before = vr->used->idx;
     int elapsed = 0;
     int step = 10000;
     while (elapsed < VV_TIMEOUT_MS * 1000) {

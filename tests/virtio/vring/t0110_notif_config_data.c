@@ -63,6 +63,9 @@ static test_result_t test_notif_config_data(struct virtio_dev *dev)
     uint8_t *st = rig_alloc_pages(1);
     *st = 0xFF;
 
+    uint16_t before = nv.used->idx;
+    __sync_synchronize();
+
     vv_desc(&nv, 0, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, 1);
     vv_desc(&nv, 1, data, 512, VRING_DESC_F_NEXT | VRING_DESC_F_WRITE, 2);
     vv_desc(&nv, 2, st, 1, VRING_DESC_F_WRITE, 0);
@@ -79,7 +82,6 @@ static test_result_t test_notif_config_data(struct virtio_dev *dev)
     __sync_synchronize();
 
     /* Wait for completion */
-    uint16_t before = nv.used->idx;
     int elapsed = 0;
     while (elapsed < VV_TIMEOUT_MS * 1000) {
         usleep(10000);
