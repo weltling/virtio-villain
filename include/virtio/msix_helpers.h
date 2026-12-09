@@ -14,6 +14,7 @@ struct msix_test {
     uint8_t *status[2];
     uint16_t completed[2];
     unsigned queues;
+    unsigned __int128 features;
     int fd;
     int observing;
     uint8_t capability;
@@ -29,6 +30,10 @@ test_result_t msix_enable_bus_master(struct msix_test *ctx);
 test_result_t msix_close(struct msix_test *ctx, test_result_t result);
 test_result_t msix_run(struct virtio_dev *dev, unsigned queues,
                        test_result_t (*body)(struct msix_test *));
+/* Same as msix_run with extra features that must be offered. */
+test_result_t msix_run_features(struct virtio_dev *dev, unsigned queues,
+                                unsigned __int128 features,
+                                test_result_t (*body)(struct msix_test *));
 test_result_t msix_activate(struct msix_test *ctx, uint16_t first,
                             uint16_t second);
 test_result_t msix_queue_vector(struct msix_test *ctx, unsigned queue,
@@ -43,6 +48,9 @@ test_result_t msix_expect(struct msix_test *ctx, const uint64_t before[2],
 test_result_t msix_settle(struct msix_test *ctx, const uint64_t before[2],
                           unsigned allowed);
 test_result_t msix_pending(struct msix_test *ctx, unsigned expected);
+/* REJECT if vector 0 or 1 fires within settle_ms after before. */
+test_result_t msix_quiet(struct msix_test *ctx, const uint64_t before[2],
+                         int settle_ms);
 test_result_t msix_prepare_live(struct msix_test *ctx);
 test_result_t msix_finish_live(struct msix_test *ctx);
 test_result_t msix_wait_host(struct msix_test *ctx, const char *first,

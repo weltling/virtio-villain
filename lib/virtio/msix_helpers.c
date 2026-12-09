@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "virtio/msix_helpers.h"
 #include "rig/pci.h"
+#include "virtio/feature_subset.h"
 
 #include <errno.h>
 #include <time.h>
@@ -128,8 +129,10 @@ static test_result_t setup(struct msix_test *ctx)
     if (ctx->queues == 2 &&
         !virtio_pci_feature_offered(dev, VIRTIO_BLK_F_MQ))
         TSKIP("block multiqueue feature unavailable");
+    if ((vv_offered_features(dev) & ctx->features) != ctx->features)
+        TSKIP("device does not offer the features the test requires");
     MSIX_CHECK(msix_open(ctx));
-    unsigned __int128 features = 1ULL << VIRTIO_F_VERSION_1;
+    unsigned __int128 features = (1ULL << VIRTIO_F_VERSION_1) | ctx->features;
     if (ctx->queues == 2)
         features |= 1ULL << VIRTIO_BLK_F_MQ;
     if (virtio_pci_init_features(dev, features) < 0)
@@ -269,6 +272,20 @@ test_result_t msix_pending(struct msix_test *ctx, unsigned expected)
     TFAIL("MSI-X pending bits 0x%x, expected 0x%x", actual, expected);
 }
 
+test_result_t msix_quiet(struct msix_test *ctx, const uint64_t before[2],
+                         int settle_ms)
+{
+    usleep(settle_ms * 1000);
+    uint64_t count[2];
+    MSIX_CHECK(msix_counts(ctx, count));
+    if (count[0] != before[0] || count[1] != before[1])
+        TREJECT("MSI-X interrupts delivered while suppressed, vector 0 "
+                "%llu to %llu, vector 1 %llu to %llu",
+                (unsigned long long)before[0], (unsigned long long)count[0],
+                (unsigned long long)before[1], (unsigned long long)count[1]);
+    return TEST_PASS;
+}
+
 test_result_t msix_prepare_live(struct msix_test *ctx)
 {
     MSIX_CHECK(msix_activate(ctx, 0, 0));
@@ -329,7 +346,15 @@ test_result_t msix_wait_host(struct msix_test *ctx, const char *first,
 test_result_t msix_run(struct virtio_dev *dev, unsigned queues,
                        test_result_t (*body)(struct msix_test *))
 {
-    struct msix_test ctx = { .dev = dev, .queues = queues, .fd = -1 };
+    return msix_run_features(dev, queues, 0, body);
+}
+
+test_result_t msix_run_features(struct virtio_dev *dev, unsigned queues,
+                                unsigned __int128 features,
+                                test_result_t (*body)(struct msix_test *))
+{
+    struct msix_test ctx = { .dev = dev, .queues = queues,
+                             .features = features, .fd = -1 };
     if (queues < 1 || queues > 2)
         TFAIL("invalid MSI-X test queue count %u", queues);
     test_result_t result = setup(&ctx);
