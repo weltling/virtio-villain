@@ -6,7 +6,7 @@
  * Spec v1.3 4.1.4.3.1 + 2.8: packed virtqueues are allowed for
  * admin queues when VIRTIO_F_RING_PACKED is negotiated.
  */
-#include "virtio/packed_util.h"
+#include "virtio/virtio_test.h"
 
 static test_result_t test_pci_admin_packed(struct virtio_dev *dev,
                                            struct vring_packed *vr)
@@ -35,7 +35,7 @@ static test_result_t test_pci_admin_packed(struct virtio_dev *dev,
     cfg->queue_select = admin_idx;
     __sync_synchronize();
     uint16_t max_q = cfg->queue_size;
-    if (max_q == 0)
+    if (max_q < 2)
         return TEST_SKIP;
 
     struct vring_packed avr;
@@ -54,12 +54,23 @@ static test_result_t test_pci_admin_packed(struct virtio_dev *dev,
     cmd->group_type = 1;
     cmd->group_member_id = 0;
 
-    uint16_t a0 = avr.next_avail;
-    uint8_t w0 = avr.wrap_counter;
-    pk_append(&avr, rig_virt_to_phys(cmd), sizeof(*cmd), a0,
-              VRING_PACKED_DESC_F_NEXT);
-    pk_append(&avr, rig_virt_to_phys(result), 64, a0,
-              VRING_PACKED_DESC_F_WRITE);
+    struct vring_packed_desc descriptors[2] = {
+        {
+            .addr = rig_virt_to_phys(cmd),
+            .len = sizeof(*cmd),
+            .flags = VRING_PACKED_DESC_F_NEXT,
+        },
+        {
+            .addr = rig_virt_to_phys(result),
+            .len = 64,
+            .flags = VRING_PACKED_DESC_F_WRITE,
+        },
+    };
+    uint16_t a0;
+    uint8_t w0;
+    if (vring_packed_submit_chain(&avr, descriptors, 2, avr.next_avail,
+                                  &a0, &w0) < 0)
+        TFAIL("packed admin command submission failed");
 
     return vv_kick_and_wait_packed(dev, &avr, admin_idx, a0, w0, VV_TIMEOUT_MS);
 }

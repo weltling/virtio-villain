@@ -27,7 +27,7 @@ static test_result_t do_test(struct virtio_mmio_dev *dev)
         return TEST_SKIP;
     VV_TRY(mmio_bind_queue(dev, &vr, 0));
     if (mmio_read32(dev, VIRTIO_MMIO_QUEUE_READY) != 1)
-        return TEST_SKIP;
+        TFAIL("QueueReady did not become 1 after activation");
 
     uint32_t st = mmio_read32(dev, VIRTIO_MMIO_STATUS);
     mmio_write32(dev, VIRTIO_MMIO_STATUS, st | VIRTIO_MMIO_STATUS_DRIVER_OK);
