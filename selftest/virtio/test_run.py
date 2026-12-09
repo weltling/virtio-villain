@@ -48,6 +48,12 @@ RUNNER = os.path.join(ROOT_DIR, "lib", "python", "virtio", "runner.py")
 FUZZER = os.path.join(ROOT_DIR, "lib", "python", "virtio", "fuzz.py")
 
 
+def _token_written(disk):
+    """Report whether a sidecar wrote a host token into the disk."""
+    with open(disk, "rb") as image:
+        return bool(image.read(512).strip(b"\0"))
+
+
 def _load_run_module():
     """Load a private copy of the runner module so tests can patch its helpers."""
     spec = importlib.util.spec_from_file_location("vv_run", RUNNER)
@@ -2974,7 +2980,10 @@ def test_unit_sidecar_outcomes():
         if hasattr(sidecar, "verify_output"):
             sidecar.verify_output = Mock(side_effect=lambda ctx, expected: ctx.log(
                 f"verified console output {expected!r}"))
-        if hasattr(sidecar, "serve") and hasattr(sidecar, "receive_exact"):
+        if hasattr(sidecar, "send_input"):
+            sidecar.send_input = Mock(side_effect=lambda ctx, data: ctx.log(
+                f"sent console input {data!r}"))
+        if hasattr(sidecar, "serve") and hasattr(sidecar, "socket"):
             listener = MagicMock()
             listener.__enter__.return_value = listener
             peer = MagicMock()
@@ -2983,7 +2992,8 @@ def test_unit_sidecar_outcomes():
             network = Mock(wraps=sidecar.socket)
             network.socket = Mock(return_value=listener)
             sidecar.socket = network
-            sidecar.receive_exact = Mock()
+            if hasattr(sidecar, "receive_exact"):
+                sidecar.receive_exact = Mock()
         for backend_name in supported:
             cases.append((path, sidecar, supported, backend_name))
     for path, sidecar, supported, backend_name in cases:
@@ -3066,12 +3076,16 @@ def test_unit_sidecar_outcomes():
             verify = getattr(sidecar, "verify_output", None)
             if verify is not None:
                 verify.reset_mock()
+            send = getattr(sidecar, "send_input", None)
+            if send is not None:
+                send.reset_mock()
             sidecar.run(ctx)
             commands = ctx.vm_api.call_args_list
             assert commands or (isinstance(peer, net_lifecycle.RxPeer) and (
                 peer.send.called or peer.send_frame.called or
                 peer.start_capture.called)) or (
-                verify is not None and verify.called), \
+                verify is not None and verify.called) or (
+                send is not None and send.called) or _token_written(disk), \
                 f"{path} performed no host actions"
             resize_index = 0
             for command in commands:
