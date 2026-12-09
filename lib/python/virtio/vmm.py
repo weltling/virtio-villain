@@ -322,7 +322,7 @@ class Qemu(VirtioBackend, launch.Qemu):
         if want("mem") and opts.get("mem_region_size"):
             cmd += [
                 "-object", f"memory-backend-ram,id=mem0,size={opts['mem_region_size']}",
-                "-device", "virtio-mem-pci,memdev=mem0,requested-size=0,"
+                "-device", "virtio-mem-pci,id=vvmem0,memdev=mem0,requested-size=0,"
                 "block-size=2M,unplugged-inaccessible=off",
             ]
         if want("blk"):

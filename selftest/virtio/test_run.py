@@ -1146,7 +1146,7 @@ def test_unit_qemu_mem_region_configuration():
             opts = {"fuzz_device": "mem", "mem_region_size": "256M"}
             cmd = be.build_cmd("/k", "/i", "/d.raw", "c", opts)
             assert "memory-backend-ram,id=mem0,size=256M" in cmd
-            assert ("virtio-mem-pci,memdev=mem0,requested-size=0,"
+            assert ("virtio-mem-pci,id=vvmem0,memdev=mem0,requested-size=0,"
                     "block-size=2M,unplugged-inaccessible=off") in cmd
 
             opts["fuzz_device"] = "blk"
