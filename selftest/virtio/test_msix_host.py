@@ -248,6 +248,19 @@ class HostTests(unittest.TestCase):
             self.assertEqual(frame[:14], b"\xff" * 6 + b"\x02" * 6 + b"\x88\xb5")
             self.assertEqual(frame[-22:], b"vv-rx-\0\0\0\2" + b"\x42" * 12)
 
+    def test_namespace_peer_enters_user_namespace_only_when_unprivileged(self):
+        for uid in (0, 1000):
+            with self.subTest(uid=uid), \
+                    mock.patch.object(net_lifecycle.os, "geteuid", return_value=uid), \
+                    mock.patch.object(net_lifecycle.subprocess, "Popen") as launch:
+                launch.return_value.stdout = [b"ready\n"]
+                net_lifecycle._NamespacePeer(4321, "vvrx1", vnet=True)
+            command = launch.call_args.args[0]
+            self.assertEqual("--user" in command, uid != 0)
+            self.assertEqual(command[:2], ["nsenter", "--target=4321"])
+            self.assertIn("--net", command)
+            self.assertEqual(command[-3:], ["vvrx1", "4321", "vnet"])
+
     @staticmethod
     def tso4_capture(length, size):
         """Build a TCPv4 super frame as net_offload_frame() does."""

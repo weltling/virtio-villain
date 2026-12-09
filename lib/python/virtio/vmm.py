@@ -235,12 +235,16 @@ def _network_namespace(cmd, tap=None):
 
     A tap name creates a multiqueue TAP in the namespace for the VMM.
     """
+    namespace = ["unshare"]
+    # Root needs its host capabilities to access files owned by the caller.
+    if os.geteuid() != 0:
+        namespace += ["--user", "--map-root-user"]
     setup = "echo 1 > /proc/sys/net/ipv6/conf/default/disable_ipv6"
     if tap:
         setup += (' && ip tuntap add dev "$1" mode tap multi_queue'
                   ' && ip link set "$1" up')
-    return ["unshare", "--user", "--map-root-user", "--net", "--", "sh", "-c",
-            setup + ' && shift && exec "$@"', "sh", tap or "-", *cmd]
+    return namespace + ["--net", "--", "sh", "-c",
+                        setup + ' && shift && exec "$@"', "sh", tap or "-", *cmd]
 
 
 class Qemu(VirtioBackend, launch.Qemu):

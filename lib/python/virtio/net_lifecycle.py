@@ -46,9 +46,12 @@ def tx_frame(number, length):
 
 class _NamespacePeer:
     def __init__(self, pid, tap, vnet=False):
+        namespace = ["nsenter", f"--target={pid}"]
+        if os.geteuid() != 0:
+            namespace += ["--user"]
+        namespace += ["--net", "--preserve-credentials"]
         self.process = subprocess.Popen(
-            ["nsenter", f"--target={pid}", "--user", "--net",
-             "--preserve-credentials", sys.executable, _HELPER, tap, str(pid)]
+            namespace + [sys.executable, _HELPER, tap, str(pid)]
             + (["vnet"] if vnet else []),
             stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, bufsize=0)

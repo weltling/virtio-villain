@@ -1014,10 +1014,13 @@ def test_unit_ch_net_receive_uses_named_tap():
 
 
 def test_unit_ch_network_namespace_wraps_only_requested_launches():
+    from unittest.mock import patch
+
     be = RUN_MOD.CloudHypervisor("/usr/bin/cloud-hypervisor")
     plain = be.build_cmd("/k", "/i", "/d.raw", "console=ttyS0", {})
-    wrapped = be.build_cmd("/k", "/i", "/d.raw", "console=ttyS0",
-                           {"net_namespace": True})
+    with patch.object(VMM_MOD.os, "geteuid", return_value=1000):
+        wrapped = be.build_cmd("/k", "/i", "/d.raw", "console=ttyS0",
+                               {"net_namespace": True})
     assert plain[0] == "/usr/bin/cloud-hypervisor"
     assert wrapped[:5] == ["unshare", "--user", "--map-root-user", "--net", "--"]
     assert "disable_ipv6" in wrapped[7] and "tuntap" not in wrapped[7]
@@ -1031,10 +1034,13 @@ def test_unit_ch_network_namespace_wraps_only_requested_launches():
 
 
 def test_unit_qemu_network_namespace_uses_a_multiqueue_tap():
+    from unittest.mock import patch
+
     be = VMM_MOD.Qemu("/qemu")
-    cmd = be.build_cmd("/k", "/i", "/d.raw", "c", {
-        "net_namespace": True, "net_rx_tap": "vvrx1", "net_rx_port": 41000,
-        "net_rx_source_port": 41001, "net_queues": 4})
+    with patch.object(VMM_MOD.os, "geteuid", return_value=1000):
+        cmd = be.build_cmd("/k", "/i", "/d.raw", "c", {
+            "net_namespace": True, "net_rx_tap": "vvrx1", "net_rx_port": 41000,
+            "net_rx_source_port": 41001, "net_queues": 4})
     assert cmd[:5] == ["unshare", "--user", "--map-root-user", "--net", "--"]
     assert "ip tuntap add" in cmd[7] and "multi_queue" in cmd[7]
     assert cmd[8:10] == ["sh", "vvrx1"]
@@ -1042,6 +1048,18 @@ def test_unit_qemu_network_namespace_uses_a_multiqueue_tap():
         "tap,id=net0,ifname=vvrx1,script=no,downscript=no,vhost=off,queues=2")
     net = next(arg for arg in cmd if arg.startswith("virtio-net-pci"))
     assert net.endswith(",mq=on,vectors=6")
+
+
+def test_unit_root_network_namespace_preserves_host_file_access():
+    from unittest.mock import patch
+
+    for tap in (None, "vvrx1"):
+        with patch.object(VMM_MOD.os, "geteuid", return_value=0):
+            cmd = VMM_MOD._network_namespace(["/vmm", "--version"], tap)
+        assert cmd[:5] == ["unshare", "--net", "--", "sh", "-c"]
+        assert "disable_ipv6" in cmd[5]
+        assert ("ip tuntap add" in cmd[5]) == bool(tap)
+        assert cmd[6:] == ["sh", tap or "-", "/vmm", "--version"]
 
 
 def test_unit_ch_fuzz_device_attaches_only_that_device():
