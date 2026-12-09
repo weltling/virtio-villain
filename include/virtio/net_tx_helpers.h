@@ -117,6 +117,27 @@ static inline test_result_t net_tx_frames(struct virtio_dev *dev, struct vring *
     return net_tx_verify(sync, name);
 }
 
+/* Transmit frame 1 with the given header and let the host compare it. */
+static inline test_result_t net_tx_with_header(struct virtio_dev *dev,
+                                               struct vring *vr,
+                                               struct vv_host_sync *sync,
+                                               const char *name,
+                                               const struct virtio_net_hdr_mrg *header,
+                                               uint32_t length)
+{
+    VV_TRY(net_tx_start(sync, name));
+    uint8_t *packet = net_tx_packet(1, length);
+    memcpy(packet, header, NET_TX_HEADER);
+    uint16_t head = 0;
+    vv_desc(vr, 0, packet, NET_TX_HEADER, VRING_DESC_F_NEXT, 1);
+    vv_desc(vr, 1, packet + NET_TX_HEADER, length, 0, 0);
+    uint16_t previous = vr->used->idx;
+    vring_submit(vr, head);
+    virtio_pci_kick(dev, vr->queue);
+    VV_TRY(net_tx_complete(vr, previous, &head, 1));
+    return net_tx_verify(sync, name);
+}
+
 #define NET_MAX_QUEUES 16
 
 /* Enable count queue pairs through the control queue (spec 5.1.6.5.5). */
