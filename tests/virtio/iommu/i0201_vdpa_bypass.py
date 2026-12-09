@@ -17,12 +17,17 @@ def vmm_config():
 
 
 def find_vdpa_block():
+    directory = Path("/sys/bus/vdpa/devices")
+    try:
+        directory.stat()
+    except FileNotFoundError:
+        return None
     devices = subprocess.check_output(["vdpa", "-j", "dev", "show"],
                                       timeout=5)
     for name, info in json.loads(devices).get("dev", {}).items():
         if info["type"] != "block":
             continue
-        for entry in Path("/sys/bus/vdpa/devices", name).glob("vhost-vdpa-*"):
+        for entry in (directory / name).glob("vhost-vdpa-*"):
             node = Path("/dev", entry.name)
             if os.access(node, os.R_OK | os.W_OK):
                 return node

@@ -2959,6 +2959,65 @@ def test_unit_sidecar_backing_images_use_shared_creation():
             assert os.path.getsize(path) == HOTPLUG_DISK_SIZE
 
 
+def test_unit_vdpa_missing_bus_skips_without_querying_netlink():
+    from pathlib import Path
+    from unittest.mock import Mock, patch
+
+    sidecar = RUN_MOD._load_sidecar(os.path.join(
+        ROOT_DIR, "tests/virtio/iommu/i0201_vdpa_bypass.py"))
+    ctx = Mock()
+    ctx.skip.side_effect = rig_sidecar.Skip
+    with tempfile.TemporaryDirectory() as work, \
+         patch.object(sidecar, "Path", return_value=Path(work) / "missing"), \
+         patch.object(sidecar, "wait_ready"), \
+         patch.object(sidecar.subprocess, "check_output", side_effect=(
+             subprocess.CalledProcessError(1, ["vdpa", "-j", "dev", "show"]))) as query:
+        try:
+            sidecar.run(ctx)
+        except rig_sidecar.Skip:
+            ctx.skip.assert_called_once_with("no accessible vhost-vDPA block device found")
+        else:
+            raise AssertionError("Missing vDPA bus did not skip the sidecar")
+    query.assert_not_called()
+    ctx.wait_text.assert_not_called()
+    ctx.vm_api.assert_not_called()
+
+
+def test_unit_vdpa_discovery_errors_remain_failures():
+    from pathlib import Path
+    from unittest.mock import patch
+
+    sidecar = RUN_MOD._load_sidecar(os.path.join(
+        ROOT_DIR, "tests/virtio/iommu/i0201_vdpa_bypass.py"))
+    error = subprocess.CalledProcessError(1, ["vdpa", "-j", "dev", "show"])
+    with tempfile.TemporaryDirectory() as work, \
+         patch.object(sidecar, "Path", return_value=Path(work)), \
+         patch.object(sidecar.subprocess, "check_output", side_effect=error):
+        try:
+            sidecar.find_vdpa_block()
+        except subprocess.CalledProcessError as actual:
+            assert actual is error
+        else:
+            raise AssertionError("vDPA discovery error was ignored")
+
+
+def test_unit_vdpa_discovery_finds_an_accessible_block_device():
+    from pathlib import Path
+    from unittest.mock import patch
+
+    sidecar = RUN_MOD._load_sidecar(os.path.join(
+        ROOT_DIR, "tests/virtio/iommu/i0201_vdpa_bypass.py"))
+    node = Path("/dev/vhost-vdpa-0")
+    with tempfile.TemporaryDirectory() as work:
+        bus = Path(work)
+        (bus / "disk0" / node.name).mkdir(parents=True)
+        with patch.object(sidecar, "Path", side_effect=[bus, node]), \
+             patch.object(sidecar.subprocess, "check_output", return_value=(
+                 b'{"dev":{"net0":{"type":"network"},"disk0":{"type":"block"}}}')), \
+             patch.object(sidecar.os, "access", return_value=True):
+            assert sidecar.find_vdpa_block() == node
+
+
 def test_unit_sidecar_outcomes():
     import glob
     import json
