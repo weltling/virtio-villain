@@ -26,3 +26,10 @@ These rules apply throughout the repository. See [the Rig documentation](docs/ri
 - Keep sidecar failures visible. Do not turn infrastructure failures or unsupported provider operations into successful results.
 - Validate moved behavior with focused existing tests and relevant builds. Plain `make -j` must continue to work without compiler overrides.
 - Update directly affected documentation when interfaces or usage change. Do not add internal extraction summaries or test status notes to user documentation.
+
+## Validation
+
+- Add tests for new or fixed behavior where possible. A bug fix needs a regression test that fails without the fix.
+- Search existing selftests first. Extend an existing test rather than duplicating coverage.
+- Run `make selftest` and `make lint` for every change, not only shared code.
+- Appliance runs are optional. Run them when the change affects boot, launch, device fixtures or verdict handling and the host supports them. Report which runs were not possible.
