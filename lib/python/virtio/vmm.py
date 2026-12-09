@@ -285,6 +285,8 @@ class Qemu(VirtioBackend, launch.Qemu):
         packed_flag = "on" if packed else "off"
         blk_dev = (f"virtio-blk-pci-non-transitional,drive=vd0"
                    f",packed={packed_flag},num-queues={blk_queues}")
+        if opts.get("blk_iommu_platform"):
+            blk_dev += ",iommu_platform=on"
         # Multiqueue net requires tap netdev which needs /dev/net/tun
         # (CAP_NET_ADMIN). Since QEMU is typically a distro binary that
         # cannot be given extra capabilities, we use the unprivileged
