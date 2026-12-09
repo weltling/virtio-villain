@@ -19,6 +19,11 @@ KERNEL_REPOSITORY = "cloud-hypervisor/linux"
 KERNEL_NAMES = {"x86_64": "vmlinux-x86_64", "aarch64": "Image-arm64"}
 
 
+def console_socket_path(disk_path):
+    """Unix socket that carries virtio console input and output."""
+    return disk_path.rsplit(".", 1)[0] + ".csock"
+
+
 def _bump_maxmem(mem_str):
     """Return a maxmem string strictly larger than *mem_str* (e.g. '1G' -> '2G')."""
     m = re.fullmatch(r"(\d+)\s*([KMGkmg])?", mem_str)
@@ -174,6 +179,8 @@ class CloudHypervisor(VirtioBackend, launch.CloudHypervisor):
         disk_fmt = fmt_map.get(ext, "raw")
         console = ("file=" + disk_path.rsplit(".", 1)[0] + ".console"
                    if opts.get("console_output") else "null")
+        if opts.get("console_socket"):
+            console = "socket=" + console_socket_path(disk_path)
         # Virtio tests disable seccomp to avoid VMM filter failures.
         cmd = self.build_launch_cmd(
             (LaunchConfig(cpus=cpus, memory=mem, firmware=opts["firmware"])
@@ -333,7 +340,14 @@ class Qemu(VirtioBackend, launch.Qemu):
             cmd += ["-device", "virtio-iommu-pci"]
         if want("console"):
             controller = f"virtio-serial-pci-non-transitional,packed={packed_flag}"
-            if opts.get("console_output"):
+            if opts.get("console_socket"):
+                socket = console_socket_path(disk_path)
+                cmd += ["-device", controller + ",id=console0",
+                        "-chardev", f"socket,id=console-output,path={socket},"
+                        "server=on,wait=off",
+                        "-device",
+                        "virtconsole,bus=console0.0,chardev=console-output"]
+            elif opts.get("console_output"):
                 capture = disk_path.rsplit(".", 1)[0] + ".console"
                 cmd += ["-device", controller + ",id=console0",
                         "-chardev", f"file,id=console-output,path={capture}",
@@ -468,6 +482,9 @@ class QemuMicrovm(VirtioBackend, launch.QemuMicrovm):
         elif device == "console":
             capture = ("file,path=" + disk_path.rsplit(".", 1)[0] + ".console"
                        if opts.get("console_output") else "null")
+            if opts.get("console_socket"):
+                capture = ("socket,path=" + console_socket_path(disk_path)
+                           + ",server=on,wait=off")
             cmd += ["-device", "virtio-serial-device,id=console0",
                     "-chardev", capture + ",id=console-output",
                     "-device",
@@ -599,7 +616,10 @@ class OpenVmm(VirtioBackend, launch.OpenVmm):
         if want("console"):
             capture = (disk_path.rsplit(".", 1)[0] + ".console"
                        if opts.get("console_output") else "/dev/null")
-            cmd += ["--virtio-console", f"file={capture}",
+            backend = f"file={capture}"
+            if opts.get("console_socket"):
+                backend = "listen=" + console_socket_path(disk_path)
+            cmd += ["--virtio-console", backend,
                     "--virtio-console-pcie-port", "console"]
         if want("rng"):
             cmd += ["--virtio-rng", "--virtio-rng-pcie-port", "rng"]
