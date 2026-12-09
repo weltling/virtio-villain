@@ -15,6 +15,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib/python"))
 from rig import images, lifecycle as rig_lifecycle  # noqa: E402
 from virtio import lifecycle, msix_host, namespace_peer, net_lifecycle  # noqa: E402
+from virtio import net_offload  # noqa: E402
 
 
 def load_sidecar(filename):
@@ -246,6 +247,33 @@ class HostTests(unittest.TestCase):
             self.assertEqual(len(frame), 64)
             self.assertEqual(frame[:14], b"\xff" * 6 + b"\x02" * 6 + b"\x88\xb5")
             self.assertEqual(frame[-22:], b"vv-rx-\0\0\0\2" + b"\x42" * 12)
+
+    @staticmethod
+    def tso4_capture(length, size):
+        """Build a TCPv4 super frame as net_offload_frame() does."""
+        data = net_offload.payload(length)
+        ip = bytearray(b"\x45\0" + (40 + length).to_bytes(2, "big") +
+                       b"\x12\x34\0\0\x40\x06\0\0" + bytes([10, 0, 2, 15, 10, 0, 2, 2]))
+        ip[10:12] = ((~net_offload._sum(bytes(ip))) & 0xFFFF).to_bytes(2, "big")
+        tcp = bytearray(b"\x0f\xa0\x13\x88" + net_offload.SEQ.to_bytes(4, "big") +
+                        b"\0" * 4 + b"\x50\x18\xff\xff\0\0\0\0")
+        pseudo = net_offload._sum(bytes(ip[12:20])) + 20 + length + 6
+        tcp[16:18] = net_offload._sum(b"", pseudo).to_bytes(2, "big")
+        frame = b"\x02" * 12 + b"\x08\x00" + bytes(ip) + bytes(tcp) + data
+        header = net_offload.VNET.pack(net_offload.NEEDS_CSUM, net_offload.GSO_TCPV4,
+                                       54, size, 34, 16)
+        return header + frame
+
+    def test_offload_segments_and_verifies_a_tcp_super_frame(self):
+        captured = self.tso4_capture(3000, 1000)
+        frames = net_offload.finish(captured)
+        self.assertEqual([len(frame) for frame in frames], [1054] * 3)
+        net_offload.check(frames, 3000, 1000, True)
+        corrupted = bytearray(captured)
+        corrupted[-1] ^= 0xFF
+        with self.assertRaises(RuntimeError):
+            net_offload.check(net_offload.finish(bytes(corrupted)), 3000, 1000,
+                              True)
 
     def capture_verdict(self, captured, streams, optional=()):
         peer = net_lifecycle.RxPeer()

@@ -4,9 +4,12 @@
 Run inside the namespace, the script injects frames read as hex lines
 on stdin and reports frames written by the VMM as "rx <hex>" lines. The
 packet socket is not bound to an interface, so capture continues when
-the VMM recreates the TAP, for example on restore.
+the VMM recreates the TAP, for example on restore. With "vnet" as the
+third argument, captured frames start with the virtio net header that
+carries their checksum and segmentation metadata.
 """
 
+import contextlib
 import errno
 import os
 import select
@@ -18,6 +21,8 @@ import time
 ETH_P_ALL = 3
 SOL_PACKET = 263
 PACKET_AUXDATA = 8
+PACKET_VNET_HDR = 15
+VNET_HEADER = 10
 TP_STATUS_VLAN_VALID = 1 << 4
 TP_STATUS_VLAN_TPID_VALID = 1 << 6
 AUXDATA = struct.Struct("=IIIHHHH")
@@ -51,10 +56,21 @@ def send(packet, tap, frame, vmm_pid, timeout=10.0):
             time.sleep(0.05)
 
 
-def serve(tap, vmm_pid, stream):
-    with socket.socket(socket.AF_PACKET, socket.SOCK_RAW,
-                       socket.htons(ETH_P_ALL)) as packet:
-        packet.setsockopt(SOL_PACKET, PACKET_AUXDATA, 1)
+def _socket():
+    return socket.socket(socket.AF_PACKET, socket.SOCK_RAW,
+                         socket.htons(ETH_P_ALL))
+
+
+def serve(tap, vmm_pid, stream, vnet=False):
+    """Inject and capture frames. vnet captures on a second socket so that
+    injected frames need no virtio net header."""
+    with contextlib.ExitStack() as stack:
+        packet = stack.enter_context(_socket())
+        capture = stack.enter_context(_socket()) if vnet else packet
+        capture.setsockopt(SOL_PACKET, PACKET_AUXDATA, 1)
+        if vnet:
+            capture.setsockopt(SOL_PACKET, PACKET_VNET_HDR, 1)
+        header = VNET_HEADER if vnet else 0
         stream.write("ready\n")
         stream.flush()
         pending = b""
@@ -63,12 +79,12 @@ def serve(tap, vmm_pid, stream):
                 os.kill(vmm_pid, 0)
             except ProcessLookupError:
                 return
-            ready, _, _ = select.select([packet, 0], [], [], 0.5)
-            if packet in ready:
-                data, ancillary, _, address = packet.recvmsg(
-                    65536, socket.CMSG_SPACE(AUXDATA.size))
+            ready, _, _ = select.select([capture, 0], [], [], 0.5)
+            if capture in ready:
+                data, ancillary, _, address = capture.recvmsg(
+                    header + 65536, socket.CMSG_SPACE(AUXDATA.size))
                 if address[0] == tap and address[2] != socket.PACKET_OUTGOING:
-                    data = restore_vlan(data, ancillary)
+                    data = data[:header] + restore_vlan(data[header:], ancillary)
                     stream.write(f"rx {data.hex()}\n")
                     stream.flush()
             if 0 in ready:
@@ -85,4 +101,5 @@ def serve(tap, vmm_pid, stream):
 
 
 if __name__ == "__main__":
-    serve(sys.argv[1], int(sys.argv[2]), sys.stdout)
+    serve(sys.argv[1], int(sys.argv[2]), sys.stdout,
+          len(sys.argv) > 3 and sys.argv[3] == "vnet")

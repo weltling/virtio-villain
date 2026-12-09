@@ -45,10 +45,11 @@ def tx_frame(number, length):
 
 
 class _NamespacePeer:
-    def __init__(self, pid, tap):
+    def __init__(self, pid, tap, vnet=False):
         self.process = subprocess.Popen(
             ["nsenter", f"--target={pid}", "--user", "--net",
-             "--preserve-credentials", sys.executable, _HELPER, tap, str(pid)],
+             "--preserve-credentials", sys.executable, _HELPER, tap, str(pid)]
+            + (["vnet"] if vnet else []),
             stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, bufsize=0)
         self.frames = queue.Queue()
@@ -104,8 +105,10 @@ def _stop(process):
 
 
 class RxPeer:
-    def __init__(self):
+    def __init__(self, *, vnet=False):
+        """vnet prefixes captured frames with their virtio net header."""
         self.ports = None
+        self.vnet = vnet
         self._peer = None
 
     def configure(self, *, snapshot=False):
@@ -127,7 +130,9 @@ class RxPeer:
         if ctx.backend.name not in NAMESPACE_BACKENDS:
             raise RuntimeError(f"{ctx.backend.name} offers no raw frame access")
         if self._peer is None:
-            self._peer = _NamespacePeer(ctx.vmm_pid, self.ports["net_rx_tap"])
+            options = {"vnet": True} if self.vnet else {}
+            self._peer = _NamespacePeer(ctx.vmm_pid, self.ports["net_rx_tap"],
+                                        **options)
         return self._peer
 
     def send(self, ctx, number):
