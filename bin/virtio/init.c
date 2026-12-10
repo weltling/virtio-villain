@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #define _GNU_SOURCE
+#include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -203,11 +204,12 @@ static int run_test_packed(struct test_entry *t)
         return 0;
     }
 
-    if (!virtio_pci_feature_offered(&dev, VIRTIO_F_RING_PACKED)) {
+    int init_result = virtio_pci_init_packed(&dev);
+    if (init_result == -ENOTSUP) {
         printf("[SKIP] %s (packed queues not supported)\n", t->name);
         return 0;
     }
-    if (virtio_pci_init_packed(&dev) < 0) {
+    if (init_result < 0) {
         printf("[FAIL] %s (packed device init failed)\n", t->name);
         return 1;
     }

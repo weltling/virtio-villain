@@ -2,6 +2,7 @@
 #include "virtio/vring_packed.h"
 #include "rig/util.h"
 
+#include <errno.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -80,7 +81,7 @@ int virtio_pci_init_packed(struct virtio_dev *dev)
     __sync_synchronize();
     uint32_t features_hi = cfg->device_feature;
     if (!(features_hi & (1u << (VIRTIO_F_RING_PACKED - 32))))
-        return -1;
+        return -ENOTSUP;
 
     /* Negotiate RING_PACKED with the base transport features. */
     cfg->driver_feature_select = 0;

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include <assert.h>
+#include <errno.h>
 
 #include "virtio/blk_reset_helpers.h"
 #include "../../tests/virtio/net/n0108_mq_config_queue_reset.c"
@@ -10,6 +11,28 @@ static struct vring *control;
 static const char *scenario;
 static unsigned waits;
 static unsigned kicks;
+
+static void check_packed_init(void)
+{
+    struct virtio_dev dev = {.common = &cfg};
+    cfg.device_status = 0;
+    cfg.device_feature = !strcmp(scenario, "packed-supported") ?
+                         (1u << (VIRTIO_F_VERSION_1 - 32)) |
+                         (1u << (VIRTIO_F_RING_PACKED - 32)) : 0;
+    int result = virtio_pci_init_packed(&dev);
+    if (!strcmp(scenario, "packed-supported")) {
+        assert(result == 0);
+        assert(cfg.device_status ==
+               (VIRTIO_STATUS_ACKNOWLEDGE | VIRTIO_STATUS_DRIVER |
+                VIRTIO_STATUS_FEATURES_OK));
+        assert(cfg.driver_feature & (1u << (VIRTIO_F_RING_PACKED - 32)));
+    } else {
+        assert(result == -ENOTSUP);
+        assert(cfg.device_status ==
+               (VIRTIO_STATUS_ACKNOWLEDGE | VIRTIO_STATUS_DRIVER));
+        assert(cfg.driver_feature == 0 && cfg.queue_enable == 0);
+    }
+}
 
 ssize_t __wrap_pread(int fd, void *buffer, size_t count, off_t offset)
 {
@@ -69,6 +92,10 @@ int main(int argc, char **argv)
 {
     assert(argc == 2);
     scenario = argv[1];
+    if (!strncmp(scenario, "packed-", 7)) {
+        check_packed_init();
+        return 0;
+    }
     cfg.queue_enable = 1;
     cfg.queue_size = 4;
     cfg.num_queues = 5;

@@ -22,13 +22,19 @@ class ResetTests(unittest.TestCase):
              "-I", str(ROOT / "include"), '-DRIG_TAG="vv"',
              "-Wl,--gc-sections,--wrap=usleep,--wrap=pread,--wrap=virtio_pci_kick",
              "-o", str(cls.binary), str(ROOT / "selftest/virtio/test_reset.c"),
-             str(ROOT / "lib/virtio/virtio_pci.c"), str(ROOT / "lib/virtio/vring.c")],
+             str(ROOT / "lib/virtio/virtio_pci.c"), str(ROOT / "lib/virtio/vring.c"),
+             str(ROOT / "lib/virtio/vring_packed.c")],
             check=True, capture_output=True, text=True)
 
     def check_scenario(self, scenario):
         result = subprocess.run(
             [str(self.binary), scenario], capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_packed_initialization_distinguishes_unsupported_devices(self):
+        for scenario in ("packed-supported", "packed-unsupported"):
+            with self.subTest(scenario=scenario):
+                self.check_scenario(scenario)
 
     def test_reset_waits_after_queue_enable_clears(self):
         self.check_scenario("complete")

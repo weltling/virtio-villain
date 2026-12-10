@@ -65,7 +65,8 @@ void vring_packed_attach(struct virtio_dev *dev, struct vring_packed *vr,
 
 /*
  * Initialize with RING_PACKED and the offered base transport features.
- * Returns 0 on success, -1 if packed queues are absent or init fails.
+ * Returns 0 on success, -ENOTSUP if packed queues are absent or -1
+ * if initialization fails.
  */
 int virtio_pci_init_packed(struct virtio_dev *dev);
 
