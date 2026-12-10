@@ -62,7 +62,8 @@ jobs:
         id: kernel-key
         run: |
           compiler=$(gcc --version | head -n 1 | sha256sum | cut -c1-16)
-          echo "key=uefi-kernel-${{ runner.os }}-${{ runner.arch }}-$compiler-${{ hashFiles('kernel/rig/**', 'kernel/virtio/**', 'lib/python/rig/kernel.py', '.github/uefi.config') }}" >> "$GITHUB_OUTPUT"
+          workspace=$(printf '%s\n' "$GITHUB_WORKSPACE" | sha256sum | cut -c1-16)
+          echo "key=uefi-kernel-${{ runner.os }}-${{ runner.arch }}-$compiler-$workspace-${{ hashFiles('kernel/rig/**', 'kernel/virtio/**', 'lib/python/rig/kernel.py', '.github/uefi.config') }}" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4
         id: kernel-cache
         with:

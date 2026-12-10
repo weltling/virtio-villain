@@ -9,11 +9,13 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
+import textwrap
 import threading
 import unittest
 from unittest import mock
@@ -69,6 +71,28 @@ def write_archive(path, members, mode="w:xz"):
             entry.size = len(data)
             entry.mode = 0o644
             bundle.addfile(entry, io.BytesIO(data))
+
+
+class WorkflowCacheTests(unittest.TestCase):
+    def test_kernel_cache_key_distinguishes_workspace_paths(self):
+        workflow = (ROOT / ".github/workflows/selftest.yml").read_text()
+        step = workflow.split("      - name: Select the kernel cache key\n", 1)[1]
+        script = textwrap.dedent(step.split("        run: |\n", 1)[1]
+                                 .split("      - uses:", 1)[0])
+        script = re.sub(r"\$\{\{.*?\}\}", "fixture", script)
+        with tempfile.TemporaryDirectory() as work:
+            output = Path(work) / "output"
+            keys = []
+            for name in ("virtio-villain", "virt-villain", "virt-villain"):
+                output.write_text("")
+                environment = dict(
+                    os.environ, GITHUB_WORKSPACE=f"/home/runner/work/{name}/{name}",
+                    GITHUB_OUTPUT=str(output))
+                subprocess.run(["bash", "-e", "-c", script], env=environment,
+                               check=True, capture_output=True, text=True)
+                keys.append(output.read_text().strip())
+        self.assertNotEqual(keys[0], keys[1])
+        self.assertEqual(keys[1], keys[2])
 
 
 @unittest.skipUnless(shutil.which("make"), "Make required for kernel build fixtures")
