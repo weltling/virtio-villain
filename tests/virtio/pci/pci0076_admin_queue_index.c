@@ -16,7 +16,8 @@ static test_result_t test_pci_admin_queue_index(struct virtio_dev *dev)
         return TEST_SKIP;
 
     if (dev->common_length < sizeof(*cfg))
-        return TEST_SKIP;
+        TFAIL("common_length %u too small for admin queue fields",
+              dev->common_length);
 
     uint16_t num_queues = cfg->num_queues;
     uint16_t admin_idx = cfg->admin_queue_index;

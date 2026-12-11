@@ -17,12 +17,13 @@ static test_result_t test_pci_admin_queue_notify(struct virtio_dev *dev)
         return TEST_SKIP;
 
     if (dev->common_length < sizeof(*cfg))
-        return TEST_SKIP;
+        TFAIL("common_length %u too small for admin queue fields",
+              dev->common_length);
 
     /* Reinitialize with ADMIN_VQ so the admin queue can be attached
      * before DRIVER_OK (spec 3.1.1 / 4.1.4.3). */
     if (virtio_pci_init_features(dev, (1ULL << VIRTIO_F_ADMIN_VQ)) < 0)
-        return TEST_SKIP;
+        TFAIL("device reset or ADMIN_VQ negotiation failed");
 
     uint16_t admin_num = cfg->admin_queue_num;
     if (admin_num == 0)
@@ -33,6 +34,8 @@ static test_result_t test_pci_admin_queue_notify(struct virtio_dev *dev)
     __sync_synchronize();
     uint16_t max_q = cfg->queue_size;
     if (max_q == 0)
+        TFAIL("admin queue %u reported queue_size 0", admin_idx);
+    if (max_q < 2)
         return TEST_SKIP;
 
     struct vring avr;

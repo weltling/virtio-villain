@@ -19,13 +19,14 @@ static test_result_t test_pci_admin_packed(struct virtio_dev *dev,
         return TEST_SKIP;
 
     if (dev->common_length < sizeof(*cfg))
-        return TEST_SKIP;
+        TFAIL("common_length %u too small for admin queue fields",
+              dev->common_length);
 
     /* Reinitialize with both RING_PACKED and ADMIN_VQ negotiated so
      * admin_queue_index/admin_queue_num are valid (spec 4.1.4.3). */
     if (virtio_pci_init_features(dev, (1ULL << VIRTIO_F_RING_PACKED) |
                                       (1ULL << VIRTIO_F_ADMIN_VQ)) < 0)
-        return TEST_SKIP;
+        TFAIL("device reset or packed ADMIN_VQ negotiation failed");
 
     uint16_t admin_num = cfg->admin_queue_num;
     if (admin_num == 0)
@@ -35,6 +36,8 @@ static test_result_t test_pci_admin_packed(struct virtio_dev *dev,
     cfg->queue_select = admin_idx;
     __sync_synchronize();
     uint16_t max_q = cfg->queue_size;
+    if (max_q == 0)
+        TFAIL("admin queue %u reported queue_size 0", admin_idx);
     if (max_q < 2)
         return TEST_SKIP;
 
