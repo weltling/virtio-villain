@@ -460,6 +460,14 @@ crashes are grouped by error class for triage. See
 `run-perf` measures valid virtio requests separately from test verdicts.
 See [performance.md](performance.md).
 
+## Userspace Oracle Runner
+
+`make virtio-oracle` builds an optional x86-64 Linux userspace binary that runs
+unmodified Virtio suite C tests directly against `lean_virtio_oracle` from
+[google/lean-virtio](https://github.com/google/lean-virtio) over a line-oriented
+stdin/stdout pipe protocol without booting a VM or guest kernel. See
+[oracle.md](oracle.md).
+
 ## Found Bugs
 
 ### Cloud Hypervisor
