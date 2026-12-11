@@ -538,6 +538,65 @@ static void test_packed_used_progress(void)
           "stale packed wrap phase cannot satisfy the wait");
 }
 
+int vv_wait_scale = 1;
+static unsigned stub_kick_count;
+static uint16_t stub_kick_queue;
+static struct vring *stub_kick_complete_ring;
+
+void virtio_pci_kick(struct virtio_dev *dev, uint16_t queue)
+{
+    (void)dev;
+    stub_kick_count++;
+    stub_kick_queue = queue;
+    if (stub_kick_complete_ring) {
+        stub_kick_complete_ring->used->idx++;
+        stub_kick_complete_ring = NULL;
+    }
+}
+
+static void test_kick_and_wait_from(void)
+{
+    _Alignas(8) struct virtio_pci_common_cfg cfg = {
+        .device_status = VIRTIO_STATUS_ACKNOWLEDGE | VIRTIO_STATUS_DRIVER |
+                         VIRTIO_STATUS_FEATURES_OK | VIRTIO_STATUS_DRIVER_OK,
+    };
+    struct virtio_dev dev = { .common = &cfg };
+    struct {
+        struct vring_avail hdr;
+        uint16_t ring[4];
+    } avail = {0};
+    struct {
+        struct vring_used hdr;
+        struct vring_used_elem ring[4];
+    } used = {0};
+    struct vring vr = {
+        .avail = &avail.hdr, .used = &used.hdr, .size = 4, .queue = 3,
+    };
+
+    /* Polling device already advanced used->idx before kick. */
+    uint16_t before = used.hdr.idx;
+    used.hdr.idx = before + 1;
+    stub_kick_count = 0;
+    stub_kick_queue = 0;
+    CHECK(vv_kick_and_wait_from(&dev, &vr, before, 1, 0) == TEST_PASS &&
+          stub_kick_count == 1 && stub_kick_queue == 3,
+          "vv_kick_and_wait_from accepts completion recorded before kick");
+
+    /* Synchronous completion during kick via vv_submit_and_wait. */
+    stub_kick_complete_ring = &vr;
+    stub_kick_count = 0;
+    CHECK(vv_submit_and_wait(&dev, &vr, 2) == TEST_PASS &&
+          stub_kick_count == 1 && avail.hdr.idx == 1 && avail.ring[0] == 2,
+          "vv_submit_and_wait publishes head and observes completion");
+
+    /* Silent live device -> REJECT; reset device -> WEDGED. */
+    CHECK(vv_kick_and_wait_from(&dev, &vr, used.hdr.idx, 1, 0) == TEST_REJECT,
+          "vv_kick_and_wait_from returns REJECT when live device stays silent");
+    cfg.device_status = 0;
+    CHECK(vv_kick_and_wait_from(&dev, &vr, used.hdr.idx, 1, 0) == TEST_WEDGED,
+          "vv_kick_and_wait_from returns WEDGED when device_status is zero");
+}
+
 /* --- Main --- */
 
 int main(void)
@@ -555,6 +614,7 @@ int main(void)
     test_raw_set_avail();
     test_used_progress();
     test_packed_used_progress();
+    test_kick_and_wait_from();
     test_vring_prepare();
       test_vring_submit_wrap();
       test_vring_submit_batch();

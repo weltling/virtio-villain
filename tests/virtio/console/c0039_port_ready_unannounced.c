@@ -10,38 +10,24 @@
  */
 #include "virtio/virtio_test.h"
 
-static test_result_t test_console_port_ready_unannounced(struct virtio_dev *dev)
+static test_result_t test_console_port_ready_unannounced(struct virtio_dev *dev,
+                                                         struct vring *vr)
 {
-    volatile struct virtio_pci_common_cfg *cfg = dev->common;
-
     if (!virtio_pci_feature_offered(dev, VIRTIO_CONSOLE_F_MULTIPORT))
         return TEST_SKIP;
-
-    cfg->queue_select = 2;
-    __sync_synchronize();
-    if (cfg->queue_size == 0)
-        return TEST_SKIP;
-
-    struct vring cq;
-    vring_alloc(&cq, 16);
-    vring_attach(dev, &cq, 2);
-
-    cfg->device_status |= VIRTIO_STATUS_DRIVER_OK;
-    __sync_synchronize();
 
     struct virtio_console_control *msg = rig_alloc_pages(1);
     msg->id    = 7;    /* never received DEVICE_ADD for this id */
     msg->event = VIRTIO_CONSOLE_PORT_READY;
     msg->value = 1;
 
-    vv_desc(&cq, 0, msg, sizeof(*msg), 0, 0);
-    vring_raw_set_avail(&cq, 0, 0);
-    vring_raw_set_avail_idx(&cq, 1);
+    vv_desc(vr, 0, msg, sizeof(*msg), 0, 0);
 
-    return vv_kick_and_wait(dev, &cq, 2, VV_TIMEOUT_MS);
+    return vv_submit_and_wait(dev, vr, 0);
 }
 
-REGISTER_TEST_DEV(C0039, VIRTIO_PCI_DEVICE_CONSOLE,
-                  test_console_port_ready_unannounced,
-                  "PORT_READY for a port that was never announced",
-                  VIRTIO_SPEC_V1_2, "5.3.4");
+REGISTER_TEST_Q_REQUIRES(C0039, VIRTIO_PCI_DEVICE_CONSOLE,
+                         test_console_port_ready_unannounced,
+                         "PORT_READY for a port that was never announced",
+                         VIRTIO_SPEC_V1_2, "5.3.4",
+                         3, (1ULL << VIRTIO_CONSOLE_F_MULTIPORT), 4);

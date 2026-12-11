@@ -8,44 +8,39 @@
  */
 #include "virtio/virtio_test.h"
 
-static test_result_t test_console_ctrl_port_at_max(struct virtio_dev *dev)
+static test_result_t test_console_ctrl_port_at_max(struct virtio_dev *dev,
+                                                   struct vring *vr)
 {
-    volatile struct virtio_pci_common_cfg *cfg = dev->common;
-
     if (!virtio_pci_feature_offered(dev, VIRTIO_CONSOLE_F_MULTIPORT))
         return TEST_SKIP;
 
     /* Read max_nr_ports from device cfg (cols:2, rows:2, max_nr_ports:4) */
-    volatile uint8_t *dc = (volatile uint8_t *)dev->device_cfg;
-    uint32_t max_nr_ports = *(volatile uint32_t *)(dc + 4);
+    if (!dev->device_cfg ||
+        dev->device_cfg_length <
+            offsetof(struct virtio_console_config, max_nr_ports) +
+            sizeof(uint32_t))
+        TFAIL("console device_cfg missing or truncated (%u bytes)",
+              dev->device_cfg_length);
+
+    uint32_t max_nr_ports = rig_mmio_read32(
+        (const volatile uint8_t *)dev->device_cfg +
+        offsetof(struct virtio_console_config, max_nr_ports));
     if (max_nr_ports == 0 || max_nr_ports == 0xFFFFFFFFU)
-        return TEST_SKIP;
-
-    cfg->queue_select = 2;
-    __sync_synchronize();
-    if (cfg->queue_size == 0)
-        return TEST_SKIP;
-
-    struct vring cq;
-    vring_alloc(&cq, 16);
-    vring_attach(dev, &cq, 2);
-
-    cfg->device_status |= VIRTIO_STATUS_DRIVER_OK;
-    __sync_synchronize();
+        TFAIL("invalid max_nr_ports 0x%x with MULTIPORT negotiated",
+              max_nr_ports);
 
     struct virtio_console_control *msg = rig_alloc_pages(1);
     msg->id    = max_nr_ports;   /* off by one: valid ids are 0..max-1 */
     msg->event = VIRTIO_CONSOLE_PORT_OPEN;
     msg->value = 1;
 
-    vv_desc(&cq, 0, msg, sizeof(*msg), 0, 0);
-    vring_raw_set_avail(&cq, 0, 0);
-    vring_raw_set_avail_idx(&cq, 1);
+    vv_desc(vr, 0, msg, sizeof(*msg), 0, 0);
 
-    return vv_kick_and_wait(dev, &cq, 2, VV_TIMEOUT_MS);
+    return vv_submit_and_wait(dev, vr, 0);
 }
 
-REGISTER_TEST_DEV(C0038, VIRTIO_PCI_DEVICE_CONSOLE,
-                  test_console_ctrl_port_at_max,
-                  "PORT_OPEN with port_id equal to max_nr_ports",
-                  VIRTIO_SPEC_V1_2, "5.3.4");
+REGISTER_TEST_Q_REQUIRES(C0038, VIRTIO_PCI_DEVICE_CONSOLE,
+                         test_console_ctrl_port_at_max,
+                         "PORT_OPEN with port_id equal to max_nr_ports",
+                         VIRTIO_SPEC_V1_2, "5.3.4",
+                         3, (1ULL << VIRTIO_CONSOLE_F_MULTIPORT), 4);

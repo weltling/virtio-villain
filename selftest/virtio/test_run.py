@@ -3928,6 +3928,27 @@ def test_unit_get_test_list_packed_has_ring_packed():
                 f"{t} is packed but lacks VIRTIO_F_RING_PACKED"
 
 
+def test_unit_get_test_list_console_multiport_requirements():
+    """Multiport console control tests require MULTIPORT and 4 queues."""
+    if not os.path.exists(INIT_BINARY):
+        raise SkipTest("target/virtio/init not built")
+    tests, _, meta = RUN_MOD.get_test_list(init_binary=INIT_BINARY)
+    multiport = (
+        "C0032", "C0033", "C0034", "C0038", "C0039", "C0040", "C0041",
+        "C0043", "C0044", "C0045", "C0046", "C0047", "C0048",
+    )
+    for tid in multiport:
+        assert tid in tests, f"{tid} missing from test list"
+        m = meta.get(tid)
+        assert m is not None, f"{tid} missing metadata"
+        assert m["device_id"] == 0x1043, \
+            f"{tid} device_id {m['device_id']:#x} != 0x1043"
+        assert m["flags"] == 0, f"{tid} unexpected flags {m['flags']:#x}"
+        assert m["required_features"] & (1 << 1), \
+            f"{tid} lacks VIRTIO_CONSOLE_F_MULTIPORT"
+        assert m["min_queues"] >= 4, f"{tid} min_queues {m['min_queues']} < 4"
+
+
 # ---------------------------------------------------------------------------
 # --no-api-socket flag plumbing.
 

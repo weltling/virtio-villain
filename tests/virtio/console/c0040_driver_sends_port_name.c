@@ -9,24 +9,11 @@
  */
 #include "virtio/virtio_test.h"
 
-static test_result_t test_console_driver_sends_port_name(struct virtio_dev *dev)
+static test_result_t test_console_driver_sends_port_name(struct virtio_dev *dev,
+                                                         struct vring *vr)
 {
-    volatile struct virtio_pci_common_cfg *cfg = dev->common;
-
     if (!virtio_pci_feature_offered(dev, VIRTIO_CONSOLE_F_MULTIPORT))
         return TEST_SKIP;
-
-    cfg->queue_select = 2;
-    __sync_synchronize();
-    if (cfg->queue_size == 0)
-        return TEST_SKIP;
-
-    struct vring cq;
-    vring_alloc(&cq, 16);
-    vring_attach(dev, &cq, 2);
-
-    cfg->device_status |= VIRTIO_STATUS_DRIVER_OK;
-    __sync_synchronize();
 
     uint8_t *p = rig_alloc_pages(1);
     struct virtio_console_control *msg = (struct virtio_console_control *)p;
@@ -35,14 +22,13 @@ static test_result_t test_console_driver_sends_port_name(struct virtio_dev *dev)
     msg->value = 0;
     memcpy(p + sizeof(*msg), "evil\0", 5);
 
-    vv_desc(&cq, 0, p, sizeof(*msg) + 5, 0, 0);
-    vring_raw_set_avail(&cq, 0, 0);
-    vring_raw_set_avail_idx(&cq, 1);
+    vv_desc(vr, 0, p, sizeof(*msg) + 5, 0, 0);
 
-    return vv_kick_and_wait(dev, &cq, 2, VV_TIMEOUT_MS);
+    return vv_submit_and_wait(dev, vr, 0);
 }
 
-REGISTER_TEST_DEV(C0040, VIRTIO_PCI_DEVICE_CONSOLE,
-                  test_console_driver_sends_port_name,
-                  "Driver originates PORT_NAME on the control queue",
-                  VIRTIO_SPEC_V1_2, "5.3.4");
+REGISTER_TEST_Q_REQUIRES(C0040, VIRTIO_PCI_DEVICE_CONSOLE,
+                         test_console_driver_sends_port_name,
+                         "Driver originates PORT_NAME on the control queue",
+                         VIRTIO_SPEC_V1_2, "5.3.4",
+                         3, (1ULL << VIRTIO_CONSOLE_F_MULTIPORT), 4);

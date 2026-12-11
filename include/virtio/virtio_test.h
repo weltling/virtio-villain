@@ -292,6 +292,47 @@ static inline test_result_t vv_wait_used_one_packed(struct vring_packed *vr,
 }
 
 /*
+ * Kick a queue and wait for vr->used->idx to advance by at least n from
+ * a snapshot taken before the descriptors were published.
+ * Returns TEST_PASS once vr->used->idx advances by at least n,
+ * TEST_REJECT if the device stayed silent but is still alive,
+ * TEST_WEDGED if the device is no longer healthy (needs reset).
+ */
+static inline test_result_t vv_kick_and_wait_from(struct virtio_dev *dev,
+                                                  struct vring *vr,
+                                                  uint16_t before,
+                                                  uint16_t n,
+                                                  int timeout_ms)
+{
+    __sync_synchronize();
+    virtio_pci_kick(dev, vr->queue);
+
+    int scale = vv_wait_scale > 0 ? vv_wait_scale : 1;
+    int budget_us = timeout_ms * 1000 * scale;
+    int elapsed = 0;
+    int step = 10000; /* 10ms */
+    while (1) {
+        __sync_synchronize();
+        if ((uint16_t)(vr->used->idx - before) >= n) {
+            __sync_synchronize();
+            return TEST_PASS;
+        }
+        if (elapsed >= budget_us)
+            break;
+        usleep(step);
+        elapsed += step;
+    }
+
+    /* Timeout - check if device is still alive */
+    volatile struct virtio_pci_common_cfg *cfg = dev->common;
+    __sync_synchronize();
+    uint8_t status = cfg->device_status;
+    if (status == 0)
+        return TEST_WEDGED;
+    return TEST_REJECT;
+}
+
+/*
  * Kick a queue and wait for the device to mark n descriptors used.
  * Returns TEST_PASS once vr->used->idx advances by at least n,
  * TEST_REJECT if the device stayed silent but is still alive,
@@ -309,30 +350,9 @@ static inline test_result_t vv_kick_and_wait_n(struct virtio_dev *dev,
                                                int timeout_ms)
 {
     uint16_t before = vr->used->idx;
-    __sync_synchronize();
-    virtio_pci_kick(dev, vr->queue);
 
     (void)queue;
-
-    int scale = vv_wait_scale > 0 ? vv_wait_scale : 1;
-    int budget_us = timeout_ms * 1000 * scale;
-    int elapsed = 0;
-    int step = 10000; /* 10ms */
-    while (elapsed < budget_us) {
-        usleep(step);
-        __sync_synchronize();
-        if ((uint16_t)(vr->used->idx - before) >= n)
-            return TEST_PASS;
-        elapsed += step;
-    }
-
-    /* Timeout - check if device is still alive */
-    volatile struct virtio_pci_common_cfg *cfg = dev->common;
-    __sync_synchronize();
-    uint8_t status = cfg->device_status;
-    if (status == 0)
-        return TEST_WEDGED;
-    return TEST_REJECT;
+    return vv_kick_and_wait_from(dev, vr, before, n, timeout_ms);
 }
 
 /*
@@ -350,15 +370,18 @@ static inline test_result_t vv_kick_and_wait(struct virtio_dev *dev,
 
 /*
  * Make head the next available entry, then kick and wait like
- * vv_kick_and_wait() with the default timeout. On a fresh ring this
- * is the same as setting avail slot 0 to head and avail idx to 1.
+ * vv_kick_and_wait() with the default timeout. Snapshots used->idx
+ * before publishing avail->idx so a polling device that completes the
+ * request before the kick is still observed.
  */
 static inline test_result_t vv_submit_and_wait(struct virtio_dev *dev,
                                                struct vring *vr,
                                                uint16_t head)
 {
+    uint16_t before = vr->used->idx;
+    __sync_synchronize();
     vring_submit(vr, head);
-    return vv_kick_and_wait(dev, vr, vr->queue, VV_TIMEOUT_MS);
+    return vv_kick_and_wait_from(dev, vr, before, 1, VV_TIMEOUT_MS);
 }
 
 /*

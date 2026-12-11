@@ -3,45 +3,30 @@
  * C0032: Send unknown control message type on the control VQ.
  *
  * Spec 5.3.6.1: When VIRTIO_CONSOLE_F_MULTIPORT is negotiated,
- * the control VQ (queue 2) carries control messages. Sending a
+ * the control transmitq (queue 3) carries control messages. Sending a
  * message with an undefined event type must not crash the device.
  * If MULTIPORT is not offered, skip.
  */
 #include "virtio/virtio_test.h"
 
-static test_result_t test_console_ctrl_unknown(struct virtio_dev *dev)
+static test_result_t test_console_ctrl_unknown(struct virtio_dev *dev,
+                                               struct vring *vr)
 {
-    volatile struct virtio_pci_common_cfg *cfg = dev->common;
-
     if (!virtio_pci_feature_offered(dev, VIRTIO_CONSOLE_F_MULTIPORT))
         return TEST_SKIP;
-
-    /* Queue 2 is the TX ctrl queue */
-    cfg->queue_select = 2;
-    __sync_synchronize();
-    if (cfg->queue_size == 0)
-        return TEST_SKIP;
-
-    struct vring cq;
-    vring_alloc(&cq, 16);
-    vring_attach(dev, &cq, 2);
-
-    cfg->device_status |= VIRTIO_STATUS_DRIVER_OK;
-    __sync_synchronize();
 
     struct virtio_console_control *msg = rig_alloc_pages(1);
     msg->id = 0;
     msg->event = 0xFFFF; /* unknown event */
     msg->value = 1;
 
-    vv_desc(&cq, 0, msg, sizeof(*msg), 0, 0);
-    vring_raw_set_avail(&cq, 0, 0);
-    vring_raw_set_avail_idx(&cq, 1);
+    vv_desc(vr, 0, msg, sizeof(*msg), 0, 0);
 
-    return vv_kick_and_wait(dev, &cq, 2, VV_TIMEOUT_MS);
+    return vv_submit_and_wait(dev, vr, 0);
 }
 
-REGISTER_TEST_DEV(C0032, VIRTIO_PCI_DEVICE_CONSOLE,
-                  test_console_ctrl_unknown,
-                  "Unknown control message type on ctrl VQ",
-                  VIRTIO_SPEC_V1_2, "5.3.6.1");
+REGISTER_TEST_Q_REQUIRES(C0032, VIRTIO_PCI_DEVICE_CONSOLE,
+                         test_console_ctrl_unknown,
+                         "Unknown control message type on ctrl VQ",
+                         VIRTIO_SPEC_V1_2, "5.3.6.1",
+                         3, (1ULL << VIRTIO_CONSOLE_F_MULTIPORT), 4);
