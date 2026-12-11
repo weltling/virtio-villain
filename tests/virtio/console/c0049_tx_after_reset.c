@@ -27,11 +27,8 @@ static test_result_t test_console_tx_after_reset(struct virtio_dev *dev)
     uint32_t f0 = cfg->device_feature;
     cfg->driver_feature_select = 0;
     cfg->driver_feature = f0;
-    cfg->device_feature_select = 1;
-    __sync_synchronize();
-    uint32_t f1 = cfg->device_feature;
     cfg->driver_feature_select = 1;
-    cfg->driver_feature = f1;
+    cfg->driver_feature = virtio_pci_base_features_hi(dev);
     __sync_synchronize();
 
     cfg->device_status |= VIRTIO_STATUS_FEATURES_OK;

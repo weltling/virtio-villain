@@ -30,14 +30,15 @@ static test_result_t test_notif_data_correct(struct virtio_dev *dev,
     cfg->device_feature_select = 0;
     __sync_synchronize();
     uint32_t f0 = cfg->device_feature;
-    cfg->device_feature_select = 1;
-    __sync_synchronize();
-    uint32_t f1 = cfg->device_feature;
 
+    /* Negotiate only base transport features + VIRTIO_F_NOTIFICATION_DATA
+     * (never accidentally enable VIRTIO_F_RING_PACKED or NOTIF_CONFIG_DATA
+     * while driving a split vring). */
     cfg->driver_feature_select = 0;
     cfg->driver_feature = f0;
     cfg->driver_feature_select = 1;
-    cfg->driver_feature = f1;
+    cfg->driver_feature = virtio_pci_base_features_hi(dev) |
+                          (1u << (VIRTIO_F_NOTIFICATION_DATA - 32));
     __sync_synchronize();
 
     cfg->device_status |= VIRTIO_STATUS_FEATURES_OK;
@@ -57,6 +58,9 @@ static test_result_t test_notif_data_correct(struct virtio_dev *dev,
     uint8_t *data = rig_alloc_pages(1);
     uint8_t *st = rig_alloc_pages(1);
     *st = 0xFF;
+
+    uint16_t before = nv.used->idx;
+    __sync_synchronize();
 
     vv_desc(&nv, 0, hdr, sizeof(*hdr), VRING_DESC_F_NEXT, 1);
     vv_desc(&nv, 1, data, 512, VRING_DESC_F_NEXT | VRING_DESC_F_WRITE, 2);
@@ -84,7 +88,6 @@ static test_result_t test_notif_data_correct(struct virtio_dev *dev,
     __sync_synchronize();
 
     /* Wait for completion */
-    uint16_t before = nv.used->idx;
     int elapsed = 0;
     while (elapsed < VV_TIMEOUT_MS * 1000) {
         usleep(10000);

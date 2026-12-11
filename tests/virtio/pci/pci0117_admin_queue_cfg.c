@@ -18,6 +18,10 @@ static test_result_t test_pci_admin_queue_cfg(struct virtio_dev *dev)
 
     volatile struct virtio_pci_common_cfg *cfg = dev->common;
 
+    if (dev->common_length < sizeof(*cfg))
+        TFAIL("common_length %u too small for admin queue fields",
+              dev->common_length);
+
     uint16_t num_queues = cfg->num_queues;
     uint16_t admin_index = cfg->admin_queue_index;
     uint16_t admin_num = cfg->admin_queue_num;
@@ -27,10 +31,14 @@ static test_result_t test_pci_admin_queue_cfg(struct virtio_dev *dev)
     if (admin_index < num_queues)
         TFAIL("admin_queue_index %u overlaps the %u regular queues",
               admin_index, num_queues);
+    if ((uint32_t)admin_index + admin_num > 0x10000u)
+        TFAIL("admin queue range %u..%u overflows 16-bit index space",
+              admin_index, (uint32_t)admin_index + admin_num - 1);
 
     return TEST_PASS;
 }
 
-REGISTER_TEST_DEV(PCI0117, VIRTIO_PCI_DEVICE_BLK, test_pci_admin_queue_cfg,
+REGISTER_TEST_DEV_REQUIRES(PCI0117, VIRTIO_PCI_DEVICE_BLK, test_pci_admin_queue_cfg,
                   "Admin virtqueue common-config fields are consistent",
-                  VIRTIO_SPEC_V1_4, "4.1.4.3");
+                  VIRTIO_SPEC_V1_4, "4.1.4.3",
+                  (1ULL << VIRTIO_F_ADMIN_VQ), 0);
